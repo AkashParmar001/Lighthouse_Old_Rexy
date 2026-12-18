@@ -1,0 +1,9 @@
+name: _
+publish_to: none
+
+environment:
+  sdk: '^3.12.2'
+
+workspace:
+  - torchtogether_client
+  - torchtogether_server

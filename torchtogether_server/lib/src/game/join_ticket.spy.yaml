@@ -1,0 +1,5 @@
+class: JoinTicket
+fields:
+  roomCode: String
+  playerKey: String
+  color: String

@@ -1,0 +1,28 @@
+emailIdp:
+  - startOtpLogin:
+  - verifyOtpLoginCode:
+  - finishOtpLogin:
+  - finishOtpRegistration:
+  - login:
+  - startRegistration:
+  - verifyRegistrationCode:
+  - finishRegistration:
+  - startPasswordReset:
+  - verifyPasswordResetCode:
+  - finishPasswordReset:
+  - hasAccount:
+jwtRefresh:
+  - refreshAccessToken:
+game:
+  - sendPlayerTorch:
+  - watchRoomTorches:
+  - result:
+  - hostFrames:
+room:
+  - create:
+  - join:
+  - start:
+  - roster:
+  - status:
+greeting:
+  - hello:

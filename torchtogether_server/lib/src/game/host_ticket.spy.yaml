@@ -1,0 +1,4 @@
+class: HostTicket
+fields:
+  roomCode: String
+  hostKey: String

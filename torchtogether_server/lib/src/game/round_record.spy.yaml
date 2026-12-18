@@ -1,0 +1,17 @@
+class: RoundRecord
+serverOnly: true
+table: torch_round
+fields:
+  roomId: int
+  code: String
+  accessDigests: List<String>
+  deadline: DateTime
+  layout: String
+  foundIds: List<int>
+  durationMs: int
+indexes:
+  torch_round_room:
+    fields: roomId
+    unique: true
+  torch_round_code:
+    fields: code

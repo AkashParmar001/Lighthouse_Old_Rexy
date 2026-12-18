@@ -1,0 +1,8 @@
+class: RoundScore
+fields:
+  cluesFound: int
+  totalClues: int
+  points: int
+  durationMs: int
+  finished: bool
+  won: bool
