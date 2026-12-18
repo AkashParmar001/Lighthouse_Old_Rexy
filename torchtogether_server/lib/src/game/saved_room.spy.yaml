@@ -1,0 +1,15 @@
+class: SavedRoom
+serverOnly: true
+table: torch_room
+fields:
+  code: String
+  hostDigest: String
+  members: String
+  started: bool
+  expiresAt: DateTime
+indexes:
+  torch_room_code:
+    fields: code
+    unique: true
+  torch_room_expiry:
+    fields: expiresAt

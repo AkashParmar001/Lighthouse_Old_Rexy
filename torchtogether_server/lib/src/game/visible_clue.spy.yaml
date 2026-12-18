@@ -1,0 +1,7 @@
+class: VisibleClue
+fields:
+  clueId: int
+  x: double
+  y: double
+  assetName: String
+  state: String

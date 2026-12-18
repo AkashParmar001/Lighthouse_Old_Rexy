@@ -1,0 +1,3 @@
+exception: RoomException
+fields:
+  message: String

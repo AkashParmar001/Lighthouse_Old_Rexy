@@ -1,0 +1,6 @@
+class: HostFrame
+fields:
+  torches: List<TorchState>
+  visibleClues: List<VisibleClue>
+  timeLeftMs: int
+  score: RoundScore

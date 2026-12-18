@@ -1,0 +1,11 @@
+# A single torch position, sent from a phone and drawn on the host screen.
+class: TorchState
+
+# No table: this is a live message, not persisted data.
+fields:
+  ### The torch colour as a hexadecimal string, for example `#FFB74D`.
+  color: String
+  ### Horizontal position in the shared scene, from 0 to 1.
+  x: double
+  ### Vertical position in the shared scene, from 0 to 1.
+  y: double
