@@ -8,7 +8,8 @@ enum Operation {
   join(80, 60),
   start(30, 60),
   poll(120, 1),
-  stream(60, 10);
+  stream(60, 10),
+  resume(36, 10);
 
   const Operation(this.limit, this.seconds);
   final int limit;

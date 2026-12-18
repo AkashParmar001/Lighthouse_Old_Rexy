@@ -26,3 +26,5 @@ dart run torchtogether_client/tool/check_multiplayer.dart
 ```
 
 See the [API guide](torchtogether_server/FRONTEND_API.md) for host and player flows, limits, scoring and reconnect behavior.
+
+See [operations and load testing](OPERATIONS.md) before deployment.

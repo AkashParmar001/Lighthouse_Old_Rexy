@@ -96,3 +96,28 @@ After a server restart, reconnect with the same ticket and resend position.
 Saved discoveries survive, but partial holds and live positions reset.
 Guest tickets distinguish sessions, not physical humans. Multiple devices
 or tabs controlled by one person can still cooperate. This is not ranked play.
+
+## Lost connections
+
+A clean disconnect releases the sender slot. Reopen sendPlayerTorch with the
+same code and playerKey. After a network interruption, the previous socket
+may still be alive. In that case use the following recovery sequence.
+
+1. Stop local input to the previous stream. During an active round call
+   client.game.resumePlayer(code, playerKey) once. It validates the original
+   ticket, retires the old sender and returns the same JoinTicket. A host
+   key, a nickname, an expired room or another room's key cannot resume it.
+2. Open one fresh sendPlayerTorch stream with the returned ticket. Send the
+   current position. The color and seat survive. The old hold is cleared.
+3. Retry temporary network errors with backoff and jitter. Do not automatically
+   take over again when another tab is already sending. A holder of the same
+   ticket has the same authority. Resume is limited to 36 calls per 10 seconds
+   per network peer. Do not log the ticket.
+
+In a lobby, keep polling status with the original ticket. After expiry, use
+game.result. During play, hostFrames gives a current snapshot after reconnect.
+The raw watchRoomTorches stream only publishes movement, without removal
+events. The server removes the light on stream closure or takeover. A silent
+network failure can take longer to detect than a normal close. Serverpod's
+WebSocket ping interval is five seconds. Browser-side retry and ticket
+retention are the responsibility of the UI.

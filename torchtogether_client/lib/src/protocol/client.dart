@@ -369,6 +369,20 @@ class EndpointGame extends _isc.EndpointRef {
   @override
   String get name => 'game';
 
+  /// Explicit takeover for a lost connection. The ticket never changes
+  /// and nickname alone is not accepted as proof of ownership.
+  _ida.Future<_i7k97hdh.JoinTicket> resumePlayer(
+    String code,
+    String playerKey,
+  ) => caller.callServerEndpoint<_i7k97hdh.JoinTicket>(
+    'game',
+    'resumePlayer',
+    {
+      'code': code,
+      'playerKey': playerKey,
+    },
+  );
+
   _ida.Future<void> sendPlayerTorch(
     String code,
     String playerKey,

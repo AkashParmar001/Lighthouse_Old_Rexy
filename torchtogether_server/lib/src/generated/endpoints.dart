@@ -365,6 +365,31 @@ class Endpoints extends _is.EndpointDispatch {
       name: 'game',
       endpoint: endpoints['game']!,
       methodConnectors: {
+        'resumePlayer': _is.MethodConnector(
+          name: 'resumePlayer',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'playerKey': _is.ParameterDescription(
+              name: 'playerKey',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['game'] as _im5t12sm.GameEndpoint).resumePlayer(
+                    session,
+                    params['code'],
+                    params['playerKey'],
+                  ),
+        ),
         'result': _is.MethodConnector(
           name: 'result',
           params: {
