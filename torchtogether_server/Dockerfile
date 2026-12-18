@@ -2,31 +2,28 @@
 # docker build -f torchtogether_server/Dockerfile .
 
 # Build stage
-FROM dart:3.12.2 AS build
+FROM dart:3.14.3 AS build
 
 # Create a minimal workspace that preserves locked server dependency versions.
 WORKDIR /app
-COPY pubspec.lock .
-COPY torchtogether_server torchtogether_server
-RUN printf '%s\n' \
-  'name: _' \
-  'environment:' \
-  '  sdk: ^3.12.2' \
-  'workspace:' \
-  '  - torchtogether_server' \
-  > pubspec.yaml
-RUN dart pub get
-
+COPY pubspec.yaml pubspec.lock ./
+COPY torchtogether_client/pubspec.yaml torchtogether_client/
+COPY torchtogether_server/pubspec.yaml torchtogether_server/
+RUN dart pub get --enforce-lockfile
+COPY torchtogether_server/lib torchtogether_server/lib
+COPY torchtogether_server/bin torchtogether_server/bin
+COPY torchtogether_server/config/production.yaml torchtogether_server/config/staging.yaml torchtogether_server/config/generator.yaml torchtogether_server/config/
+COPY torchtogether_server/web torchtogether_server/web
+COPY torchtogether_server/migrations torchtogether_server/migrations
 # Compile the server executable.
 WORKDIR /app/torchtogether_server
 RUN dart build cli --target bin/main.dart --output build
-RUN mv build/bundle/bin/main build/bundle/bin/server
 
 # Add a fallback for the copy of possibly missing directories.
 RUN mkdir -p config web migrations
 
 # Final stage
-FROM alpine:latest
+FROM alpine:3.22
 WORKDIR /app
 
 # Environment variables
@@ -51,8 +48,9 @@ COPY --from=build /app/torchtogether_server/lib/src/generated/protocol.yaml lib/
 
 # Expose ports
 EXPOSE 8080
-EXPOSE 8081
 EXPOSE 8082
 
+USER 65532:65532
+
 # Define the entrypoint command
-ENTRYPOINT ./bin/server --mode=$runmode --server-id=$serverid --logging=$logging --role=$role
+ENTRYPOINT ["sh", "-c", "exec ./bin/main --mode=\"$runmode\" --server-id=\"$serverid\" --logging=\"$logging\" --role=\"$role\""]

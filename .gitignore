@@ -17,3 +17,11 @@ pubspec_overrides.yaml
 
 # Serverpod Cloud CLI
 .scloud/
+
+# Keep local credentials and test output out of the repository.
+.env
+.env.*
+*.key
+*.pem
+*.log
+config/passwords*.yaml

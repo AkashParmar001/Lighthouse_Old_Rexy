@@ -8,6 +8,34 @@ import 'stream_guard.dart';
 
 class GameEndpoint extends Endpoint {
   static final _streams = StreamGuard();
+
+  /// Explicit takeover for a lost connection. The ticket never changes
+  /// and nickname alone is not accepted as proof of ownership.
+  Future<JoinTicket> resumePlayer(
+    Session session,
+    String code,
+    String playerKey,
+  ) async {
+    final (room, player) = await accessRoom(
+      session,
+      code,
+      (m) => m.sender(code, playerKey),
+      operation: Operation.resume,
+      key: playerKey,
+    );
+    final runtime = await RoundRuntime.open(session, room);
+    final id = digest(playerKey);
+    runtime.engine.advance(runtime.elapsed);
+    if (runtime.engine.finished) reject('Round ended.');
+    _streams.replace(id);
+    runtime.engine.disconnect(id, runtime.elapsed);
+    return JoinTicket(
+      roomCode: code,
+      playerKey: playerKey,
+      color: player.color,
+    );
+  }
+
   Future<void> sendPlayerTorch(
     Session session,
     String code,
@@ -23,14 +51,16 @@ class GameEndpoint extends Endpoint {
     );
     final runtime = await RoundRuntime.open(session, room);
     final id = digest(playerKey);
-    final player = _streams.acquire(id, candidate, room.expiresAt);
+    final lease = _streams.connect(id, candidate, room.expiresAt);
+    final player = lease.player;
     try {
       await for (final event in untilEnd(
         input,
         room.expiresAt,
         stopped: runtime.end,
+        replaced: lease.replaced,
       )) {
-        if (runtime.engine.finished) break;
+        if (!lease.active || runtime.engine.finished) break;
         player.checkInput(event);
         final state = player.accept(event);
         if (!event.x.isFinite ||
@@ -50,8 +80,9 @@ class GameEndpoint extends Endpoint {
         }
       }
     } finally {
-      runtime.engine.disconnect(id, runtime.elapsed);
-      player.connected = false;
+      if (_streams.release(id, lease)) {
+        runtime.engine.disconnect(id, runtime.elapsed);
+      }
     }
   }
 

@@ -665,6 +665,41 @@ class _GameEndpoint {
 
   final _is.SerializationManager _serializationManager;
 
+  _ida.Future<_inhi11wj.JoinTicket> resumePlayer(
+    _ist.TestSessionBuilder sessionBuilder,
+    String code,
+    String playerKey,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'game',
+            method: 'resumePlayer',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'game',
+          methodName: 'resumePlayer',
+          parameters: _ist.testObjectToJson({
+            'code': code,
+            'playerKey': playerKey,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_inhi11wj.JoinTicket>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
   _ida.Future<void> sendPlayerTorch(
     _ist.TestSessionBuilder sessionBuilder,
     String code,
