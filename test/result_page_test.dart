@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -41,6 +42,8 @@ void main() {
         tester,
         entry.value,
         page: ResultPage.preview(
+          cluesDiscovered: 5,
+          totalClues: 5,
           onPlayAgain: () {},
           onReturnToLobby: () {},
         ),
@@ -48,7 +51,7 @@ void main() {
 
       expect(find.text('EXPEDITION COMPLETE'), findsOneWidget);
       expect(find.text('Well Done, Explorers!'), findsOneWidget);
-      expect(find.text('7 / 10'), findsOneWidget);
+      expect(find.text('5 / 5'), findsOneWidget);
       expect(find.text('PLAY AGAIN'), findsOneWidget);
       expect(find.text('RETURN TO LOBBY'), findsOneWidget);
       expect(find.text('CaptainNova'), findsOneWidget);
@@ -66,7 +69,7 @@ void main() {
     expect(find.text('CaptainNova'), findsNothing);
     expect(find.text('18:42'), findsNothing);
     expect(find.text('--:--'), findsOneWidget);
-    expect(find.text('0 / 10'), findsOneWidget);
+    expect(find.text('0 / 5'), findsOneWidget);
     expect(
       find.text('No explorers recorded for this expedition.'),
       findsOneWidget,
@@ -83,101 +86,128 @@ void main() {
       page: ResultPage(
         roomCode: 'CORAL-02',
         totalTime: '12:08',
-        cluesDiscovered: 8,
+        cluesDiscovered: 5,
+        totalClues: 5,
         players: const ['Marina', 'Kai'],
         teamStatus: 'VICTORY',
+        isVictory: true,
         onPlayAgain: () {},
       ),
     );
+
     expect(find.text('2'), findsOneWidget);
     expect(find.text('Marina'), findsOneWidget);
     expect(find.text('Kai'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     final twelvePlayers = List.generate(12, (i) => 'Explorer_${i + 1}');
+
     await pumpAtSize(
       tester,
       const Size(1440, 900),
       page: ResultPage(
         roomCode: 'ABYSS-12',
         totalTime: '29:54',
-        cluesDiscovered: 10,
+        cluesDiscovered: 5,
+        totalClues: 5,
         players: twelvePlayers,
         teamStatus: 'VICTORY',
+        isVictory: true,
         onPlayAgain: () {},
       ),
     );
+
     expect(find.text('12'), findsOneWidget);
     expect(find.text('Explorer_1'), findsOneWidget);
     expect(find.text('Explorer_12'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('displays clue counts from 0/10 through 10/10 accurately', (
+  testWidgets('displays clue counts from 0/5 through 5/5 accurately', (
     tester,
   ) async {
-    for (int count = 0; count <= 10; count++) {
+    for (int count = 0; count <= 5; count++) {
       await pumpAtSize(
         tester,
         const Size(1280, 720),
         page: ResultPage(
-          roomCode: 'CLUE-10',
+          roomCode: 'CLUE-05',
           totalTime: '15:00',
           cluesDiscovered: count,
+          totalClues: 5,
           players: const ['Ava', 'Leo'],
-          teamStatus: count == 10 ? 'VICTORY' : 'UNSUCCESSFUL',
+          teamStatus: count == 5 ? 'VICTORY' : 'TIMEOUT',
+          isVictory: count == 5,
         ),
       );
-      expect(find.text('$count / 10'), findsOneWidget);
+
+      expect(find.text('$count / 5'), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
   });
 
-  testWidgets('supports both victory and unsuccessful outcomes', (
+  testWidgets('supports victory and partial timeout outcomes', (
     tester,
   ) async {
+    // Full victory: all five clues discovered.
     await pumpAtSize(
       tester,
       const Size(1280, 720),
       page: const ResultPage(
         roomCode: 'WIN-2026',
         totalTime: '17:30',
-        cluesDiscovered: 10,
+        cluesDiscovered: 5,
+        totalClues: 5,
         players: ['Nora', 'Eli'],
         teamStatus: 'VICTORY',
+        isVictory: true,
       ),
     );
+
     expect(find.text('Well Done, Explorers!'), findsOneWidget);
     expect(find.text('TEAM VICTORY'), findsOneWidget);
+    expect(find.text('5 / 5'), findsOneWidget);
+    expect(find.text('17:30'), findsOneWidget);
+    expect(find.text('Nora'), findsOneWidget);
+    expect(find.text('Eli'), findsOneWidget);
     expect(
       find.text('Together, you uncovered every secret of the lost city.'),
       findsOneWidget,
     );
 
+    // Timeout: only three of five clues discovered.
     await pumpAtSize(
       tester,
       const Size(1280, 720),
       page: const ResultPage(
         roomCode: 'FAIL-2026',
         totalTime: '30:00',
-        cluesDiscovered: 4,
+        cluesDiscovered: 3,
+        totalClues: 5,
         players: ['Nora', 'Eli'],
-        teamStatus: 'UNSUCCESSFUL',
+        teamStatus: 'TIMEOUT',
+        isVictory: false,
       ),
     );
+
     expect(find.text('So Close, Explorers!'), findsOneWidget);
-    expect(find.text('TEAM UNSUCCESSFUL'), findsOneWidget);
+    expect(find.text('EXPEDITION ENDED'), findsOneWidget);
+    expect(find.text('3 / 5'), findsOneWidget);
+    expect(find.text('30:00'), findsOneWidget);
+    expect(find.text('Nora'), findsOneWidget);
+    expect(find.text('Eli'), findsOneWidget);
     expect(
       find.text(
-        'You discovered 4 of 10 clues. Rally your team and try again.',
+        'You discovered 3 of 5 clues. Rally your team and try again.',
       ),
       findsOneWidget,
     );
+
     expect(tester.takeException(), isNull);
   });
 
   testWidgets(
-    'buttons work on 1280x720 with async loading, duplicate guard, and errors',
+    'buttons support async loading, duplicate guard, errors and lobby return',
     (tester) async {
       var calls = 0;
       var returnTapped = false;
@@ -195,26 +225,32 @@ void main() {
         ),
       );
 
-      // First tap enters loading state.
       await tester.tap(find.text('PLAY AGAIN'));
       await tester.pump();
+
       expect(calls, 1);
       expect(find.text('STARTING...'), findsOneWidget);
 
-      // Tapping again while loading does not trigger duplicate requests.
-      await tester.tap(find.text('STARTING...'), warnIfMissed: false);
+      // A second tap must not create another request.
+      await tester.tap(
+        find.text('STARTING...'),
+        warnIfMissed: false,
+      );
       await tester.pump();
+
       expect(calls, 1);
 
-      // Fail request and verify error banner appears cleanly.
-      completer.completeError(Exception('Connection lost. Please retry.'));
+      completer.completeError(
+        Exception('Connection lost. Please retry.'),
+      );
       await tester.pumpAndSettle();
+
       expect(find.text('Connection lost. Please retry.'), findsOneWidget);
       expect(find.text('PLAY AGAIN'), findsOneWidget);
 
-      // Return to Lobby works once loading completes.
       await tester.tap(find.text('RETURN TO LOBBY'));
       await tester.pump();
+
       expect(returnTapped, isTrue);
       expect(tester.takeException(), isNull);
     },
@@ -235,6 +271,7 @@ void main() {
 
     await tester.tap(find.text('PLAY AGAIN'));
     await tester.pumpAndSettle();
+
     expect(restarted, isTrue);
     expect(tester.takeException(), isNull);
   });

@@ -19,7 +19,7 @@ import 'main.dart';
 /// use [ResultPage.preview].
 class ResultPage extends StatefulWidget {
   /// Standard number of clues in a Torch Together expedition.
-  static const int defaultTotalClues = 10;
+  static const int defaultTotalClues = 5;
 
   /// Supported player count boundaries for the expedition.
   static const int minPlayers = 2;
@@ -43,7 +43,7 @@ class ResultPage extends StatefulWidget {
   /// Actual number of clues discovered out of [totalClues].
   final int cluesDiscovered;
 
-  /// Total clues in the expedition (defaults to [defaultTotalClues] = 10).
+  /// Total clues in the expedition (defaults to [defaultTotalClues] = 5).
   final int totalClues;
 
   /// Actual participating explorer display names for the completed expedition.
@@ -52,7 +52,7 @@ class ResultPage extends StatefulWidget {
   /// Team result label displayed in the emblem banner and result stat card.
   final String teamStatus;
 
-  /// Optional explicit outcome override. When omitted, derived from [teamStatus].
+ /// Explicit outcome received from the completed expedition result.
   final bool? isVictory;
 
   /// Optional congratulatory / summary headline under the main title.
@@ -101,7 +101,7 @@ class ResultPage extends StatefulWidget {
     Key? key,
     String roomCode = 'TIDE-2048',
     String totalTime = '18:42',
-    int cluesDiscovered = 7,
+    int cluesDiscovered = 5,
     int totalClues = defaultTotalClues,
     List<String> players = samplePlayers,
     String teamStatus = 'VICTORY',
@@ -137,22 +137,7 @@ class _ResultPageState extends State<ResultPage> {
 
   String? get _activeError => widget.playAgainError ?? _internalError;
 
-  bool get _isSuccess {
-    if (widget.isVictory != null) return widget.isVictory!;
-    final status = widget.teamStatus.trim().toUpperCase();
-    if (status.contains('FAIL') ||
-        status.contains('UNSUCCESS') ||
-        status.contains('DEFEAT') ||
-        status.contains('LOST') ||
-        status.contains('TIMEOUT') ||
-        status.contains('INCOMPLETE')) {
-      return false;
-    }
-    return status.contains('VICTOR') ||
-        status.contains('SUCCESS') ||
-        status.contains('COMPLET') ||
-        status.contains('WIN');
-  }
+  bool get _isSuccess => widget.isVictory ?? false;
 
   int get _safeTotalClues => math.max(1, widget.totalClues);
 
@@ -175,15 +160,8 @@ class _ResultPageState extends State<ResultPage> {
   }
 
   String get _bannerLabel {
-    final normalized = widget.teamStatus.trim().toUpperCase();
-    if (normalized.isEmpty) {
-      return _isSuccess ? 'TEAM VICTORY' : 'EXPEDITION ENDED';
-    }
-    if (normalized.startsWith('TEAM ') || normalized.startsWith('EXPEDITION ')) {
-      return normalized;
-    }
-    return 'TEAM $normalized';
-  }
+  return _isSuccess ? 'TEAM VICTORY' : 'EXPEDITION ENDED';
+}
 
   Future<void> _handlePlayAgain() async {
     if (_isBusy) return;
