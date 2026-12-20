@@ -29,3 +29,5 @@ config/passwords*.yaml
 *.dump
 *.partial
 SHA256SUMS
+
+*.dump.gpg

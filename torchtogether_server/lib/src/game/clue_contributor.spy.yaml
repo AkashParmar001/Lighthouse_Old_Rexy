@@ -1,0 +1,12 @@
+class: ClueContributor
+serverOnly: true
+table: torch_clue_contributor
+fields:
+  discoveryId: int, relation(parent=torch_clue_discovery, onDelete=Cascade)
+  seatId: int, relation(parent=torch_match_seat, onDelete=Cascade)
+indexes:
+  torch_contributor_pair:
+    fields: discoveryId, seatId
+    unique: true
+  torch_contributor_seat:
+    fields: seatId

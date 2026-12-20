@@ -23,6 +23,8 @@ import 'package:torchtogether_client/src/protocol/game/host_ticket.dart'
     as _i4p3h64d;
 import 'package:torchtogether_client/src/protocol/game/join_ticket.dart'
     as _i7k97hdh;
+import 'package:torchtogether_client/src/protocol/game/lifetime_stats.dart'
+    as _i74jgsyx;
 import 'package:torchtogether_client/src/protocol/game/match_summary.dart'
     as _iyprti6o;
 import 'package:torchtogether_client/src/protocol/game/player_stats.dart'
@@ -455,6 +457,13 @@ class EndpointPlayer extends _isc.EndpointRef {
 
   @override
   String get name => 'player';
+
+  _ida.Future<_i74jgsyx.LifetimeStats> lifetime({String? playerKey}) =>
+      caller.callServerEndpoint<_i74jgsyx.LifetimeStats>(
+        'player',
+        'lifetime',
+        {'playerKey': playerKey},
+      );
 
   _ida.Future<_in5dvfwe.PlayerStats> stats({String? playerKey}) =>
       caller.callServerEndpoint<_in5dvfwe.PlayerStats>(

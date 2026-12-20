@@ -20,6 +20,7 @@ game:
   - result:
   - hostFrames:
 player:
+  - lifetime:
   - stats:
   - matches:
 room:

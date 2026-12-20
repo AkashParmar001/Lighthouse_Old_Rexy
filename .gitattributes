@@ -1,1 +1,2 @@
 tool/*.sh text eol=lf
+tool/systemd/* text eol=lf

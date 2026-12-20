@@ -516,6 +516,25 @@ class Endpoints extends _is.EndpointDispatch {
       name: 'player',
       endpoint: endpoints['player']!,
       methodConnectors: {
+        'lifetime': _is.MethodConnector(
+          name: 'lifetime',
+          params: {
+            'playerKey': _is.ParameterDescription(
+              name: 'playerKey',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['player'] as _idjaexf3.PlayerEndpoint).lifetime(
+                    session,
+                    playerKey: params['playerKey'],
+                  ),
+        ),
         'stats': _is.MethodConnector(
           name: 'stats',
           params: {

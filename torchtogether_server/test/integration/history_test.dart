@@ -100,6 +100,11 @@ void main() {
           );
           await pruneHistory(s);
           expect(await pruneHistory(s), 0);
+          final all = await api.player.lifetime(builder, playerKey: key);
+          expect(
+            [all.matches, all.wins, all.totalPoints, all.bestTimeMs],
+            [2, 1, 700, 7000],
+          );
           expect(await PlayerProfile.db.count(s), 2);
           expect(await MatchSeat.db.count(s), 2);
           expect(await RoomMember.db.count(s), 2);
@@ -133,6 +138,114 @@ void main() {
           denied,
         );
         await expectLater(api.room.join(signed, h.roomCode, 'Twice'), denied);
+      });
+
+      test(
+        'concurrent cleanup preserves account totals after all seats expire',
+        () async {
+          final signed = builder.copyWith(
+            authentication: AuthenticationOverride.authenticationInfo(
+              'persistent',
+              {},
+              authId: 'auth',
+            ),
+          );
+          final h = await api.room.create(builder);
+          await api.room.join(signed, h.roomCode, 'First');
+          await api.room.join(builder, h.roomCode, 'Second');
+          await api.room.start(builder, h.roomCode, h.hostKey);
+          final s = builder.build();
+          final second = builder.build();
+          try {
+            final r = (await RoundRecord.db.findFirstRow(
+              s,
+              where: (t) => t.code.equals(h.roomCode),
+            ))!;
+            r.foundIds = [0, 1, 2, 3, 4];
+            r.durationMs = 5100;
+            await RoundRecord.db.updateRow(s, r);
+            final seat = (await MatchSeat.db.findFirstRow(
+              s,
+              where: (t) => t.roundId.equals(r.id!),
+              orderBy: (t) => t.id,
+            ))!;
+            final d = await ClueDiscovery.db.insertRow(
+              s,
+              ClueDiscovery(roundId: r.id!, clue: 1, elapsedMs: 2000),
+            );
+            await ClueContributor.db.insertRow(
+              s,
+              ClueContributor(discoveryId: d.id!, seatId: seat.id!),
+            );
+            final future = DateTime.now().toUtc().add(
+              Duration(days: historyDays + 1),
+            );
+            await Future.wait([
+              pruneHistory(s, at: future),
+              pruneHistory(second, at: future),
+            ]);
+            await pruneHistory(s, at: future);
+            final all = await api.player.lifetime(signed);
+            expect(
+              [
+                all.matches,
+                all.wins,
+                all.totalPoints,
+                all.bestTimeMs,
+                all.contributions,
+              ],
+              [1, 1, 500, 5100, 1],
+            );
+            expect((await api.player.stats(signed)).matches, 0);
+            expect(await ClueContributor.db.count(s), 0);
+          } finally {
+            await s.close();
+            await second.close();
+          }
+        },
+      );
+
+      test('interrupted sessions close and audit samples expire', () async {
+        final s = builder.build();
+        try {
+          final h = await api.room.create(builder);
+          await api.room.join(builder, h.roomCode, 'One');
+          await api.room.join(builder, h.roomCode, 'Two');
+          await api.room.start(builder, h.roomCode, h.hostKey);
+          final r = (await RoundRecord.db.findFirstRow(
+            s,
+            where: (t) => t.code.equals(h.roomCode),
+          ))!;
+          final seat = (await MatchSeat.db.findFirstRow(
+            s,
+            where: (t) => t.roundId.equals(r.id!),
+          ))!;
+          final now = DateTime.now().toUtc();
+          final row = await PlayerConnection.db.insertRow(
+            s,
+            PlayerConnection(
+              seatId: seat.id!,
+              opened: now.subtract(const Duration(minutes: 2)),
+              reason: 'active',
+            ),
+          );
+          final event = await SecurityEvent.db.insertRow(
+            s,
+            SecurityEvent(
+              occurred: now.subtract(const Duration(days: 8)),
+              operation: 'stream',
+              kind: 'rejected',
+            ),
+          );
+          await pruneHistory(s);
+          expect(await SecurityEvent.db.findById(s, event.id!), isNull);
+          expect(
+            (await PlayerConnection.db.findById(s, row.id!))!.reason,
+            'interrupted',
+          );
+        } finally {
+          await s.close();
+        }
       });
     },
     ephemeralDatabase: true,

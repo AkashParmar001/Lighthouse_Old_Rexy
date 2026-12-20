@@ -11,8 +11,9 @@ dest=$(realpath -m -- "$1")
 mkdir -p -- "$dest"
 dir=$(mktemp -d "$dest/torch-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXXXX")
 cd "$dir"
-pg_dump -w -Fc --no-owner --no-acl --file=database.partial
-pg_restore --list database.partial >/dev/null
-mv database.partial database.dump
-sha256sum database.dump > SHA256SUMS
+recipient=${TORCH_BACKUP_RECIPIENT:?Supply the full verified GPG encryption fingerprint}
+[[ "$recipient" =~ ^[A-Fa-f0-9]{40}$ ]] || exit 2
+pg_dump -w -Fc --no-owner --no-acl | gpg --batch --no-auto-key-locate --trust-model always --encrypt --recipient "$recipient" --output database.partial
+mv database.partial database.dump.gpg
+sha256sum database.dump.gpg > SHA256SUMS
 printf '%s\n' "$dir"

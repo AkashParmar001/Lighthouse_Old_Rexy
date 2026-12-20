@@ -54,7 +54,7 @@ recovery on the deployed Cloud URL before a public event.
 
 ## Database upgrade and recovery
 
-Stop writers before deploying migration 20261218200036475. Take a backup and
+Stop writers before deploying migrations through 20261220143813215. Take a backup and
 rehearse the migration on a restored copy first. Apply the checked-in migration
 with Serverpod before starting the new backend. It moves legacy rosters into
 memberships and reconstructs player seats from round tickets. Old guest identities
@@ -64,13 +64,19 @@ binary to the verified copy. Writes after the snapshot require separate replay.
 
 Use PostgreSQL 16 tools in Ubuntu. Configure PGUSER, PGPORT and a protected
 password file for each environment. With PGHOST and PGDATABASE set to the
-source, run from the backend repository root.
+source, install GnuPG and import the backup recipient's public key. Verify its
+full 40-hex fingerprint independently and export TORCH_BACKUP_RECIPIENT to
+that value. The job streams pg_dump into GnuPG. Keep the private key on a
+separate recovery machine and verify access before relying on the schedule.
+Run from the backend repository root.
 
     archive=$(bash tool/backup.sh "$HOME/.local/state/torch-backups") || exit 1
     echo "$archive"
 
 On an isolated restore cluster, set PGHOST explicitly to its socket or host
-and use a role with database creation rights. Only restore trusted archives.
+and use a role with database creation rights. Unlock the recovery key in the
+local GPG agent first. Set TORCH_LEGACY_RESTORE=1 only for an old plaintext
+archive. Only restore trusted archives.
 
     restored=$(bash tool/restore_check.sh "$archive") || exit 1
     psql -X -d "$restored" -c 'SELECT count(*) FROM torch_player'
@@ -79,9 +85,31 @@ The check verifies SHA-256, restores into a new database and checks migration
 metadata, constraints and indexes. Compare game table counts and contents
 against the frozen source before switching traffic. Reapply role grants and
 verify login and game access. Retire test copies when finished.
-Archives contain private data and are unencrypted. Schedule encrypted off-host
-backups, expiry and periodic restore drills separately. Checksums detect
-corruption but do not authenticate the archive.
+Use trusted storage. The checksum detects corruption but does not authenticate
+the sender. Never commit archives, passwords or private keys.
+
+### Daily backup automation
+
+On an always-on Ubuntu machine with a running user service manager, create
+~/.config/torch-backup/environment with mode 600. Supply absolute paths and
+real connection values for PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSFILE,
+TORCH_BACKUP_SCRIPT (repository tool/backup.sh), TORCH_BACKUP_DIR (private
+off-host mounted directory) and TORCH_BACKUP_RECIPIENT. Use one NAME=value per
+line without shell expansion. Set PATH if PostgreSQL tools are outside the
+default system path. Confirm the destination is mounted and make the underlying
+mount point unwritable to the service user when unmounted.
+
+    mkdir -p ~/.config/systemd/user
+    cp tool/systemd/torch-backup.* ~/.config/systemd/user/
+    systemctl --user daemon-reload
+    systemctl --user start torch-backup.service
+    systemctl --user status torch-backup.service
+
+Restore the first archive on the recovery machine. Once verified, run
+`systemctl --user enable --now torch-backup.timer` for a daily 03:00 UTC job
+with up to five minutes of jitter. Monitor failures and key expiry, configure
+storage lifecycle separately and repeat the restore drill periodically.
+A sleeping WSL laptop cannot guarantee this schedule.
 
 ## Player history
 
@@ -97,3 +125,30 @@ newest match IDs first. Pass the last matchId as before for the next page
 measured from the round deadline. Startup and hourly cleanup remove expired
 rooms, old rounds, dependent seats and unreferenced profiles in bounded batches.
 Backup expiry is independent of this cleanup.
+
+### Lifetime totals, recovery and audit
+
+Call player.lifetime() with the same identity rules as player.stats(). The
+response adds contributions (clues where the player held the full qualifying
+second). Points remain shared. A delayed timer cannot credit late arrivals.
+Pre-upgrade discoveries lack contributor information. Deleted history from
+before this migration cannot be reconstructed. Expired matches roll into
+account totals in the same transaction as deletion. Guest totals last while
+a guest has retained seats or memberships. Use an account for durable identity.
+
+The existing round row checkpoints layout, deadline, discoveries and duration
+together with new discovery and contributor records. Reconnect with the same
+ticket. Offline time counts against the deadline. Positions and unfinished
+holds reset on restart. Run one instance. Only committed progress survives.
+
+Player upload sessions expire with the match. Interrupted sessions receive
+an estimated end time after 90 seconds. Security events sample rejection
+categories at most once per operation and category per five seconds per
+process. They store no input, keys or peer addresses and expire after seven days.
+
+For an isolated runner on port 28080, set PGHOST to its local socket and
+PGUSER and PGDATABASE to the matching test database. Run
+`dart torchtogether_client/tool/restart_local.dart`, restart the application
+when prompted and press Enter within the round. Run the index benchmark
+with `psql -X -v ON_ERROR_STOP=1 -f tool/benchmark.sql`. It uses temporary
+tables and rolls back. These are local tests, not production capacity figures.

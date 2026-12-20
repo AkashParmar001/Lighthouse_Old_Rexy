@@ -1,0 +1,10 @@
+class: SecurityEvent
+serverOnly: true
+table: torch_security_event
+fields:
+  occurred: DateTime
+  kind: String
+  operation: String
+indexes:
+  torch_audit_time:
+    fields: occurred

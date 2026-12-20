@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'activity.dart';
 import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
 
@@ -47,11 +49,16 @@ final _key = RegExp(r'^[0-9a-f]{48}$');
 void guard(Session session, Operation op, {String? code, String? key}) {
   final peer =
       session.request?.connectionInfo.remote.address.toString() ?? 'local';
-  _limits.check(op, peer);
-  if (code != null && (code.length != 6 || !_code.hasMatch(code))) {
-    throw RoomException(message: 'Room unavailable.');
-  }
-  if (key != null && (key.length != 48 || !_key.hasMatch(key))) {
-    throw RoomException(message: 'Invalid key.');
+  try {
+    _limits.check(op, peer);
+    if (code != null && (code.length != 6 || !_code.hasMatch(code))) {
+      throw RoomException(message: 'Room unavailable.');
+    }
+    if (key != null && (key.length != 48 || !_key.hasMatch(key))) {
+      throw RoomException(message: 'Invalid key.');
+    }
+  } on RoomException {
+    unawaited(audit(session, op.name, 'request_rejected'));
+    rethrow;
   }
 }

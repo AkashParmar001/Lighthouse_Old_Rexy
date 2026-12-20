@@ -134,6 +134,24 @@ void main() {
             final saved = (await RoundRecord.db.findById(session, record.id!))!;
             expect(saved.foundIds, [0, 1, 2, 3, 4]);
             expect(saved.durationMs, result.durationMs);
+            expect(await ClueDiscovery.db.count(session), 5);
+            expect(await ClueContributor.db.count(session), 10);
+            expect(
+              await PlayerConnection.db.count(
+                session,
+                where: (t) => t.closed.notEquals(null),
+              ),
+              2,
+            );
+            expect(await SecurityEvent.db.count(session), greaterThan(0));
+            final lifetime = await api.player.lifetime(
+              builder,
+              playerKey: a.playerKey,
+            );
+            expect(
+              [lifetime.matches, lifetime.contributions, lifetime.totalPoints],
+              [1, 5, 500],
+            );
             await expectLater(
               api.room.status(builder, code, h.hostKey),
               denied,
