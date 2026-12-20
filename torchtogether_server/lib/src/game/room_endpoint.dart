@@ -16,6 +16,23 @@ class RoomEndpoint extends Endpoint {
     );
   }
 
+  /// Join a new room under the same guest identity with a fresh room ticket.
+  Future<JoinTicket> joinReturning(
+    Session session,
+    String code,
+    String nickname,
+    String previousPlayerKey,
+  ) async {
+    validateNickname(nickname);
+    return accessRoom(
+      session,
+      code,
+      (m) => m.join(code, nickname),
+      operation: Operation.join,
+      key: previousPlayerKey,
+    );
+  }
+
   Future<void> start(Session session, String code, String hostKey) =>
       accessRoom(
         session,

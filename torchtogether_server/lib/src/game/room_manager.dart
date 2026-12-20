@@ -5,6 +5,7 @@ import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
 
 import 'limits.dart';
+import 'player_store.dart';
 import 'overlap_engine.dart';
 
 String digest(String key) => sha256.convert(utf8.encode(key)).toString();
@@ -78,25 +79,35 @@ Future<T> accessRoom<T>(
     final room = LiveRoom(row.hostDigest, 'torch_${row.id}', id: row.id!)
       ..started = row.started
       ..expiresAt = row.expiresAt;
-    for (final item in jsonDecode(row.members) as List) {
-      room.players[item[0] as String] = Player(
-        item[1] as String,
-        item[2] as String,
-      );
+    final seats = await RoomMember.db.find(
+      session,
+      where: (t) => t.roomId.equals(row.id!),
+      orderBy: (t) => t.id,
+      transaction: tx,
+    );
+    for (final seat in seats) {
+      room.players[seat.ticketDigest] = Player(seat.nickname, seat.color);
     }
     final manager = RoomManager();
     manager._rooms[code] = room;
     final result = action(manager);
     if (write) {
-      row.members = jsonEncode(
-        room.players.entries
-            .map((e) => [e.key, e.value.name, e.value.color])
-            .toList(),
-      );
+      if (operation == Operation.join) {
+        final ticket = result as JoinTicket;
+        await saveMember(
+          session,
+          tx!,
+          row.id!,
+          ticket,
+          room.players[digest(ticket.playerKey)]!.name,
+          key,
+        );
+        return result;
+      }
       row.started = room.started;
       row.expiresAt = room.expiresAt;
       if (operation == Operation.start) {
-        await RoundRecord.db.insertRow(
+        final match = await RoundRecord.db.insertRow(
           session,
           RoundRecord(
             roomId: row.id!,
@@ -109,6 +120,14 @@ Future<T> accessRoom<T>(
           ),
           transaction: tx,
         );
+        await MatchSeat.db.insert(session, [
+          for (final seat in seats)
+            MatchSeat(
+              roundId: match.id!,
+              playerId: seat.playerId,
+              ticketDigest: seat.ticketDigest,
+            ),
+        ], transaction: tx);
       }
       await SavedRoom.db.updateRow(session, row, transaction: tx);
     }

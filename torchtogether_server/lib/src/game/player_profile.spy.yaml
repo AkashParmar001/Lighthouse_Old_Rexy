@@ -1,0 +1,10 @@
+class: PlayerProfile
+serverOnly: true
+table: torch_player
+fields:
+  subject: String
+  createdAt: DateTime
+indexes:
+  torch_player_subject:
+    fields: subject
+    unique: true

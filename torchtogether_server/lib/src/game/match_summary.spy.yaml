@@ -1,0 +1,5 @@
+class: MatchSummary
+fields:
+  matchId: int
+  finishedAt: DateTime
+  score: RoundScore

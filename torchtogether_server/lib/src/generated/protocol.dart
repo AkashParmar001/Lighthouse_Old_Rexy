@@ -17,10 +17,17 @@ import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
 import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
     as _iais;
+import 'package:torchtogether_server/src/generated/game/match_summary.dart'
+    as _iv83ttcf;
 import 'game/host_frame.dart' as _i05fuect;
 import 'game/host_ticket.dart' as _izyq2vvj;
 import 'game/join_ticket.dart' as _iib7hwgf;
+import 'game/match_seat.dart' as _ii5usklt;
+import 'game/match_summary.dart' as _il4v0ysm;
+import 'game/player_profile.dart' as _ijg5ukk9;
+import 'game/player_stats.dart' as _i6t4kjf8;
 import 'game/room_exception.dart' as _iwgi23nq;
+import 'game/room_member.dart' as _ielulgqi;
 import 'game/round_record.dart' as _ix2y3x1i;
 import 'game/round_score.dart' as _i0jlzsnb;
 import 'game/saved_room.dart' as _id73kcbq;
@@ -30,7 +37,12 @@ import 'greetings/greeting.dart' as _izw8z7ou;
 export 'game/host_frame.dart';
 export 'game/host_ticket.dart';
 export 'game/join_ticket.dart';
+export 'game/match_seat.dart';
+export 'game/match_summary.dart';
+export 'game/player_profile.dart';
+export 'game/player_stats.dart';
 export 'game/room_exception.dart';
+export 'game/room_member.dart';
 export 'game/round_record.dart';
 export 'game/round_score.dart';
 export 'game/saved_room.dart';
@@ -54,7 +66,12 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i05fuect.HostFrame>,
           _is.getType<_izyq2vvj.HostTicket>,
           _is.getType<_iib7hwgf.JoinTicket>,
+          _is.getType<_ii5usklt.MatchSeat>,
+          _is.getType<_il4v0ysm.MatchSummary>,
+          _is.getType<_ijg5ukk9.PlayerProfile>,
+          _is.getType<_i6t4kjf8.PlayerStats>,
           _is.getType<_iwgi23nq.RoomException>,
+          _is.getType<_ielulgqi.RoomMember>,
           _is.getType<_ix2y3x1i.RoundRecord>,
           _is.getType<_i0jlzsnb.RoundScore>,
           _is.getType<_id73kcbq.SavedRoom>,
@@ -64,7 +81,12 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i05fuect.HostFrame?>,
           _is.getType<_izyq2vvj.HostTicket?>,
           _is.getType<_iib7hwgf.JoinTicket?>,
+          _is.getType<_ii5usklt.MatchSeat?>,
+          _is.getType<_il4v0ysm.MatchSummary?>,
+          _is.getType<_ijg5ukk9.PlayerProfile?>,
+          _is.getType<_i6t4kjf8.PlayerStats?>,
           _is.getType<_iwgi23nq.RoomException?>,
+          _is.getType<_ielulgqi.RoomMember?>,
           _is.getType<_ix2y3x1i.RoundRecord?>,
           _is.getType<_i0jlzsnb.RoundScore?>,
           _is.getType<_id73kcbq.SavedRoom?>,
@@ -75,6 +97,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<List<_ide32ftr.VisibleClue>>,
           _is.getType<List<String>>,
           _is.getType<List<int>>,
+          _is.getType<List<_iv83ttcf.MatchSummary>>,
           _is.getType<List<String>>,
         ],
         modules: const [
@@ -86,7 +109,12 @@ class Protocol extends _is.DatabaseSerializationManager
           'HostFrame',
           'HostTicket',
           'JoinTicket',
+          'MatchSeat',
+          'MatchSummary',
+          'PlayerProfile',
+          'PlayerStats',
           'RoomException',
+          'RoomMember',
           'RoundRecord',
           'RoundScore',
           'SavedRoom',
@@ -104,6 +132,304 @@ class Protocol extends _is.DatabaseSerializationManager
   ];
 
   static List<_isp.TableDefinition> get _ownTableDefinitions => [
+    _isp.TableDefinition(
+      name: 'torch_match_seat',
+      dartName: 'MatchSeat',
+      schema: 'public',
+      module: 'torchtogether',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'roundId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'playerId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'ticketDigest',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'torch_match_seat_fk_0',
+          columns: ['roundId'],
+          referenceTable: 'torch_round',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+        _isp.ForeignKeyDefinition(
+          constraintName: 'torch_match_seat_fk_1',
+          columns: ['playerId'],
+          referenceTable: 'torch_player',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.restrict,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'torch_seat_ticket',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'ticketDigest',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'torch_seat_player',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'playerId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'roundId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'torch_seat_round',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'roundId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'torch_member',
+      dartName: 'RoomMember',
+      schema: 'public',
+      module: 'torchtogether',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'roomId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'playerId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'ticketDigest',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'nickname',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'foldedName',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'color',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'torch_member_fk_0',
+          columns: ['roomId'],
+          referenceTable: 'torch_room',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+        _isp.ForeignKeyDefinition(
+          constraintName: 'torch_member_fk_1',
+          columns: ['playerId'],
+          referenceTable: 'torch_player',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.restrict,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'torch_member_ticket',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'ticketDigest',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'torch_member_player',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'roomId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'playerId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'torch_member_name',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'roomId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'foldedName',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'torch_member_color',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'roomId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'color',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'torch_member_profile',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'playerId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'torch_player',
+      dartName: 'PlayerProfile',
+      schema: 'public',
+      module: 'torchtogether',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'subject',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'torch_player_subject',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'subject',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
     _isp.TableDefinition(
       name: 'torch_room',
       dartName: 'SavedRoom',
@@ -263,6 +589,19 @@ class Protocol extends _is.DatabaseSerializationManager
           isUnique: false,
           isPrimary: false,
         ),
+        _isp.IndexDefinition(
+          indexName: 'torch_round_deadline',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'deadline',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
       ],
       managed: true,
     ),
@@ -301,8 +640,23 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _iib7hwgf.JoinTicket) {
       return _iib7hwgf.JoinTicket.fromJson(data) as T;
     }
+    if (t == _ii5usklt.MatchSeat) {
+      return _ii5usklt.MatchSeat.fromJson(data) as T;
+    }
+    if (t == _il4v0ysm.MatchSummary) {
+      return _il4v0ysm.MatchSummary.fromJson(data) as T;
+    }
+    if (t == _ijg5ukk9.PlayerProfile) {
+      return _ijg5ukk9.PlayerProfile.fromJson(data) as T;
+    }
+    if (t == _i6t4kjf8.PlayerStats) {
+      return _i6t4kjf8.PlayerStats.fromJson(data) as T;
+    }
     if (t == _iwgi23nq.RoomException) {
       return _iwgi23nq.RoomException.fromJson(data) as T;
+    }
+    if (t == _ielulgqi.RoomMember) {
+      return _ielulgqi.RoomMember.fromJson(data) as T;
     }
     if (t == _ix2y3x1i.RoundRecord) {
       return _ix2y3x1i.RoundRecord.fromJson(data) as T;
@@ -331,9 +685,25 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _is.getType<_iib7hwgf.JoinTicket?>()) {
       return (data != null ? _iib7hwgf.JoinTicket.fromJson(data) : null) as T;
     }
+    if (t == _is.getType<_ii5usklt.MatchSeat?>()) {
+      return (data != null ? _ii5usklt.MatchSeat.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_il4v0ysm.MatchSummary?>()) {
+      return (data != null ? _il4v0ysm.MatchSummary.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_ijg5ukk9.PlayerProfile?>()) {
+      return (data != null ? _ijg5ukk9.PlayerProfile.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_i6t4kjf8.PlayerStats?>()) {
+      return (data != null ? _i6t4kjf8.PlayerStats.fromJson(data) : null) as T;
+    }
     if (t == _is.getType<_iwgi23nq.RoomException?>()) {
       return (data != null ? _iwgi23nq.RoomException.fromJson(data) : null)
           as T;
+    }
+    if (t == _is.getType<_ielulgqi.RoomMember?>()) {
+      return (data != null ? _ielulgqi.RoomMember.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_ix2y3x1i.RoundRecord?>()) {
       return (data != null ? _ix2y3x1i.RoundRecord.fromJson(data) : null) as T;
@@ -371,6 +741,12 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == List<int>) {
       return (data as List).map((e) => deserialize<int>(e)).toList() as T;
     }
+    if (t == List<_iv83ttcf.MatchSummary>) {
+      return (data as List)
+              .map((e) => deserialize<_iv83ttcf.MatchSummary>(e))
+              .toList()
+          as T;
+    }
     if (t == List<String>) {
       return (data as List).map((e) => deserialize<String>(e)).toList() as T;
     }
@@ -392,7 +768,12 @@ class Protocol extends _is.DatabaseSerializationManager
       _i05fuect.HostFrame => 'HostFrame',
       _izyq2vvj.HostTicket => 'HostTicket',
       _iib7hwgf.JoinTicket => 'JoinTicket',
+      _ii5usklt.MatchSeat => 'MatchSeat',
+      _il4v0ysm.MatchSummary => 'MatchSummary',
+      _ijg5ukk9.PlayerProfile => 'PlayerProfile',
+      _i6t4kjf8.PlayerStats => 'PlayerStats',
       _iwgi23nq.RoomException => 'RoomException',
+      _ielulgqi.RoomMember => 'RoomMember',
       _ix2y3x1i.RoundRecord => 'RoundRecord',
       _i0jlzsnb.RoundScore => 'RoundScore',
       _id73kcbq.SavedRoom => 'SavedRoom',
@@ -422,8 +803,18 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'HostTicket';
       case _iib7hwgf.JoinTicket():
         return 'JoinTicket';
+      case _ii5usklt.MatchSeat():
+        return 'MatchSeat';
+      case _il4v0ysm.MatchSummary():
+        return 'MatchSummary';
+      case _ijg5ukk9.PlayerProfile():
+        return 'PlayerProfile';
+      case _i6t4kjf8.PlayerStats():
+        return 'PlayerStats';
       case _iwgi23nq.RoomException():
         return 'RoomException';
+      case _ielulgqi.RoomMember():
+        return 'RoomMember';
       case _ix2y3x1i.RoundRecord():
         return 'RoundRecord';
       case _i0jlzsnb.RoundScore():
@@ -471,8 +862,23 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName == 'JoinTicket') {
       return deserialize<_iib7hwgf.JoinTicket>(data['data']);
     }
+    if (dataClassName == 'MatchSeat') {
+      return deserialize<_ii5usklt.MatchSeat>(data['data']);
+    }
+    if (dataClassName == 'MatchSummary') {
+      return deserialize<_il4v0ysm.MatchSummary>(data['data']);
+    }
+    if (dataClassName == 'PlayerProfile') {
+      return deserialize<_ijg5ukk9.PlayerProfile>(data['data']);
+    }
+    if (dataClassName == 'PlayerStats') {
+      return deserialize<_i6t4kjf8.PlayerStats>(data['data']);
+    }
     if (dataClassName == 'RoomException') {
       return deserialize<_iwgi23nq.RoomException>(data['data']);
+    }
+    if (dataClassName == 'RoomMember') {
+      return deserialize<_ielulgqi.RoomMember>(data['data']);
     }
     if (dataClassName == 'RoundRecord') {
       return deserialize<_ix2y3x1i.RoundRecord>(data['data']);
@@ -539,6 +945,12 @@ class Protocol extends _is.DatabaseSerializationManager
       }
     }
     switch (t) {
+      case _ii5usklt.MatchSeat:
+        return _ii5usklt.MatchSeat.t;
+      case _ijg5ukk9.PlayerProfile:
+        return _ijg5ukk9.PlayerProfile.t;
+      case _ielulgqi.RoomMember:
+        return _ielulgqi.RoomMember.t;
       case _ix2y3x1i.RoundRecord:
         return _ix2y3x1i.RoundRecord.t;
       case _id73kcbq.SavedRoom:

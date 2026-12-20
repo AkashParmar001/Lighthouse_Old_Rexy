@@ -23,6 +23,10 @@ import 'package:torchtogether_client/src/protocol/game/host_ticket.dart'
     as _i4p3h64d;
 import 'package:torchtogether_client/src/protocol/game/join_ticket.dart'
     as _i7k97hdh;
+import 'package:torchtogether_client/src/protocol/game/match_summary.dart'
+    as _iyprti6o;
+import 'package:torchtogether_client/src/protocol/game/player_stats.dart'
+    as _in5dvfwe;
 import 'package:torchtogether_client/src/protocol/game/round_score.dart'
     as _inua6z6y;
 import 'package:torchtogether_client/src/protocol/game/torch_state.dart'
@@ -446,6 +450,35 @@ class EndpointGame extends _isc.EndpointRef {
 }
 
 /// {@category Endpoint}
+class EndpointPlayer extends _isc.EndpointRef {
+  EndpointPlayer(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'player';
+
+  _ida.Future<_in5dvfwe.PlayerStats> stats({String? playerKey}) =>
+      caller.callServerEndpoint<_in5dvfwe.PlayerStats>(
+        'player',
+        'stats',
+        {'playerKey': playerKey},
+      );
+
+  _ida.Future<List<_iyprti6o.MatchSummary>> matches({
+    String? playerKey,
+    int? before,
+    required int limit,
+  }) => caller.callServerEndpoint<List<_iyprti6o.MatchSummary>>(
+    'player',
+    'matches',
+    {
+      'playerKey': playerKey,
+      'before': before,
+      'limit': limit,
+    },
+  );
+}
+
+/// {@category Endpoint}
 class EndpointRoom extends _isc.EndpointRef {
   EndpointRoom(_isc.EndpointCaller caller) : super(caller);
 
@@ -468,6 +501,21 @@ class EndpointRoom extends _isc.EndpointRef {
     {
       'code': code,
       'nickname': nickname,
+    },
+  );
+
+  /// Join a new room under the same guest identity with a fresh room ticket.
+  _ida.Future<_i7k97hdh.JoinTicket> joinReturning(
+    String code,
+    String nickname,
+    String previousPlayerKey,
+  ) => caller.callServerEndpoint<_i7k97hdh.JoinTicket>(
+    'room',
+    'joinReturning',
+    {
+      'code': code,
+      'nickname': nickname,
+      'previousPlayerKey': previousPlayerKey,
     },
   );
 
@@ -571,6 +619,8 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointGame game = EndpointGame(this);
 
+  late final EndpointPlayer player = EndpointPlayer(this);
+
   late final EndpointRoom room = EndpointRoom(this);
 
   late final EndpointGreeting greeting = EndpointGreeting(this);
@@ -582,6 +632,7 @@ class Client extends _isc.ServerpodClientShared {
     'emailIdp': emailIdp,
     'jwtRefresh': jwtRefresh,
     'game': game,
+    'player': player,
     'room': room,
     'greeting': greeting,
   };

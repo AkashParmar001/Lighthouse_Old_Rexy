@@ -6,6 +6,7 @@ import 'package:serverpod_cloud_storage/serverpod_cloud_storage.dart';
 
 import 'src/cache_busting.dart';
 import 'src/security.dart';
+import 'src/game/retention.dart';
 import 'src/generated/serverpod.dart';
 import 'src/web/routes/app_config_route.dart';
 
@@ -103,5 +104,7 @@ void run(List<String> args) async {
   );
 
   // Start the server.
+  retentionDays(Platform.environment['TORCH_HISTORY_DAYS']);
   await pod.start();
+  startRetention(pod);
 }
