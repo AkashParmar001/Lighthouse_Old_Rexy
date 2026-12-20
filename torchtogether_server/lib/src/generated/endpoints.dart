@@ -20,6 +20,7 @@ import 'package:torchtogether_server/src/generated/game/torch_state.dart'
 import '../auth/email_idp_endpoint.dart' as _iuc1hd5t;
 import '../auth/jwt_refresh_endpoint.dart' as _inwq3ztq;
 import '../game/game_endpoint.dart' as _im5t12sm;
+import '../game/player_endpoint.dart' as _idjaexf3;
 import '../game/room_endpoint.dart' as _ingwv9y8;
 import '../greetings/greeting_endpoint.dart' as _il624ik7;
 
@@ -52,6 +53,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'game',
+          null,
+        ),
+      'player': _idjaexf3.PlayerEndpoint()
+        ..initialize(
+          server,
+          'player',
           null,
         ),
       'room': _ingwv9y8.RoomEndpoint()
@@ -505,6 +512,62 @@ class Endpoints extends _is.EndpointDispatch {
         ),
       },
     );
+    connectors['player'] = _is.EndpointConnector(
+      name: 'player',
+      endpoint: endpoints['player']!,
+      methodConnectors: {
+        'stats': _is.MethodConnector(
+          name: 'stats',
+          params: {
+            'playerKey': _is.ParameterDescription(
+              name: 'playerKey',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['player'] as _idjaexf3.PlayerEndpoint).stats(
+                    session,
+                    playerKey: params['playerKey'],
+                  ),
+        ),
+        'matches': _is.MethodConnector(
+          name: 'matches',
+          params: {
+            'playerKey': _is.ParameterDescription(
+              name: 'playerKey',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+            'before': _is.ParameterDescription(
+              name: 'before',
+              type: _is.getType<int?>(),
+              nullable: true,
+            ),
+            'limit': _is.ParameterDescription(
+              name: 'limit',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['player'] as _idjaexf3.PlayerEndpoint).matches(
+                    session,
+                    playerKey: params['playerKey'],
+                    before: params['before'],
+                    limit: params['limit'],
+                  ),
+        ),
+      },
+    );
     connectors['room'] = _is.EndpointConnector(
       name: 'room',
       endpoint: endpoints['room']!,
@@ -542,6 +605,37 @@ class Endpoints extends _is.EndpointDispatch {
                 params['code'],
                 params['nickname'],
               ),
+        ),
+        'joinReturning': _is.MethodConnector(
+          name: 'joinReturning',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'nickname': _is.ParameterDescription(
+              name: 'nickname',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'previousPlayerKey': _is.ParameterDescription(
+              name: 'previousPlayerKey',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['room'] as _ingwv9y8.RoomEndpoint).joinReturning(
+                    session,
+                    params['code'],
+                    params['nickname'],
+                    params['previousPlayerKey'],
+                  ),
         ),
         'start': _is.MethodConnector(
           name: 'start',

@@ -28,7 +28,9 @@ void main() {
               where: (t) => t.roomId.equals(room.id!),
             ))!;
             record.foundIds = [1, 3];
-            record.deadline = DateTime.utc(2000);
+            record.deadline = DateTime.now().toUtc().subtract(
+              const Duration(minutes: 1),
+            );
             room.expiresAt = record.deadline;
             await RoundRecord.db.updateRow(session, record);
             await SavedRoom.db.updateRow(session, room);

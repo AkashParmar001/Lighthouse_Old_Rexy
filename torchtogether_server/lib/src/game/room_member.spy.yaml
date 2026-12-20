@@ -1,0 +1,25 @@
+class: RoomMember
+serverOnly: true
+table: torch_member
+fields:
+  roomId: int, relation(parent=torch_room, onDelete=Cascade)
+  playerId: int, relation(parent=torch_player, onDelete=Restrict)
+  ticketDigest: String
+  nickname: String
+  foldedName: String
+  color: String
+indexes:
+  torch_member_ticket:
+    fields: ticketDigest
+    unique: true
+  torch_member_player:
+    fields: roomId, playerId
+    unique: true
+  torch_member_name:
+    fields: roomId, foldedName
+    unique: true
+  torch_member_color:
+    fields: roomId, color
+    unique: true
+  torch_member_profile:
+    fields: playerId

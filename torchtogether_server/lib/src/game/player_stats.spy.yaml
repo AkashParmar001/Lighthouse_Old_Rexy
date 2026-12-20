@@ -1,0 +1,7 @@
+class: PlayerStats
+fields:
+  matches: int
+  wins: int
+  totalPoints: int
+  cluesFound: int
+  bestTimeMs: int?

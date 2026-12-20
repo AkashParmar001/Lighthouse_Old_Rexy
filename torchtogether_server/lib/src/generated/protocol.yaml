@@ -19,9 +19,13 @@ game:
   - watchRoomTorches:
   - result:
   - hostFrames:
+player:
+  - stats:
+  - matches:
 room:
   - create:
   - join:
+  - joinReturning:
   - start:
   - roster:
   - status:

@@ -1,0 +1,16 @@
+class: MatchSeat
+serverOnly: true
+table: torch_match_seat
+fields:
+  roundId: int, relation(parent=torch_round, onDelete=Cascade)
+  playerId: int, relation(parent=torch_player, onDelete=Restrict)
+  ticketDigest: String
+indexes:
+  torch_seat_ticket:
+    fields: ticketDigest
+    unique: true
+  torch_seat_player:
+    fields: playerId, roundId
+    unique: true
+  torch_seat_round:
+    fields: roundId

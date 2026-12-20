@@ -25,3 +25,7 @@ pubspec_overrides.yaml
 *.pem
 *.log
 config/passwords*.yaml
+
+*.dump
+*.partial
+SHA256SUMS

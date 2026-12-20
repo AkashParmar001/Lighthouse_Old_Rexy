@@ -25,6 +25,10 @@ import 'package:torchtogether_server/src/generated/game/host_ticket.dart'
     as _i3mu1g2h;
 import 'package:torchtogether_server/src/generated/game/join_ticket.dart'
     as _inhi11wj;
+import 'package:torchtogether_server/src/generated/game/match_summary.dart'
+    as _iv83ttcf;
+import 'package:torchtogether_server/src/generated/game/player_stats.dart'
+    as _i0zgjz9u;
 import 'package:torchtogether_server/src/generated/game/round_score.dart'
     as _ivgh3fgl;
 import 'package:torchtogether_server/src/generated/game/torch_state.dart'
@@ -170,6 +174,8 @@ class TestEndpoints {
 
   late final _GameEndpoint game;
 
+  late final _PlayerEndpoint player;
+
   late final _RoomEndpoint room;
 
   late final _GreetingEndpoint greeting;
@@ -191,6 +197,10 @@ class _InternalTestEndpoints extends TestEndpoints
       serializationManager,
     );
     game = _GameEndpoint(
+      endpoints,
+      serializationManager,
+    );
+    player = _PlayerEndpoint(
       endpoints,
       serializationManager,
     );
@@ -845,6 +855,85 @@ class _GameEndpoint {
   }
 }
 
+class _PlayerEndpoint {
+  _PlayerEndpoint(
+    this._endpointDispatch,
+    this._serializationManager,
+  );
+
+  final _is.EndpointDispatch _endpointDispatch;
+
+  final _is.SerializationManager _serializationManager;
+
+  _ida.Future<_i0zgjz9u.PlayerStats> stats(
+    _ist.TestSessionBuilder sessionBuilder, {
+    String? playerKey,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'player',
+            method: 'stats',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'player',
+          methodName: 'stats',
+          parameters: _ist.testObjectToJson({'playerKey': playerKey}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_i0zgjz9u.PlayerStats>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<List<_iv83ttcf.MatchSummary>> matches(
+    _ist.TestSessionBuilder sessionBuilder, {
+    String? playerKey,
+    int? before,
+    required int limit,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'player',
+            method: 'matches',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'player',
+          methodName: 'matches',
+          parameters: _ist.testObjectToJson({
+            'playerKey': playerKey,
+            'before': before,
+            'limit': limit,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<List<_iv83ttcf.MatchSummary>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+}
+
 class _RoomEndpoint {
   _RoomEndpoint(
     this._endpointDispatch,
@@ -904,6 +993,43 @@ class _RoomEndpoint {
           parameters: _ist.testObjectToJson({
             'code': code,
             'nickname': nickname,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_inhi11wj.JoinTicket>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_inhi11wj.JoinTicket> joinReturning(
+    _ist.TestSessionBuilder sessionBuilder,
+    String code,
+    String nickname,
+    String previousPlayerKey,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'room',
+            method: 'joinReturning',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'room',
+          methodName: 'joinReturning',
+          parameters: _ist.testObjectToJson({
+            'code': code,
+            'nickname': nickname,
+            'previousPlayerKey': previousPlayerKey,
           }),
           serializationManager: _serializationManager,
         );

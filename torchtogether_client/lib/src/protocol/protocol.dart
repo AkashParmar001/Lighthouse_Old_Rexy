@@ -16,9 +16,13 @@ import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
     as _iaic;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
+import 'package:torchtogether_client/src/protocol/game/match_summary.dart'
+    as _iyprti6o;
 import 'game/host_frame.dart' as _i05fuect;
 import 'game/host_ticket.dart' as _izyq2vvj;
 import 'game/join_ticket.dart' as _iib7hwgf;
+import 'game/match_summary.dart' as _il4v0ysm;
+import 'game/player_stats.dart' as _i6t4kjf8;
 import 'game/room_exception.dart' as _iwgi23nq;
 import 'game/round_score.dart' as _i0jlzsnb;
 import 'game/torch_state.dart' as _iptw9x8t;
@@ -27,6 +31,8 @@ import 'greetings/greeting.dart' as _izw8z7ou;
 export 'game/host_frame.dart';
 export 'game/host_ticket.dart';
 export 'game/join_ticket.dart';
+export 'game/match_summary.dart';
+export 'game/player_stats.dart';
 export 'game/room_exception.dart';
 export 'game/round_score.dart';
 export 'game/torch_state.dart';
@@ -50,6 +56,8 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_i05fuect.HostFrame>,
           _isc.getType<_izyq2vvj.HostTicket>,
           _isc.getType<_iib7hwgf.JoinTicket>,
+          _isc.getType<_il4v0ysm.MatchSummary>,
+          _isc.getType<_i6t4kjf8.PlayerStats>,
           _isc.getType<_iwgi23nq.RoomException>,
           _isc.getType<_i0jlzsnb.RoundScore>,
           _isc.getType<_iptw9x8t.TorchState>,
@@ -58,6 +66,8 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_i05fuect.HostFrame?>,
           _isc.getType<_izyq2vvj.HostTicket?>,
           _isc.getType<_iib7hwgf.JoinTicket?>,
+          _isc.getType<_il4v0ysm.MatchSummary?>,
+          _isc.getType<_i6t4kjf8.PlayerStats?>,
           _isc.getType<_iwgi23nq.RoomException?>,
           _isc.getType<_i0jlzsnb.RoundScore?>,
           _isc.getType<_iptw9x8t.TorchState?>,
@@ -65,6 +75,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_izw8z7ou.Greeting?>,
           _isc.getType<List<_iptw9x8t.TorchState>>,
           _isc.getType<List<_ide32ftr.VisibleClue>>,
+          _isc.getType<List<_iyprti6o.MatchSummary>>,
           _isc.getType<List<String>>,
         ],
         modules: const [
@@ -75,6 +86,8 @@ class Protocol extends _isc.SerializationManager
           'HostFrame',
           'HostTicket',
           'JoinTicket',
+          'MatchSummary',
+          'PlayerStats',
           'RoomException',
           'RoundScore',
           'TorchState',
@@ -116,6 +129,12 @@ class Protocol extends _isc.SerializationManager
     if (t == _iib7hwgf.JoinTicket) {
       return _iib7hwgf.JoinTicket.fromJson(data) as T;
     }
+    if (t == _il4v0ysm.MatchSummary) {
+      return _il4v0ysm.MatchSummary.fromJson(data) as T;
+    }
+    if (t == _i6t4kjf8.PlayerStats) {
+      return _i6t4kjf8.PlayerStats.fromJson(data) as T;
+    }
     if (t == _iwgi23nq.RoomException) {
       return _iwgi23nq.RoomException.fromJson(data) as T;
     }
@@ -139,6 +158,12 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _isc.getType<_iib7hwgf.JoinTicket?>()) {
       return (data != null ? _iib7hwgf.JoinTicket.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_il4v0ysm.MatchSummary?>()) {
+      return (data != null ? _il4v0ysm.MatchSummary.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_i6t4kjf8.PlayerStats?>()) {
+      return (data != null ? _i6t4kjf8.PlayerStats.fromJson(data) : null) as T;
     }
     if (t == _isc.getType<_iwgi23nq.RoomException?>()) {
       return (data != null ? _iwgi23nq.RoomException.fromJson(data) : null)
@@ -168,6 +193,12 @@ class Protocol extends _isc.SerializationManager
               .toList()
           as T;
     }
+    if (t == List<_iyprti6o.MatchSummary>) {
+      return (data as List)
+              .map((e) => deserialize<_iyprti6o.MatchSummary>(e))
+              .toList()
+          as T;
+    }
     if (t == List<String>) {
       return (data as List).map((e) => deserialize<String>(e)).toList() as T;
     }
@@ -189,6 +220,8 @@ class Protocol extends _isc.SerializationManager
       _i05fuect.HostFrame => 'HostFrame',
       _izyq2vvj.HostTicket => 'HostTicket',
       _iib7hwgf.JoinTicket => 'JoinTicket',
+      _il4v0ysm.MatchSummary => 'MatchSummary',
+      _i6t4kjf8.PlayerStats => 'PlayerStats',
       _iwgi23nq.RoomException => 'RoomException',
       _i0jlzsnb.RoundScore => 'RoundScore',
       _iptw9x8t.TorchState => 'TorchState',
@@ -217,6 +250,10 @@ class Protocol extends _isc.SerializationManager
         return 'HostTicket';
       case _iib7hwgf.JoinTicket():
         return 'JoinTicket';
+      case _il4v0ysm.MatchSummary():
+        return 'MatchSummary';
+      case _i6t4kjf8.PlayerStats():
+        return 'PlayerStats';
       case _iwgi23nq.RoomException():
         return 'RoomException';
       case _i0jlzsnb.RoundScore():
@@ -257,6 +294,12 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'JoinTicket') {
       return deserialize<_iib7hwgf.JoinTicket>(data['data']);
+    }
+    if (dataClassName == 'MatchSummary') {
+      return deserialize<_il4v0ysm.MatchSummary>(data['data']);
+    }
+    if (dataClassName == 'PlayerStats') {
+      return deserialize<_i6t4kjf8.PlayerStats>(data['data']);
     }
     if (dataClassName == 'RoomException') {
       return deserialize<_iwgi23nq.RoomException>(data['data']);

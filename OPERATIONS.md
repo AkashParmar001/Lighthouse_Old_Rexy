@@ -51,3 +51,49 @@ Missing updates include server throttling and do not measure packet loss.
 
 These are short local tests. Measure real device latency, proxy limits and
 recovery on the deployed Cloud URL before a public event.
+
+## Database upgrade and recovery
+
+Stop writers before deploying migration 20261218200036475. Take a backup and
+rehearse the migration on a restored copy first. Apply the checked-in migration
+with Serverpod before starting the new backend. It moves legacy rosters into
+memberships and reconstructs player seats from round tickets. Old guest identities
+cannot be linked by nickname. Do not roll back the binary against the new schema.
+For rollback, restore the pre-upgrade archive separately and switch the old
+binary to the verified copy. Writes after the snapshot require separate replay.
+
+Use PostgreSQL 16 tools in Ubuntu. Configure PGUSER, PGPORT and a protected
+password file for each environment. With PGHOST and PGDATABASE set to the
+source, run from the backend repository root.
+
+    archive=$(bash tool/backup.sh "$HOME/.local/state/torch-backups") || exit 1
+    echo "$archive"
+
+On an isolated restore cluster, set PGHOST explicitly to its socket or host
+and use a role with database creation rights. Only restore trusted archives.
+
+    restored=$(bash tool/restore_check.sh "$archive") || exit 1
+    psql -X -d "$restored" -c 'SELECT count(*) FROM torch_player'
+
+The check verifies SHA-256, restores into a new database and checks migration
+metadata, constraints and indexes. Compare game table counts and contents
+against the frozen source before switching traffic. Reapply role grants and
+verify login and game access. Retire test copies when finished.
+Archives contain private data and are unencrypted. Schedule encrypted off-host
+backups, expiry and periodic restore drills separately. Checksums detect
+corruption but do not authenticate the archive.
+
+## Player history
+
+Signed-in players call player.stats() and player.matches() without a key.
+Guests pass playerKey from a live room or retained match. To continue as a guest,
+call room.joinReturning(code, nickname, previousPlayerKey) and save the fresh
+ticket securely. Any valid guest ticket for that profile gives history access.
+Never log tickets. A plain guest join creates a new identity.
+
+Stats reflect completed team matches in the retention window. History returns
+newest match IDs first. Pass the last matchId as before for the next page
+(default 20, maximum 50). TORCH_HISTORY_DAYS defaults to 30 (1 through 365),
+measured from the round deadline. Startup and hourly cleanup remove expired
+rooms, old rounds, dependent seats and unreferenced profiles in bounded batches.
+Backup expiry is independent of this cleanup.

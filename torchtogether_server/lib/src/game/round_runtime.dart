@@ -5,6 +5,7 @@ import '../generated/protocol.dart';
 import 'limits.dart';
 import 'overlap_engine.dart';
 import 'room_manager.dart';
+import 'retention.dart';
 
 int elapsedAt(DateTime deadline) =>
     (roundMs - deadline.difference(DateTime.now().toUtc()).inMilliseconds)
@@ -143,7 +144,7 @@ class RoundRuntime {
     final hash = digest(key);
     final rows = await RoundRecord.db.find(
       session,
-      where: (t) => t.code.equals(code),
+      where: (t) => t.code.equals(code) & (t.deadline > historyCutoff),
     );
     for (final row in rows) {
       if (!row.accessDigests.contains(hash)) continue;

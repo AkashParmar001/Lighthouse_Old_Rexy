@@ -15,3 +15,5 @@ indexes:
     unique: true
   torch_round_code:
     fields: code
+  torch_round_deadline:
+    fields: deadline
