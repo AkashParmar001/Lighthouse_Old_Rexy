@@ -1,0 +1,8 @@
+class: LifetimeStats
+fields:
+  matches: int
+  wins: int
+  totalPoints: int
+  cluesFound: int
+  bestTimeMs: int?
+  contributions: int

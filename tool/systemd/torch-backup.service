@@ -1,0 +1,9 @@
+[Unit]
+Description=Encrypted Torch Together PostgreSQL snapshot
+[Service]
+Type=oneshot
+UMask=0077
+EnvironmentFile=%h/.config/torch-backup/environment
+ExecStart=/bin/bash ${TORCH_BACKUP_SCRIPT} ${TORCH_BACKUP_DIR}
+NoNewPrivileges=yes
+TimeoutStartSec=30min

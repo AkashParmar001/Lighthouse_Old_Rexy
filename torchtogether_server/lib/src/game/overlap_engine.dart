@@ -70,6 +70,7 @@ class OverlapEngine {
   final Set<int> _found;
   final _lights = <String, TorchState>{};
   final _contacts = List.generate(clueCount, (_) => <String, int>{});
+  final earnedBy = <int, ({int elapsed, List<String> tickets})>{};
   int duration;
   int _elapsed = 0;
   List<int> get found => _found.toList()..sort();
@@ -87,6 +88,13 @@ class OverlapEngine {
       final earned = times[1] + holdMs;
       if (earned <= _elapsed) {
         _found.add(i);
+        earnedBy[i] = (
+          elapsed: earned,
+          tickets: [
+            for (final contact in _contacts[i].entries)
+              if (contact.value + holdMs <= earned) contact.key,
+          ],
+        );
         if (_found.length == clueCount) duration = earned;
       }
     }

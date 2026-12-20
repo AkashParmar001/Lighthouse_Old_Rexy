@@ -77,8 +77,10 @@ class RoundRuntime {
     }
   }
 
-  Future<void> flush() =>
-      _writing ??= _save().whenComplete(() => _writing = null);
+  Future<void> flush() {
+    if (_written == engine.found.length) return Future<void>.value();
+    return _writing ??= _save().whenComplete(() => _writing = null);
+  }
 
   Future<void> _save() async {
     while (_written < engine.found.length) {
@@ -95,6 +97,35 @@ class RoundRuntime {
           if (row == null) throw StateError('Missing round');
           if (!ids.toSet().containsAll(row.foundIds)) {
             throw StateError('Conflicting round state');
+          }
+          // The round row is the checkpoint. Commit discoveries and their
+          // qualified participants atomically before publishing the score.
+          final seats = await MatchSeat.db.find(
+            s,
+            where: (t) => t.roundId.equals(row.id!),
+            transaction: tx,
+          );
+          final byTicket = {
+            for (final seat in seats) seat.ticketDigest: seat.id!,
+          };
+          for (final clue in ids.where((id) => !row.foundIds.contains(id))) {
+            final credit = engine.earnedBy[clue]!;
+            final event = await ClueDiscovery.db.insertRow(
+              s,
+              ClueDiscovery(
+                roundId: row.id!,
+                clue: clue,
+                elapsedMs: credit.elapsed,
+              ),
+              transaction: tx,
+            );
+            await ClueContributor.db.insert(s, [
+              for (final ticket in credit.tickets)
+                ClueContributor(
+                  discoveryId: event.id!,
+                  seatId: byTicket[ticket]!,
+                ),
+            ], transaction: tx);
           }
           row.foundIds = ids;
           row.durationMs = duration;

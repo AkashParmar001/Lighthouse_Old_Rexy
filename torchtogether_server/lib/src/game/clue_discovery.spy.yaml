@@ -1,0 +1,11 @@
+class: ClueDiscovery
+serverOnly: true
+table: torch_clue_discovery
+fields:
+  roundId: int, relation(parent=torch_round, onDelete=Cascade)
+  clue: int
+  elapsedMs: int
+indexes:
+  torch_discovery_round:
+    fields: roundId, clue
+    unique: true

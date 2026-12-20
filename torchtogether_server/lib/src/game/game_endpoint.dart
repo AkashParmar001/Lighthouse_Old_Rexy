@@ -1,3 +1,4 @@
+import 'activity.dart';
 import 'dart:async';
 import 'package:serverpod/serverpod.dart';
 import '../generated/protocol.dart';
@@ -53,7 +54,11 @@ class GameEndpoint extends Endpoint {
     final id = digest(playerKey);
     final lease = _streams.connect(id, candidate, room.expiresAt);
     final player = lease.player;
+    int? connection;
+    var reason = 'disconnected';
     try {
+      connection = await openConnection(session, runtime.record.id!, id);
+      if (!lease.active || runtime.engine.finished) return;
       await for (final event in untilEnd(
         input,
         room.expiresAt,
@@ -69,7 +74,9 @@ class GameEndpoint extends Endpoint {
             event.y < 0 ||
             event.x > 1 ||
             event.y > 1) {
+          unawaited(audit(session, 'stream', 'invalid_position'));
           runtime.engine.disconnect(id, runtime.elapsed);
+          continue;
         } else if (state != null) {
           runtime.engine.move(id, state, runtime.elapsed);
         } else {
@@ -79,9 +86,18 @@ class GameEndpoint extends Endpoint {
           await session.messages.postMessage(room.channel, state);
         }
       }
+    } on RoomException {
+      reason = 'rejected';
+      await audit(session, 'stream', 'rejected');
+      rethrow;
     } finally {
+      if (!lease.active) reason = 'replaced';
+      if (runtime.engine.finished) reason = 'finished';
       if (_streams.release(id, lease)) {
         runtime.engine.disconnect(id, runtime.elapsed);
+      }
+      if (connection != null) {
+        await closeConnection(session, connection, reason);
       }
     }
   }
@@ -133,7 +149,7 @@ class GameEndpoint extends Endpoint {
       while (true) {
         runtime.engine.advance(runtime.elapsed);
         final frame = runtime.engine.frame();
-        if (frame.score.finished) await runtime.flush();
+        await runtime.flush();
         yield frame;
         if (frame.score.finished) return;
         await Future<void>.delayed(const Duration(milliseconds: 100));

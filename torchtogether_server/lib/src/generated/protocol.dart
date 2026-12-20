@@ -19,11 +19,16 @@ import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
     as _iais;
 import 'package:torchtogether_server/src/generated/game/match_summary.dart'
     as _iv83ttcf;
+import 'game/archived_stats.dart' as _ig6nncvq;
+import 'game/clue_contributor.dart' as _iq7x6b08;
+import 'game/clue_discovery.dart' as _i4v36zzp;
 import 'game/host_frame.dart' as _i05fuect;
 import 'game/host_ticket.dart' as _izyq2vvj;
 import 'game/join_ticket.dart' as _iib7hwgf;
+import 'game/lifetime_stats.dart' as _inzey7jv;
 import 'game/match_seat.dart' as _ii5usklt;
 import 'game/match_summary.dart' as _il4v0ysm;
+import 'game/player_connection.dart' as _ixz6xyqr;
 import 'game/player_profile.dart' as _ijg5ukk9;
 import 'game/player_stats.dart' as _i6t4kjf8;
 import 'game/room_exception.dart' as _iwgi23nq;
@@ -31,14 +36,20 @@ import 'game/room_member.dart' as _ielulgqi;
 import 'game/round_record.dart' as _ix2y3x1i;
 import 'game/round_score.dart' as _i0jlzsnb;
 import 'game/saved_room.dart' as _id73kcbq;
+import 'game/security_event.dart' as _i17nrkje;
 import 'game/torch_state.dart' as _iptw9x8t;
 import 'game/visible_clue.dart' as _ide32ftr;
 import 'greetings/greeting.dart' as _izw8z7ou;
+export 'game/archived_stats.dart';
+export 'game/clue_contributor.dart';
+export 'game/clue_discovery.dart';
 export 'game/host_frame.dart';
 export 'game/host_ticket.dart';
 export 'game/join_ticket.dart';
+export 'game/lifetime_stats.dart';
 export 'game/match_seat.dart';
 export 'game/match_summary.dart';
+export 'game/player_connection.dart';
 export 'game/player_profile.dart';
 export 'game/player_stats.dart';
 export 'game/room_exception.dart';
@@ -46,6 +57,7 @@ export 'game/room_member.dart';
 export 'game/round_record.dart';
 export 'game/round_score.dart';
 export 'game/saved_room.dart';
+export 'game/security_event.dart';
 export 'game/torch_state.dart';
 export 'game/visible_clue.dart';
 export 'greetings/greeting.dart';
@@ -63,11 +75,16 @@ class Protocol extends _is.DatabaseSerializationManager
       _is.ProtocolDeserialization.cached(
         this,
         types: const [
+          _is.getType<_ig6nncvq.ArchivedStats>,
+          _is.getType<_iq7x6b08.ClueContributor>,
+          _is.getType<_i4v36zzp.ClueDiscovery>,
           _is.getType<_i05fuect.HostFrame>,
           _is.getType<_izyq2vvj.HostTicket>,
           _is.getType<_iib7hwgf.JoinTicket>,
+          _is.getType<_inzey7jv.LifetimeStats>,
           _is.getType<_ii5usklt.MatchSeat>,
           _is.getType<_il4v0ysm.MatchSummary>,
+          _is.getType<_ixz6xyqr.PlayerConnection>,
           _is.getType<_ijg5ukk9.PlayerProfile>,
           _is.getType<_i6t4kjf8.PlayerStats>,
           _is.getType<_iwgi23nq.RoomException>,
@@ -75,14 +92,20 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ix2y3x1i.RoundRecord>,
           _is.getType<_i0jlzsnb.RoundScore>,
           _is.getType<_id73kcbq.SavedRoom>,
+          _is.getType<_i17nrkje.SecurityEvent>,
           _is.getType<_iptw9x8t.TorchState>,
           _is.getType<_ide32ftr.VisibleClue>,
           _is.getType<_izw8z7ou.Greeting>,
+          _is.getType<_ig6nncvq.ArchivedStats?>,
+          _is.getType<_iq7x6b08.ClueContributor?>,
+          _is.getType<_i4v36zzp.ClueDiscovery?>,
           _is.getType<_i05fuect.HostFrame?>,
           _is.getType<_izyq2vvj.HostTicket?>,
           _is.getType<_iib7hwgf.JoinTicket?>,
+          _is.getType<_inzey7jv.LifetimeStats?>,
           _is.getType<_ii5usklt.MatchSeat?>,
           _is.getType<_il4v0ysm.MatchSummary?>,
+          _is.getType<_ixz6xyqr.PlayerConnection?>,
           _is.getType<_ijg5ukk9.PlayerProfile?>,
           _is.getType<_i6t4kjf8.PlayerStats?>,
           _is.getType<_iwgi23nq.RoomException?>,
@@ -90,6 +113,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ix2y3x1i.RoundRecord?>,
           _is.getType<_i0jlzsnb.RoundScore?>,
           _is.getType<_id73kcbq.SavedRoom?>,
+          _is.getType<_i17nrkje.SecurityEvent?>,
           _is.getType<_iptw9x8t.TorchState?>,
           _is.getType<_ide32ftr.VisibleClue?>,
           _is.getType<_izw8z7ou.Greeting?>,
@@ -106,11 +130,16 @@ class Protocol extends _is.DatabaseSerializationManager
           _isp.Protocol.new,
         ],
         classNames: const [
+          'ArchivedStats',
+          'ClueContributor',
+          'ClueDiscovery',
           'HostFrame',
           'HostTicket',
           'JoinTicket',
+          'LifetimeStats',
           'MatchSeat',
           'MatchSummary',
+          'PlayerConnection',
           'PlayerProfile',
           'PlayerStats',
           'RoomException',
@@ -118,6 +147,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'RoundRecord',
           'RoundScore',
           'SavedRoom',
+          'SecurityEvent',
           'TorchState',
           'VisibleClue',
           'Greeting',
@@ -132,6 +162,153 @@ class Protocol extends _is.DatabaseSerializationManager
   ];
 
   static List<_isp.TableDefinition> get _ownTableDefinitions => [
+    _isp.TableDefinition(
+      name: 'torch_clue_contributor',
+      dartName: 'ClueContributor',
+      schema: 'public',
+      module: 'torchtogether',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'discoveryId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'seatId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'torch_clue_contributor_fk_0',
+          columns: ['discoveryId'],
+          referenceTable: 'torch_clue_discovery',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+        _isp.ForeignKeyDefinition(
+          constraintName: 'torch_clue_contributor_fk_1',
+          columns: ['seatId'],
+          referenceTable: 'torch_match_seat',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'torch_contributor_pair',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'discoveryId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'seatId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'torch_contributor_seat',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'seatId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'torch_clue_discovery',
+      dartName: 'ClueDiscovery',
+      schema: 'public',
+      module: 'torchtogether',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'roundId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'clue',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'elapsedMs',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'torch_clue_discovery_fk_0',
+          columns: ['roundId'],
+          referenceTable: 'torch_round',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'torch_discovery_round',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'roundId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'clue',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
     _isp.TableDefinition(
       name: 'torch_match_seat',
       dartName: 'MatchSeat',
@@ -431,6 +608,175 @@ class Protocol extends _is.DatabaseSerializationManager
       managed: true,
     ),
     _isp.TableDefinition(
+      name: 'torch_player_session',
+      dartName: 'PlayerConnection',
+      schema: 'public',
+      module: 'torchtogether',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'seatId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'opened',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+        _isp.ColumnDefinition(
+          name: 'closed',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'reason',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'torch_player_session_fk_0',
+          columns: ['seatId'],
+          referenceTable: 'torch_match_seat',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'torch_session_seat',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'seatId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'torch_session_open',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'closed',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'opened',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'torch_player_stats',
+      dartName: 'ArchivedStats',
+      schema: 'public',
+      module: 'torchtogether',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'playerId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'matches',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'wins',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'totalPoints',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'cluesFound',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'bestTimeMs',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: true,
+          dartType: 'int?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'contributions',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'torch_player_stats_fk_0',
+          columns: ['playerId'],
+          referenceTable: 'torch_player',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'torch_stats_person',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'playerId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
       name: 'torch_room',
       dartName: 'SavedRoom',
       schema: 'public',
@@ -605,6 +951,56 @@ class Protocol extends _is.DatabaseSerializationManager
       ],
       managed: true,
     ),
+    _isp.TableDefinition(
+      name: 'torch_security_event',
+      dartName: 'SecurityEvent',
+      schema: 'public',
+      module: 'torchtogether',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'occurred',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+        _isp.ColumnDefinition(
+          name: 'kind',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'operation',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'torch_audit_time',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'occurred',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
   ];
 
   static String? getClassNameFromObjectJson(dynamic data) =>
@@ -631,6 +1027,15 @@ class Protocol extends _is.DatabaseSerializationManager
       }
     }
 
+    if (t == _ig6nncvq.ArchivedStats) {
+      return _ig6nncvq.ArchivedStats.fromJson(data) as T;
+    }
+    if (t == _iq7x6b08.ClueContributor) {
+      return _iq7x6b08.ClueContributor.fromJson(data) as T;
+    }
+    if (t == _i4v36zzp.ClueDiscovery) {
+      return _i4v36zzp.ClueDiscovery.fromJson(data) as T;
+    }
     if (t == _i05fuect.HostFrame) {
       return _i05fuect.HostFrame.fromJson(data) as T;
     }
@@ -640,11 +1045,17 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _iib7hwgf.JoinTicket) {
       return _iib7hwgf.JoinTicket.fromJson(data) as T;
     }
+    if (t == _inzey7jv.LifetimeStats) {
+      return _inzey7jv.LifetimeStats.fromJson(data) as T;
+    }
     if (t == _ii5usklt.MatchSeat) {
       return _ii5usklt.MatchSeat.fromJson(data) as T;
     }
     if (t == _il4v0ysm.MatchSummary) {
       return _il4v0ysm.MatchSummary.fromJson(data) as T;
+    }
+    if (t == _ixz6xyqr.PlayerConnection) {
+      return _ixz6xyqr.PlayerConnection.fromJson(data) as T;
     }
     if (t == _ijg5ukk9.PlayerProfile) {
       return _ijg5ukk9.PlayerProfile.fromJson(data) as T;
@@ -667,6 +1078,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _id73kcbq.SavedRoom) {
       return _id73kcbq.SavedRoom.fromJson(data) as T;
     }
+    if (t == _i17nrkje.SecurityEvent) {
+      return _i17nrkje.SecurityEvent.fromJson(data) as T;
+    }
     if (t == _iptw9x8t.TorchState) {
       return _iptw9x8t.TorchState.fromJson(data) as T;
     }
@@ -675,6 +1089,18 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _izw8z7ou.Greeting) {
       return _izw8z7ou.Greeting.fromJson(data) as T;
+    }
+    if (t == _is.getType<_ig6nncvq.ArchivedStats?>()) {
+      return (data != null ? _ig6nncvq.ArchivedStats.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_iq7x6b08.ClueContributor?>()) {
+      return (data != null ? _iq7x6b08.ClueContributor.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_i4v36zzp.ClueDiscovery?>()) {
+      return (data != null ? _i4v36zzp.ClueDiscovery.fromJson(data) : null)
+          as T;
     }
     if (t == _is.getType<_i05fuect.HostFrame?>()) {
       return (data != null ? _i05fuect.HostFrame.fromJson(data) : null) as T;
@@ -685,11 +1111,19 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _is.getType<_iib7hwgf.JoinTicket?>()) {
       return (data != null ? _iib7hwgf.JoinTicket.fromJson(data) : null) as T;
     }
+    if (t == _is.getType<_inzey7jv.LifetimeStats?>()) {
+      return (data != null ? _inzey7jv.LifetimeStats.fromJson(data) : null)
+          as T;
+    }
     if (t == _is.getType<_ii5usklt.MatchSeat?>()) {
       return (data != null ? _ii5usklt.MatchSeat.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_il4v0ysm.MatchSummary?>()) {
       return (data != null ? _il4v0ysm.MatchSummary.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_ixz6xyqr.PlayerConnection?>()) {
+      return (data != null ? _ixz6xyqr.PlayerConnection.fromJson(data) : null)
+          as T;
     }
     if (t == _is.getType<_ijg5ukk9.PlayerProfile?>()) {
       return (data != null ? _ijg5ukk9.PlayerProfile.fromJson(data) : null)
@@ -713,6 +1147,10 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_id73kcbq.SavedRoom?>()) {
       return (data != null ? _id73kcbq.SavedRoom.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_i17nrkje.SecurityEvent?>()) {
+      return (data != null ? _i17nrkje.SecurityEvent.fromJson(data) : null)
+          as T;
     }
     if (t == _is.getType<_iptw9x8t.TorchState?>()) {
       return (data != null ? _iptw9x8t.TorchState.fromJson(data) : null) as T;
@@ -765,11 +1203,16 @@ class Protocol extends _is.DatabaseSerializationManager
 
   static String? getClassNameForType(Type type) {
     return switch (type) {
+      _ig6nncvq.ArchivedStats => 'ArchivedStats',
+      _iq7x6b08.ClueContributor => 'ClueContributor',
+      _i4v36zzp.ClueDiscovery => 'ClueDiscovery',
       _i05fuect.HostFrame => 'HostFrame',
       _izyq2vvj.HostTicket => 'HostTicket',
       _iib7hwgf.JoinTicket => 'JoinTicket',
+      _inzey7jv.LifetimeStats => 'LifetimeStats',
       _ii5usklt.MatchSeat => 'MatchSeat',
       _il4v0ysm.MatchSummary => 'MatchSummary',
+      _ixz6xyqr.PlayerConnection => 'PlayerConnection',
       _ijg5ukk9.PlayerProfile => 'PlayerProfile',
       _i6t4kjf8.PlayerStats => 'PlayerStats',
       _iwgi23nq.RoomException => 'RoomException',
@@ -777,6 +1220,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _ix2y3x1i.RoundRecord => 'RoundRecord',
       _i0jlzsnb.RoundScore => 'RoundScore',
       _id73kcbq.SavedRoom => 'SavedRoom',
+      _i17nrkje.SecurityEvent => 'SecurityEvent',
       _iptw9x8t.TorchState => 'TorchState',
       _ide32ftr.VisibleClue => 'VisibleClue',
       _izw8z7ou.Greeting => 'Greeting',
@@ -797,16 +1241,26 @@ class Protocol extends _is.DatabaseSerializationManager
     }
 
     switch (data) {
+      case _ig6nncvq.ArchivedStats():
+        return 'ArchivedStats';
+      case _iq7x6b08.ClueContributor():
+        return 'ClueContributor';
+      case _i4v36zzp.ClueDiscovery():
+        return 'ClueDiscovery';
       case _i05fuect.HostFrame():
         return 'HostFrame';
       case _izyq2vvj.HostTicket():
         return 'HostTicket';
       case _iib7hwgf.JoinTicket():
         return 'JoinTicket';
+      case _inzey7jv.LifetimeStats():
+        return 'LifetimeStats';
       case _ii5usklt.MatchSeat():
         return 'MatchSeat';
       case _il4v0ysm.MatchSummary():
         return 'MatchSummary';
+      case _ixz6xyqr.PlayerConnection():
+        return 'PlayerConnection';
       case _ijg5ukk9.PlayerProfile():
         return 'PlayerProfile';
       case _i6t4kjf8.PlayerStats():
@@ -821,6 +1275,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'RoundScore';
       case _id73kcbq.SavedRoom():
         return 'SavedRoom';
+      case _i17nrkje.SecurityEvent():
+        return 'SecurityEvent';
       case _iptw9x8t.TorchState():
         return 'TorchState';
       case _ide32ftr.VisibleClue():
@@ -853,6 +1309,15 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName is! String) {
       return super.deserializeByClassName(data);
     }
+    if (dataClassName == 'ArchivedStats') {
+      return deserialize<_ig6nncvq.ArchivedStats>(data['data']);
+    }
+    if (dataClassName == 'ClueContributor') {
+      return deserialize<_iq7x6b08.ClueContributor>(data['data']);
+    }
+    if (dataClassName == 'ClueDiscovery') {
+      return deserialize<_i4v36zzp.ClueDiscovery>(data['data']);
+    }
     if (dataClassName == 'HostFrame') {
       return deserialize<_i05fuect.HostFrame>(data['data']);
     }
@@ -862,11 +1327,17 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName == 'JoinTicket') {
       return deserialize<_iib7hwgf.JoinTicket>(data['data']);
     }
+    if (dataClassName == 'LifetimeStats') {
+      return deserialize<_inzey7jv.LifetimeStats>(data['data']);
+    }
     if (dataClassName == 'MatchSeat') {
       return deserialize<_ii5usklt.MatchSeat>(data['data']);
     }
     if (dataClassName == 'MatchSummary') {
       return deserialize<_il4v0ysm.MatchSummary>(data['data']);
+    }
+    if (dataClassName == 'PlayerConnection') {
+      return deserialize<_ixz6xyqr.PlayerConnection>(data['data']);
     }
     if (dataClassName == 'PlayerProfile') {
       return deserialize<_ijg5ukk9.PlayerProfile>(data['data']);
@@ -888,6 +1359,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'SavedRoom') {
       return deserialize<_id73kcbq.SavedRoom>(data['data']);
+    }
+    if (dataClassName == 'SecurityEvent') {
+      return deserialize<_i17nrkje.SecurityEvent>(data['data']);
     }
     if (dataClassName == 'TorchState') {
       return deserialize<_iptw9x8t.TorchState>(data['data']);
@@ -945,8 +1419,16 @@ class Protocol extends _is.DatabaseSerializationManager
       }
     }
     switch (t) {
+      case _ig6nncvq.ArchivedStats:
+        return _ig6nncvq.ArchivedStats.t;
+      case _iq7x6b08.ClueContributor:
+        return _iq7x6b08.ClueContributor.t;
+      case _i4v36zzp.ClueDiscovery:
+        return _i4v36zzp.ClueDiscovery.t;
       case _ii5usklt.MatchSeat:
         return _ii5usklt.MatchSeat.t;
+      case _ixz6xyqr.PlayerConnection:
+        return _ixz6xyqr.PlayerConnection.t;
       case _ijg5ukk9.PlayerProfile:
         return _ijg5ukk9.PlayerProfile.t;
       case _ielulgqi.RoomMember:
@@ -955,6 +1437,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return _ix2y3x1i.RoundRecord.t;
       case _id73kcbq.SavedRoom:
         return _id73kcbq.SavedRoom.t;
+      case _i17nrkje.SecurityEvent:
+        return _i17nrkje.SecurityEvent.t;
     }
     return null;
   }

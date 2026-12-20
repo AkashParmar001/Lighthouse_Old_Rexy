@@ -1,3 +1,4 @@
+import 'activity.dart';
 import 'dart:math';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
@@ -134,7 +135,16 @@ Future<T> accessRoom<T>(
     return result;
   }
 
-  return write ? session.db.transaction<T>((tx) => load(tx)) : load(null);
+  try {
+    return await (write
+        ? session.db.transaction<T>((tx) => load(tx))
+        : load(null));
+  } on RoomException catch (e) {
+    if (e.message.startsWith('Invalid') || e.message == 'Torch unavailable.') {
+      await audit(session, operation.name, 'access_denied');
+    }
+    rethrow;
+  }
 }
 
 Never reject(String message) => throw RoomException(message: message);

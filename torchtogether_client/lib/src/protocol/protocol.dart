@@ -21,6 +21,7 @@ import 'package:torchtogether_client/src/protocol/game/match_summary.dart'
 import 'game/host_frame.dart' as _i05fuect;
 import 'game/host_ticket.dart' as _izyq2vvj;
 import 'game/join_ticket.dart' as _iib7hwgf;
+import 'game/lifetime_stats.dart' as _inzey7jv;
 import 'game/match_summary.dart' as _il4v0ysm;
 import 'game/player_stats.dart' as _i6t4kjf8;
 import 'game/room_exception.dart' as _iwgi23nq;
@@ -31,6 +32,7 @@ import 'greetings/greeting.dart' as _izw8z7ou;
 export 'game/host_frame.dart';
 export 'game/host_ticket.dart';
 export 'game/join_ticket.dart';
+export 'game/lifetime_stats.dart';
 export 'game/match_summary.dart';
 export 'game/player_stats.dart';
 export 'game/room_exception.dart';
@@ -56,6 +58,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_i05fuect.HostFrame>,
           _isc.getType<_izyq2vvj.HostTicket>,
           _isc.getType<_iib7hwgf.JoinTicket>,
+          _isc.getType<_inzey7jv.LifetimeStats>,
           _isc.getType<_il4v0ysm.MatchSummary>,
           _isc.getType<_i6t4kjf8.PlayerStats>,
           _isc.getType<_iwgi23nq.RoomException>,
@@ -66,6 +69,7 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_i05fuect.HostFrame?>,
           _isc.getType<_izyq2vvj.HostTicket?>,
           _isc.getType<_iib7hwgf.JoinTicket?>,
+          _isc.getType<_inzey7jv.LifetimeStats?>,
           _isc.getType<_il4v0ysm.MatchSummary?>,
           _isc.getType<_i6t4kjf8.PlayerStats?>,
           _isc.getType<_iwgi23nq.RoomException?>,
@@ -86,6 +90,7 @@ class Protocol extends _isc.SerializationManager
           'HostFrame',
           'HostTicket',
           'JoinTicket',
+          'LifetimeStats',
           'MatchSummary',
           'PlayerStats',
           'RoomException',
@@ -129,6 +134,9 @@ class Protocol extends _isc.SerializationManager
     if (t == _iib7hwgf.JoinTicket) {
       return _iib7hwgf.JoinTicket.fromJson(data) as T;
     }
+    if (t == _inzey7jv.LifetimeStats) {
+      return _inzey7jv.LifetimeStats.fromJson(data) as T;
+    }
     if (t == _il4v0ysm.MatchSummary) {
       return _il4v0ysm.MatchSummary.fromJson(data) as T;
     }
@@ -158,6 +166,10 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _isc.getType<_iib7hwgf.JoinTicket?>()) {
       return (data != null ? _iib7hwgf.JoinTicket.fromJson(data) : null) as T;
+    }
+    if (t == _isc.getType<_inzey7jv.LifetimeStats?>()) {
+      return (data != null ? _inzey7jv.LifetimeStats.fromJson(data) : null)
+          as T;
     }
     if (t == _isc.getType<_il4v0ysm.MatchSummary?>()) {
       return (data != null ? _il4v0ysm.MatchSummary.fromJson(data) : null) as T;
@@ -220,6 +232,7 @@ class Protocol extends _isc.SerializationManager
       _i05fuect.HostFrame => 'HostFrame',
       _izyq2vvj.HostTicket => 'HostTicket',
       _iib7hwgf.JoinTicket => 'JoinTicket',
+      _inzey7jv.LifetimeStats => 'LifetimeStats',
       _il4v0ysm.MatchSummary => 'MatchSummary',
       _i6t4kjf8.PlayerStats => 'PlayerStats',
       _iwgi23nq.RoomException => 'RoomException',
@@ -250,6 +263,8 @@ class Protocol extends _isc.SerializationManager
         return 'HostTicket';
       case _iib7hwgf.JoinTicket():
         return 'JoinTicket';
+      case _inzey7jv.LifetimeStats():
+        return 'LifetimeStats';
       case _il4v0ysm.MatchSummary():
         return 'MatchSummary';
       case _i6t4kjf8.PlayerStats():
@@ -294,6 +309,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'JoinTicket') {
       return deserialize<_iib7hwgf.JoinTicket>(data['data']);
+    }
+    if (dataClassName == 'LifetimeStats') {
+      return deserialize<_inzey7jv.LifetimeStats>(data['data']);
     }
     if (dataClassName == 'MatchSummary') {
       return deserialize<_il4v0ysm.MatchSummary>(data['data']);

@@ -1,0 +1,8 @@
+[Unit]
+Description=Daily Torch Together backup
+[Timer]
+OnCalendar=*-*-* 03:00:00 UTC
+Persistent=true
+RandomizedDelaySec=5min
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,15 @@
+class: ArchivedStats
+serverOnly: true
+table: torch_player_stats
+fields:
+  playerId: int, relation(parent=torch_player, onDelete=Cascade)
+  matches: int
+  wins: int
+  totalPoints: int
+  cluesFound: int
+  bestTimeMs: int?
+  contributions: int
+indexes:
+  torch_stats_person:
+    fields: playerId
+    unique: true

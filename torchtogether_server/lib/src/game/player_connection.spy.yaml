@@ -1,0 +1,13 @@
+class: PlayerConnection
+serverOnly: true
+table: torch_player_session
+fields:
+  seatId: int, relation(parent=torch_match_seat, onDelete=Cascade)
+  opened: DateTime
+  closed: DateTime?
+  reason: String
+indexes:
+  torch_session_seat:
+    fields: seatId
+  torch_session_open:
+    fields: closed, opened

@@ -102,8 +102,8 @@ Future<void> saveMember(
 const _completed =
     '''
  WITH scores AS (
- SELECT r.id,r.deadline,r."durationMs" AS duration,
- (SELECT count(DISTINCT n) FROM json_array_elements_text(r."foundIds") a(n)
+ SELECT m."roundId" AS id,r.deadline,r."durationMs" AS duration,
+ (SELECT count(DISTINCT n::int) FROM json_array_elements_text(r."foundIds") a(n)
  WHERE n::int >=0 AND n::int < $clueCount) AS clues
  FROM torch_match_seat m JOIN torch_round r ON r.id=m."roundId"
  WHERE m."playerId"=@id AND r.deadline>@cutoff

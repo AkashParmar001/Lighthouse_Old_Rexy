@@ -25,6 +25,8 @@ import 'package:torchtogether_server/src/generated/game/host_ticket.dart'
     as _i3mu1g2h;
 import 'package:torchtogether_server/src/generated/game/join_ticket.dart'
     as _inhi11wj;
+import 'package:torchtogether_server/src/generated/game/lifetime_stats.dart'
+    as _i3y8ytx5;
 import 'package:torchtogether_server/src/generated/game/match_summary.dart'
     as _iv83ttcf;
 import 'package:torchtogether_server/src/generated/game/player_stats.dart'
@@ -864,6 +866,37 @@ class _PlayerEndpoint {
   final _is.EndpointDispatch _endpointDispatch;
 
   final _is.SerializationManager _serializationManager;
+
+  _ida.Future<_i3y8ytx5.LifetimeStats> lifetime(
+    _ist.TestSessionBuilder sessionBuilder, {
+    String? playerKey,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'player',
+            method: 'lifetime',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'player',
+          methodName: 'lifetime',
+          parameters: _ist.testObjectToJson({'playerKey': playerKey}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_i3y8ytx5.LifetimeStats>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
 
   _ida.Future<_i0zgjz9u.PlayerStats> stats(
     _ist.TestSessionBuilder sessionBuilder, {
