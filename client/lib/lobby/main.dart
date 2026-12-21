@@ -1,3 +1,5 @@
+import '../story.dart';
+
 import 'dart:ui';
 
 import 'package:qr_flutter/qr_flutter.dart';
@@ -147,6 +149,7 @@ class HostLobby extends StatelessWidget {
                   ),
                 ),
               ),
+              const Positioned(bottom: 10, right: 28, child: JournalButton()),
               if (joinUrl == null)
                 Positioned(
                   left: side,
@@ -250,7 +253,7 @@ class HeroTitle extends StatelessWidget {
             colors: [Color(0xFFFFF2C9), Color(0xFFE8C477), Color(0xFFC18B3D)],
           ).createShader(bounds),
           child: Text(
-            'THE LOST CITY AWAITS',
+            'THE LOST MINUTE',
             textAlign: TextAlign.center,
             style: GoogleFonts.cormorantGaramond(
               color: Colors.white,
@@ -274,7 +277,7 @@ class HeroTitle extends StatelessWidget {
         ),
         SizedBox(height: short ? 3 : 6),
         Text(
-          'Gather your explorers and begin the expedition.',
+          'Luma rises for 90 seconds. Find five relics and bring Inez home.',
           textAlign: TextAlign.center,
           style: GoogleFonts.montserrat(
             color: Palette.ivory,

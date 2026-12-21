@@ -1,14 +1,10 @@
+import 'package:client/game_api.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:torchtogether_client/torchtogether_client.dart';
 
 import 'torch_pad.dart';
 
-final client = Client(
-  const String.fromEnvironment(
-    'API_URL',
-    defaultValue: 'http://localhost:8080/',
-  ),
-);
+final client = Client(gameApi);
 
 class JoinPage extends StatefulWidget {
   const JoinPage({super.key, required this.code});

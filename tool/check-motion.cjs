@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');
+const fusion=require('../client/web/motion.js');
+const t=fusion();
+const still={x:0,y:0,z:9.8};
+assert.deepEqual(t.sample(still,null,100),[.5,.5]);
+assert(t.sample(still,{gamma:100,beta:0},140)[0]>.5);
+t.center();
+for(let i=1;i<60;i++)t.sample(still,null,140+i*16);
+t.center();
+assert.deepEqual(t.sample(still,null,1100),[.5,.5]);
+for(let i=1;i<40;i++)t.sample({x:-5,y:0,z:8.5},null,1100+i*16);
+assert.deepEqual(t.sample({x:-5,y:0,z:8.5},null,1740),[1,.5]);
+assert.deepEqual(t.sample(still,null,1750,90),[.5,.5]);
+assert.equal(t.sample({},null,1790),undefined);
+console.log('PASS: gyro, gravity-only tilt, recenter, clamp, rotation, missing input');

@@ -61,6 +61,7 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/images/environment/luma.png
     - assets/images/environment/underwater_library.png
     - assets/images/clues/ancient_statue.png
     - assets/images/clues/ancient_books.png

@@ -1,3 +1,5 @@
+import 'package:client/game_api.dart';
+
 import '../../lobby/main.dart' show HostLobby;
 
 import 'dart:async';
@@ -31,12 +33,7 @@ class _HostLobbyScreenState extends State<HostLobbyScreen> {
   @override
   void initState() {
     super.initState();
-    _client = Client(
-      const String.fromEnvironment(
-        'API_URL',
-        defaultValue: 'http://localhost:8080/',
-      ),
-    );
+    _client = Client(gameApi);
     _createRoom();
   }
 

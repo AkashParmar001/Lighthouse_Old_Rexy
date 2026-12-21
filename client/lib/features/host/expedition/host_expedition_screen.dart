@@ -1,3 +1,5 @@
+import 'package:client/game_api.dart';
+
 import 'dart:async';
 
 import '../../../lobby/result_page.dart';
@@ -10,7 +12,9 @@ import '../../../../core/theme/app_colors.dart';
 import 'constants/clue_catalog.dart';
 import 'models/clue_view_data.dart';
 import 'models/torch_view_data.dart';
-import 'widgets/clue_collection_panel.dart';
+
+import 'package:client/story.dart';
+
 import 'widgets/clue_layer.dart';
 import 'widgets/torch_layer.dart';
 import 'widgets/underwater_scene.dart';
@@ -35,18 +39,14 @@ class _HostExpeditionScreenState extends State<HostExpeditionScreen> {
 
   bool _openingLobby = false;
   HostFrame? _frame;
+  final discoveries = <int>{};
   String? _error;
 
   @override
   void initState() {
     super.initState();
 
-    _client = Client(
-      const String.fromEnvironment(
-        'API_URL',
-        defaultValue: 'http://localhost:8080/',
-      ),
-    );
+    _client = Client(gameApi);
     _listenToFrames();
   }
 
@@ -59,6 +59,11 @@ class _HostExpeditionScreenState extends State<HostExpeditionScreen> {
 
             setState(() {
               _frame = frame;
+              discoveries.addAll(
+                frame.visibleClues
+                    .where((c) => c.state == 'found')
+                    .map((c) => c.clueId),
+              );
               _error = null;
             });
           },
@@ -98,7 +103,8 @@ class _HostExpeditionScreenState extends State<HostExpeditionScreen> {
       final torch = entry.value;
 
       return TorchViewData(
-        playerId: 'torch-${entry.key}',
+        playerId: torch.color,
+        radiusFactor: .0675,
         normalizedPosition: Offset(torch.x, torch.y),
         tintColor: _parseTorchColor(torch.color),
         isActive: true,
@@ -132,31 +138,6 @@ class _HostExpeditionScreenState extends State<HostExpeditionScreen> {
         .toList();
   }
 
-  List<ClueViewData> _buildCollectionClues() {
-    final foundIds = (_frame?.visibleClues ?? [])
-        .where((clue) => clue.state == 'found')
-        .where(
-          (clue) =>
-              clue.clueId >= 0 &&
-              clue.clueId < ClueCatalog.defaultRelics.length,
-        )
-        .map((clue) => ClueCatalog.defaultRelics[clue.clueId].id)
-        .toSet();
-
-    return ClueCatalog.defaultRelics.map((relic) {
-      return ClueViewData(
-        id: relic.id,
-        title: relic.title,
-        imageAssetPath: relic.imageAssetPath,
-        sizeFactor: relic.sizeFactor,
-        normalizedPosition: relic.normalizedPosition,
-        state: foundIds.contains(relic.id)
-            ? CluePresentationState.discovered
-            : CluePresentationState.undiscovered,
-      );
-    }).toList();
-  }
-
   Future<void> _openLobby() async {
     if (_openingLobby) return;
     _openingLobby = true;
@@ -185,79 +166,98 @@ class _HostExpeditionScreenState extends State<HostExpeditionScreen> {
   Widget build(BuildContext context) {
     final frame = _frame;
     if (frame != null && frame.score.finished) {
-      return ResultPage.fromScore(
-        score: frame.score,
-        roomCode: widget.ticket.roomCode,
-        players: widget.players,
-        openLobby: _openLobby,
+      return Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              JournalButton(finished: true, found: discoveries),
+              Expanded(
+                child: ResultPage.fromScore(
+                  score: frame.score,
+                  roomCode: widget.ticket.roomCode,
+                  players: widget.players,
+                  openLobby: _openLobby,
+                ),
+              ),
+            ],
+          ),
+        ),
       );
     }
-    final seconds = frame == null ? 90 : (frame.timeLeftMs + 999) ~/ 1000;
-
+    final seconds = ((frame?.timeLeftMs ?? 90000) + 999) ~/ 1000;
+    final active = frame?.visibleClues
+        .where((c) => c.state == 'glimmer')
+        .firstOrNull;
+    final note = active != null
+        ? 'Join the light on the ${relics[active.clueId]} • Hold together for 1 second'
+        : discoveries.isEmpty
+        ? 'Sweep the canals. Hold two beams on each relic for one second.'
+        : signals[discoveries.last];
     return Scaffold(
       backgroundColor: AppColors.deepOcean,
-      body: Stack(
-        children: [
-          Center(
-            child: UnderwaterScene(
-              torchLayer: TorchLayer(torches: _buildTorches()),
-              clueLayer: ClueLayer(clues: _buildVisibleClues()),
-              hudLayer: ClueCollectionPanel(clues: _buildCollectionClues()),
-            ),
-          ),
-          Positioned(
-            top: 20,
-            right: 24,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-              decoration: BoxDecoration(
-                color: AppColors.darkTeal.withValues(alpha: 0.9),
-                border: Border.all(color: AppColors.glassBorder),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    'TIME  ${seconds}s',
-                    style: const TextStyle(
-                      color: AppColors.warmIvory,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            SizedBox(
+              height: 44,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'LUMA    /    THE LOST MINUTE          •          ${seconds}s          •          ${frame?.score.points ?? 0} POINTS          •          ${discoveries.length} / 5',
+                  style: const TextStyle(
+                    color: gold,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.4,
+                    fontSize: 18,
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'SCORE  ${frame?.score.points ?? 0}',
-                    style: const TextStyle(
-                      color: AppColors.mutedGold,
-                      fontSize: 16,
-                    ),
-                  ),
-                  Text(
-                    'CLUES  ${frame?.score.cluesFound ?? 0}/'
-                    '${frame?.score.totalClues ?? 5}',
-                    style: const TextStyle(
-                      color: AppColors.softAqua,
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-          if (_error != null)
-            Positioned(
-              bottom: 20,
-              left: 20,
-              right: 20,
-              child: Text(
-                _error!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.redAccent),
+            Expanded(
+              child: UnderwaterScene(
+                backgroundAssetPath: atlas,
+                torchLayer: TorchLayer(
+                  torches: _buildTorches(),
+                  darknessOpacity: .69,
+                ),
+                clueLayer: ClueLayer(clues: _buildVisibleClues()),
               ),
             ),
-        ],
+            SizedBox(
+              height: 34,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  _error ?? note,
+                  style: const TextStyle(fontSize: 18, color: Colors.white),
+                ),
+              ),
+            ),
+            SizedBox(
+              height: 36,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  children: [
+                    for (int i = 0; i < 5; i++)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Text(
+                          '${discoveries.contains(i) ? "✓" : "○"}  ${relics[i]}',
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: discoveries.contains(i)
+                                ? gold
+                                : Colors.white60,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

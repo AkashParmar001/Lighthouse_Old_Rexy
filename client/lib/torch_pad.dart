@@ -1,3 +1,5 @@
+import 'motion_stub.dart' if (dart.library.js_interop) 'motion_web.dart';
+
 import 'dart:async';
 
 import 'join.dart' show client;
@@ -18,8 +20,73 @@ class _PadState extends State<TorchPadScreen> {
   Timer? timer;
   TorchState? point;
   bool dirty = false, failed = false;
+
+  bool motion = false, waiting = false;
+  String hint = 'Hold the phone face up. Tilt or drag to aim.';
+  void touch([String? message]) {
+    if (motion || waiting) stopMotion();
+    setState(() {
+      motion = waiting = false;
+      hint = message ?? 'Touch mode • Drag to aim';
+    });
+  }
+
+  void aim(double x, double y) {
+    if (!mounted) return;
+    setState(() {
+      point = TorchState(color: p.color, x: x, y: y);
+      dirty = true;
+    });
+  }
+
+  void enable() {
+    setState(() {
+      waiting = true;
+      hint = 'Hold still while the torch centers…';
+    });
+    startMotion(
+      (x, y) {
+        if (!mounted) return;
+        motion = true;
+        waiting = false;
+        hint = 'Tilt gently • Drag to switch to touch';
+        aim(x, y);
+      },
+      (reason) {
+        if (mounted) touch(reason);
+      },
+    );
+  }
+
+  Widget controls() => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(
+        hint,
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Color(0xffffde95)),
+      ),
+      Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 10,
+        children: [
+          FilledButton.icon(
+            onPressed: waiting
+                ? null
+                : motion
+                ? () => centerMotion()
+                : enable,
+            icon: const Icon(Icons.screen_rotation),
+            label: Text(motion ? 'Recenter' : 'Enable tilt'),
+          ),
+          OutlinedButton(onPressed: () => touch(), child: const Text('Touch')),
+        ],
+      ),
+    ],
+  );
   @override
   void dispose() {
+    if (motion || waiting) stopMotion();
     timer?.cancel();
     input?.close();
     super.dispose();
@@ -62,31 +129,42 @@ class _PadState extends State<TorchPadScreen> {
         ),
         const SizedBox(height: 8),
         const Text('Waiting for the host to start.'),
-        const Text('Then drag to move your light.'),
+        const SizedBox(height: 20),
+        controls(),
+        if (motion)
+          SizedBox(
+            height: 112,
+            width: 220,
+            child: LightField(points: [?point]),
+          ),
       ],
     ),
     live: failed
         ? FilledButton(onPressed: connect, child: const Text('Reconnect torch'))
-        : LayoutBuilder(
-            builder: (_, box) {
-              void move(Offset o) {
-                setState(() {
-                  point = TorchState(
-                    color: p.color,
-                    x: (o.dx / box.maxWidth).clamp(0, 1),
-                    y: (o.dy / box.maxHeight).clamp(0, 1),
-                  );
-                  dirty = true;
-                });
-              }
+        : Column(
+            children: [
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (_, box) {
+                    void move(Offset o) {
+                      if (motion || waiting) touch();
+                      aim(
+                        (o.dx / box.maxWidth).clamp(0, 1),
+                        (o.dy / box.maxHeight).clamp(0, 1),
+                      );
+                    }
 
-              return Listener(
-                behavior: HitTestBehavior.opaque,
-                onPointerDown: (e) => move(e.localPosition),
-                onPointerMove: (e) => move(e.localPosition),
-                child: LightField(points: [?point]),
-              );
-            },
+                    return Listener(
+                      behavior: HitTestBehavior.opaque,
+                      onPointerDown: (e) => move(e.localPosition),
+                      onPointerMove: (e) => move(e.localPosition),
+                      child: LightField(points: [?point]),
+                    );
+                  },
+                ),
+              ),
+              controls(),
+            ],
           ),
   );
 }
@@ -142,7 +220,10 @@ class _RoundState extends State<RoundScreen> {
         offline = false;
       });
     } on RoomException {
-      if (mounted) setState(() => ended = true);
+      if (mounted) {
+        stopMotion();
+        setState(() => ended = true);
+      }
       return;
     } catch (_) {
       if (mounted) setState(() => offline = true);

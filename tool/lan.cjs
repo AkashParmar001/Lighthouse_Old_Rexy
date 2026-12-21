@@ -6,15 +6,20 @@ const fs = require('node:fs');
 const path = require('node:path');
 const address = process.argv[2];
 if (!net.isIPv4(address) || !/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(address)) throw Error('Expected private Wi-Fi address');
-const port = 8787;
+const secure = process.argv[3]==='tls';
+const scheme=secure?'https':'http';
+const port=secure?8791:process.argv[3]==='luma'?8790:8787;
+const transport=secure?require('node:https'):http;
+const options=secure?{pfx:Buffer.from(fs.readFileSync(0,'utf8').trim(),'base64')}:{};
 const host = address + ':' + port;
-const root = path.join(__dirname, '../client/build/web');
+const root = path.join(__dirname, port===8787?'../client/build/web':'../client/build/luma');
 const types = {html:'text/html',js:'text/javascript',css:'text/css',json:'application/json',wasm:'application/wasm',png:'image/png',ttf:'font/ttf',otf:'font/otf',svg:'image/svg+xml'};
 function allowed(req) {
  return req.socket.remoteAddress.startsWith(address.slice(0,address.lastIndexOf('.')+1)) &&
- req.headers.host === host && (!req.headers.origin || req.headers.origin === 'http://' + host);
+ req.headers.host === host && (!req.headers.origin || req.headers.origin === scheme+'://' + host);
 }
-const server = http.createServer((req,res)=>{
+const server = transport.createServer(options,(req,res)=>{
+ res.setHeader('Permissions-Policy','accelerometer=(self), gyroscope=(self)');
  if (!allowed(req)) return res.writeHead(403).end();
  const url = req.url.split('?')[0];
  if (req.method==='POST' && /^\/room(\/(create|join|start|status|roster))?$/.test(url)) {
@@ -42,6 +47,5 @@ server.on('upgrade',(req,socket,head)=>{
  socket.on('close',()=>upstream.destroy());
  upstream.on('close',()=>socket.destroy());
 });
-server.listen(port,address,()=>console.log('Serving http://'+host+' for 2 hours'));
+server.listen(port,address,()=>console.log('Serving '+scheme+'://'+host+' for 2 hours'));
 setTimeout(()=>process.exit(0),2*60*60*1000).unref();
-

@@ -140,3 +140,18 @@ Serve `client/build/web/` over HTTPS. Configure the browser origin in `SERVERPOD
 Run **one Serverpod replica** with PostgreSQL. Live torch positions and partial holds exist in process memory, so splitting one room across replicas would break overlap detection. The configured 256-room limit is an admission guard. Measure capacity under realistic traffic before hosting an event.
 
 Read the [operations guide](OPERATIONS.md) for migration, load testing, backup and recovery procedures.
+## Luma • The Lost Minute
+
+Select **Map & story** before starting. Pan and zoom in the journal. In play, sweep the shared board and hold two lights on each glimmer for one second. The result screen opens the recovered journal and the ending. Players can aim by dragging, or select **Enable tilt** on a trusted secure origin. Hold the phone face up for calibration, tilt gently and tap **Recenter** as needed. Dragging returns to touch.
+
+For the local Windows test build, use PowerShell 7 and Node.js with the backend on IPv6 loopback port 8080. Substitute your Wi-Fi IPv4 address.
+
+```powershell
+Set-Location client
+flutter pub get
+flutter build web --no-web-resources-cdn --dart-define=LAN=true --output=build/luma
+Set-Location ..
+node tool/lan.cjs 192.168.1.20 luma
+```
+
+Port 8790 supports touch. To serve the same rooms on HTTPS port 8791, run `pwsh -File tool/lan-https.ps1 192.168.1.20` from the repository root in a second terminal. The local certificate is temporary and self-signed. It is not automatically trusted on phones. Use touch if the browser shows a certificate warning. No tunnel or trust installation is performed. Both servers close after two hours. Test the sensor calculations with `node tool/check-motion.cjs`.
