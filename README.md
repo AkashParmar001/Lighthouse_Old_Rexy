@@ -154,4 +154,22 @@ Set-Location ..
 node tool/lan.cjs 192.168.1.20 luma
 ```
 
-Port 8790 supports touch. To serve the same rooms on HTTPS port 8791, run `pwsh -File tool/lan-https.ps1 192.168.1.20` from the repository root in a second terminal. The local certificate is temporary and self-signed. It is not automatically trusted on phones. Use touch if the browser shows a certificate warning. No tunnel or trust installation is performed. Both servers close after two hours. Test the sensor calculations with `node tool/check-motion.cjs`.
+Port 8790 supports touch. Test the sensor calculations with `node tool/check-motion.cjs`.
+
+### LAN motion test with three phones
+
+Use a trusted private Wi-Fi network with peer communication enabled. From the repository root, with the same backend running, use PowerShell 7.2+ and your laptop’s Wi-Fi address.
+
+```powershell
+Set-Location client
+flutter build web --no-web-resources-cdn --dart-define=LAN=true --output=build/tilt
+Set-Location ..
+pwsh -File tool/lan-https.ps1 192.168.1.20
+```
+
+1. Keep this terminal running. It prints a public certificate path and SHA-256 fingerprint. Each launch creates a new local certificate authority, signs one server certificate for the specified IP, then disposes of the signing key. Only the public root is saved. The server key is passed to Node through stdin.
+2. Transfer the printed **.crt** directly from the laptop to each test phone over a trusted channel. Verify the fingerprint against the terminal before trusting it. Trusting a root affects the entire device. Use only your own test certificate and remove it after play. No trust settings are changed automatically.
+3. On Android, search Settings for **Install a certificate**, select **CA certificate** and choose the file. On iPhone, install the downloaded certificate profile under **Settings → General → VPN & Device Management**, then enable the matching root under **General → About → Certificate Trust Settings**. See [Google’s certificate instructions](https://support.google.com/android/answer/2844832) and [Apple’s trust instructions](https://support.apple.com/en-us/102390).
+4. Open the printed HTTP address on port 8793 on the host laptop. Its QR code sends the phones to port 8792 over HTTPS. The host traffic is unencrypted, so keep it on a trusted network. If a certificate warning appears, stop and check the IP and certificate. Never disable verification. For touch without certificate installation, use the separate port 8790 build above.
+5. Join with unique names in a full mobile browser. Tap **Enable tilt**, approve motion access and hold the phone face up. Check each light before starting. **Recenter** resets neutral. Drag to return to touch.
+6. Both paired listeners stop after two hours or on Ctrl+C. Remove the specific Torch Together LAN certificate or profile from each phone after testing. A new session requires a fresh certificate.

@@ -31,3 +31,7 @@ config/passwords*.yaml
 SHA256SUMS
 
 *.dump.gpg
+*.crt
+*.cer
+*.pfx
+*.p12

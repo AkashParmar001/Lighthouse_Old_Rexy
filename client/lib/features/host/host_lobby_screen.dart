@@ -154,7 +154,7 @@ class _HostLobbyScreenState extends State<HostLobbyScreen> {
         ),
       );
     }
-    final link = Uri.base.resolve('/?join=${ticket.roomCode}').toString();
+    final link = playerLink(Uri.base, ticket.roomCode).toString();
     final lobby = HostLobby(
       code: ticket.roomCode,
       players: _players,
