@@ -173,3 +173,21 @@ pwsh -File tool/lan-https.ps1 192.168.1.20
 4. Open the printed HTTP address on port 8793 on the host laptop. Its QR code sends the phones to port 8792 over HTTPS. The host traffic is unencrypted, so keep it on a trusted network. If a certificate warning appears, stop and check the IP and certificate. Never disable verification. For touch without certificate installation, use the separate port 8790 build above.
 5. Join with unique names in a full mobile browser. Tap **Enable tilt**, approve motion access and hold the phone face up. Check each light before starting. **Recenter** resets neutral. Drag to return to touch.
 6. Both paired listeners stop after two hours or on Ctrl+C. Remove the specific Torch Together LAN certificate or profile from each phone after testing. A new session requires a fresh certificate.
+
+## Phone hotspot mode
+
+Turn on one phone’s hotspot and connect the host laptop and remaining players to it. Leave the phone providing Wi-Fi in hotspot mode. Its browser can also play if the device permits connections to tethered clients. Use a trusted network that allows peer traffic. This mode uses local HTTP for touch or mouse aiming. It does not grant motion access.
+
+With the development backend running on IPv6 loopback port 8080, build once from the repository root and launch on the laptop.
+
+```powershell
+Set-Location client
+flutter pub get
+flutter build web --no-web-resources-cdn --dart-define=LAN=true --output=build/tilt
+Set-Location ..
+pwsh -File tool/hotspot.ps1
+```
+
+The script prints the current Wi-Fi address. Open the host link on the laptop. Players scan the room QR or open the players link in a current browser. The list shows only lobbies hosted through that laptop’s port 8800. Anyone on the subnet can see open codes and counts. Host polls refresh the listing. Full rooms, started games and rooms idle for more than 15 seconds disappear. A new hotspot can change the laptop address, so restart the script after switching networks. The listener stops after two hours.
+
+To check room discovery and five simulated players, run `dart run torchtogether_client/tool/check_hotspot.dart http://192.168.1.20:8800/` with the actual players link.

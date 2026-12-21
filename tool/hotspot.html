@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Torch Together · Local play</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#02151e linear-gradient(#021b2380,#021419ed) fixed;color:#e5fcf8;font:16px/1.5 system-ui}body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#00182070,#00141be8),url(/assets/assets/images/environment/luma.png) center/cover}
+main{margin:auto;max-width:550px;padding:6vh 18px}img{display:block;width:225px;margin:0 auto 32px}section{padding:clamp(20px,5vw,36px);background:#06232bf5;border:1px solid #ccba86;border-radius:22px;box-shadow:0 18px 68px #00111799}h1{font:normal 34px Georgia;color:#ffe5a3;margin:4px 0 10px}small{letter-spacing:2px;font-weight:bold;color:#94dfcd}p{margin:0 0 20px;color:#c4dedc}a{color:#ffda8c;text-underline-offset:4px}#list a,.host{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:12px 0;border-radius:12px;text-decoration:none;padding:16px;font-weight:700}#list a{background:#133e47;color:white;border:1px solid #3d7776}b{color:#ffdf95;letter-spacing:2px}span{font-size:14px;color:#97ebcc}.host{background:#8de2bf;color:#042325;justify-content:center;margin:24px 0 0}footer{text-align:center;font-size:14px;margin:20px auto}a:hover{filter:brightness(1.16)}
+</style>
+<main><img src="/assets/assets/images/torch_together_logo.png" alt="Torch Together">
+<section><small>LOCAL PLAY</small><h1>Join an expedition</h1>
+<p>Choose a room on this hotspot. Each player needs a different name.</p>
+<div id="list" aria-live="polite">Looking for open rooms…</div>
+<footer><a href="/?join=">Enter a room code</a></footer>
+<a class="host" href="/?host">Host on this screen</a>
+</section><footer>Keep everyone on the same Wi-Fi. Use touch or a mouse to aim.</footer></main>
+<script>
+const list=document.querySelector('#list');
+let previous;
+async function refresh(){
+  try {
+    const response=await fetch('/lan/rooms',{cache:'no-store',signal:AbortSignal.timeout(5000)});
+    if(!response.ok) throw Error();
+    const rooms=await response.json(), data=JSON.stringify(rooms);
+    if (previous!==data) {
+      previous=data;
+      list.replaceChildren();
+      if(!rooms.length) list.textContent='No open rooms yet. Ask one player to host.';
+      for(const {code,count} of rooms){
+        const a=document.createElement('a'),label=document.createElement('b'),action=document.createElement('span');
+        a.href='/?join='+encodeURIComponent(code);
+        label.textContent=code;
+        action.textContent=count+' / 12  ·  Join →';
+        a.append(label,action);list.append(a);
+      }
+    }
+  } catch {previous=null;list.textContent='Lost connection to the host. Reconnecting…';}
+  setTimeout(refresh,2200);
+}
+refresh();
+</script></html>
