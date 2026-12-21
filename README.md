@@ -8,7 +8,7 @@ Torch Together is a cooperative underwater treasure hunt built for the LightHous
 | --- | --- | --- | --- |
 | 90 seconds | 5 | 100 | 500 |
 
-Open the host in one browser. Players scan the lobby QR code or open `/?join=` on the same site and type the room code. Phones use touch and laptops use a mouse or trackpad. [Set up a Wi-Fi test](#local-wi-fi-test) or [run the smoke test](#verify-multiplayer-without-phones).
+Open the host in one browser. Players scan the lobby QR code or open `/?join=` on the same site and type the room code. Phones use touch and laptops use a mouse or trackpad. [Test on a phone hotspot](#phone-hotspot-mode) or [run the smoke test](#verify-multiplayer-without-phones).
 
 [Quick start](#quick-start) · [Architecture](#architecture) · [Repository guide](#repository-guide) · [Deployment](#deployment)
 
@@ -72,9 +72,79 @@ Run each group from the repository root after installing dependencies.
 (cd client && dart analyze lib test && flutter test)
 ```
 
+## Phone hotspot mode
+
+**One laptop hosts the game. Everyone else needs only a browser.** Use a private hotspot that allows devices to communicate with each other. This mode uses HTTP and works with touch, a mouse or a trackpad. No certificate or app installation is needed for touch. For tilt controls, see [LAN motion testing](#lan-motion-test-with-three-phones).
+
+### Set up six devices
+
+| Device | Role |
+| --- | --- |
+| Laptop 1 | Run Serverpod and the LAN server. Keep the shared game screen open here. |
+| Laptops 2 and 3 | Join as two players using a mouse or trackpad. |
+| Phone 1 | Provide the hotspot. Join as a player if the phone can reach its connected laptops. |
+| Phones 2 and 3 | Connect to the hotspot and join using touch. |
+
+1. Turn on Phone 1’s hotspot. Connect all three laptops and both other phones to that network.
+2. On Laptop 1, [start the backend](#start-the-backend) and keep it running. The LAN proxy expects the API at `[::1]:8080` on Windows. Use Node.js, PowerShell 7 and Flutter on this laptop.
+3. From the repository root in Windows PowerShell, build the web client and start the hotspot server.
+
+```powershell
+Set-Location client
+flutter pub get
+flutter build web --no-web-resources-cdn --dart-define=LAN=true --output=build/tilt
+Set-Location ..
+pwsh -File tool/hotspot.ps1
+```
+
+For repeat sessions with the same build, run only the last command. If the adapter has a different name, pass its actual name with `-InterfaceAlias "Wi-Fi 2"`.
+
+### Play a test round
+
+Use the addresses printed by the launcher. These examples use a placeholder IP.
+
+| Screen | Example address | Expected behavior |
+| --- | --- | --- |
+| Host | `http://192.168.1.20:8800/?host` | Shows a room code, QR code and empty roster |
+| Players | `http://192.168.1.20:8800/` | Lists open rooms hosted by this laptop |
+| Direct join | Scan the host QR code | Prefills the room code |
+
+1. Open the host link once on Laptop 1. On the other devices, scan the QR or open the players link and select the matching room. Enter a different nickname on each device.
+2. Wait for **5 / 12** on the host. Start the expedition. The room should disappear from the open list and each player should see a controller.
+3. Move each torch independently. Check for five lights, then hold two on the same relic for one second. The team should earn 100 points.
+4. Find all five relics or wait for the 90-second timer. Check the result and select **Play Again**. Everyone must join the new room.
+
+### Check the LAN server without five physical players
+
+With the launcher running, open another PowerShell terminal at the repository root. Replace the example URL with the printed players address, including its trailing slash.
+
+```powershell
+dart --packages=client/.dart_tool/package_config.json torchtogether_client/tool/check_hotspot.dart http://192.168.1.20:8800/
+```
+
+The script creates a separate room and simulates one host and five players. A successful run prints the following.
+
+```text
+Verified listing: 0
+Verified listing: 5
+Verified listing: closed
+Received 5 distinct lights on the host.
+```
+
+This verifies the local server and streams. Open the players link on a second physical device to check hotspot reachability.
+
+### Troubleshooting
+
+- **Players cannot load the page.** Use the laptop’s printed address, never localhost. Check that all devices share the hotspot, client isolation is off and the laptop allows Node.js on TCP 8800 for the trusted subnet. Avoid exposing this port to the internet.
+- **Only the hotspot phone cannot join.** Some phones restrict access to tethered devices. Use a router that permits peer traffic, or keep that phone as the access point and play with four controllers.
+- **The page loads but no room appears.** Keep the host lobby open and in the foreground. Check that Serverpod is reachable on port 8080. Rooms disappear after start, at capacity or after 15 seconds without a successful host roster poll.
+- **The laptop changed networks or the session ended.** Restart the launcher and use its new links. The listener closes after two hours. Press Ctrl+C in the launcher terminal to stop it earlier.
+
+Open room codes and player counts are visible to anyone on the local subnet. The room list excludes names and ticket keys.
+
 ## Local Wi-Fi test
 
-Use a trusted network. This temporary demo uses plain HTTP. The Windows host needs Node.js, a Wi-Fi IPv4 address on a /24 subnet and the local Serverpod API listening on IPv6 loopback port 8080. Keep the backend running. Replace the example address below with the current Wi-Fi address in both commands.
+Use a trusted network. This temporary demo uses plain HTTP. The Windows host needs Node.js, a Wi-Fi IPv4 address on a private subnet and the local Serverpod API listening on IPv6 loopback port 8080. Keep the backend running. Replace the example address below with the current Wi-Fi address in both commands.
 
 ```powershell
 Set-Location client
@@ -86,7 +156,7 @@ node tool/lan.cjs 192.168.1.20
 
 Open the printed address on one host display. Use the QR code or the join link on the remaining devices. Each player needs a different name. Wait for the full roster before starting. Drag anywhere on the controller to aim. A new lobby needs a new code. Refreshing the host creates a different room.
 
-The proxy accepts connections from the same /24 and closes after two hours. Stop it earlier with Ctrl+C in its terminal. If a second device cannot load the page, check that the network permits communication between clients. Do not forward this port to the internet.
+The proxy accepts connections from the same subnet and closes after two hours. Stop it earlier with Ctrl+C in its terminal. If a second device cannot load the page, check that the network permits communication between clients. Do not forward this port to the internet.
 
 ## Architecture
 
@@ -173,21 +243,3 @@ pwsh -File tool/lan-https.ps1 192.168.1.20
 4. Open the printed HTTP address on port 8793 on the host laptop. Its QR code sends the phones to port 8792 over HTTPS. The host traffic is unencrypted, so keep it on a trusted network. If a certificate warning appears, stop and check the IP and certificate. Never disable verification. For touch without certificate installation, use the separate port 8790 build above.
 5. Join with unique names in a full mobile browser. Tap **Enable tilt**, approve motion access and hold the phone face up. Check each light before starting. **Recenter** resets neutral. Drag to return to touch.
 6. Both paired listeners stop after two hours or on Ctrl+C. Remove the specific Torch Together LAN certificate or profile from each phone after testing. A new session requires a fresh certificate.
-
-## Phone hotspot mode
-
-Turn on one phone’s hotspot and connect the host laptop and remaining players to it. Leave the phone providing Wi-Fi in hotspot mode. Its browser can also play if the device permits connections to tethered clients. Use a trusted network that allows peer traffic. This mode uses local HTTP for touch or mouse aiming. It does not grant motion access.
-
-With the development backend running on IPv6 loopback port 8080, build once from the repository root and launch on the laptop.
-
-```powershell
-Set-Location client
-flutter pub get
-flutter build web --no-web-resources-cdn --dart-define=LAN=true --output=build/tilt
-Set-Location ..
-pwsh -File tool/hotspot.ps1
-```
-
-The script prints the current Wi-Fi address. Open the host link on the laptop. Players scan the room QR or open the players link in a current browser. The list shows only lobbies hosted through that laptop’s port 8800. Anyone on the subnet can see open codes and counts. Host polls refresh the listing. Full rooms, started games and rooms idle for more than 15 seconds disappear. A new hotspot can change the laptop address, so restart the script after switching networks. The listener stops after two hours.
-
-To check room discovery and five simulated players, run `dart run torchtogether_client/tool/check_hotspot.dart http://192.168.1.20:8800/` with the actual players link.
