@@ -33,6 +33,7 @@ class _HostExpeditionScreenState extends State<HostExpeditionScreen> {
   late final Client _client;
   StreamSubscription<HostFrame>? _subscription;
 
+  bool _openingLobby = false;
   HostFrame? _frame;
   String? _error;
 
@@ -156,6 +157,23 @@ class _HostExpeditionScreenState extends State<HostExpeditionScreen> {
     }).toList();
   }
 
+  Future<void> _openLobby() async {
+    if (_openingLobby) return;
+    _openingLobby = true;
+    try {
+      final ticket = await _client.room.create();
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => HostLobbyScreen(initialTicket: ticket),
+        ),
+      );
+    } catch (_) {
+      _openingLobby = false;
+      throw Exception('Unable to open the lobby. Please retry.');
+    }
+  }
+
   @override
   void dispose() {
     _subscription?.cancel();
@@ -167,25 +185,11 @@ class _HostExpeditionScreenState extends State<HostExpeditionScreen> {
   Widget build(BuildContext context) {
     final frame = _frame;
     if (frame != null && frame.score.finished) {
-      final score = frame.score;
-      final elapsed = score.durationMs ~/ 1000;
-      String digits(int n) => n.toString().padLeft(2, '0');
-      void newLobby() {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const HostLobbyScreen()),
-        );
-      }
-
-      return ResultPage(
+      return ResultPage.fromScore(
+        score: frame.score,
         roomCode: widget.ticket.roomCode,
         players: widget.players,
-        totalTime: '${digits(elapsed ~/ 60)}:${digits(elapsed % 60)}',
-        cluesDiscovered: score.cluesFound,
-        totalClues: score.totalClues,
-        isVictory: score.won,
-        teamStatus: score.won ? 'VICTORY' : 'TIME UP',
-        onPlayAgain: newLobby,
-        onReturnToLobby: newLobby,
+        openLobby: _openLobby,
       );
     }
     final seconds = frame == null ? 90 : (frame.timeLeftMs + 999) ~/ 1000;

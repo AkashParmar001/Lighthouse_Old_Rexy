@@ -1,3 +1,4 @@
+import 'package:torchtogether_client/torchtogether_client.dart' show RoundScore;
 
 import 'dart:async';
 
@@ -60,11 +61,7 @@ void main() {
   }
 
   testWidgets('never displays fake sample data by default', (tester) async {
-    await pumpAtSize(
-      tester,
-      const Size(1280, 720),
-      page: const ResultPage(),
-    );
+    await pumpAtSize(tester, const Size(1280, 720), page: const ResultPage());
 
     expect(find.text('CaptainNova'), findsNothing);
     expect(find.text('18:42'), findsNothing);
@@ -146,9 +143,7 @@ void main() {
     }
   });
 
-  testWidgets('supports victory and partial timeout outcomes', (
-    tester,
-  ) async {
+  testWidgets('supports victory and partial timeout outcomes', (tester) async {
     // Full victory: all five clues discovered.
     await pumpAtSize(
       tester,
@@ -197,9 +192,7 @@ void main() {
     expect(find.text('Nora'), findsOneWidget);
     expect(find.text('Eli'), findsOneWidget);
     expect(
-      find.text(
-        'You discovered 3 of 5 clues. Rally your team and try again.',
-      ),
+      find.text('You discovered 3 of 5 clues. Rally your team and try again.'),
       findsOneWidget,
     );
 
@@ -232,17 +225,12 @@ void main() {
       expect(find.text('STARTING...'), findsOneWidget);
 
       // A second tap must not create another request.
-      await tester.tap(
-        find.text('STARTING...'),
-        warnIfMissed: false,
-      );
+      await tester.tap(find.text('STARTING...'), warnIfMissed: false);
       await tester.pump();
 
       expect(calls, 1);
 
-      completer.completeError(
-        Exception('Connection lost. Please retry.'),
-      );
+      completer.completeError(Exception('Connection lost. Please retry.'));
       await tester.pumpAndSettle();
 
       expect(find.text('Connection lost. Please retry.'), findsOneWidget);
@@ -275,4 +263,44 @@ void main() {
     expect(restarted, isTrue);
     expect(tester.takeException(), isNull);
   });
+
+  for (final win in [true, false]) {
+    testWidgets('server result and new lobby, won=$win', (tester) async {
+      var calls = 0;
+      final ready = Completer<void>();
+      final page = ResultPage.fromScore(
+        roomCode: 'ABCD23',
+        players: const ['Nora', 'Eli'],
+        score: RoundScore(
+          cluesFound: win ? 5 : 3,
+          totalClues: 5,
+          points: win ? 500 : 300,
+          durationMs: win ? 13500 : 90000,
+          finished: true,
+          won: win,
+        ),
+        openLobby: () {
+          calls++;
+          return ready.future;
+        },
+      );
+      await pumpAtSize(tester, const Size(1280, 720), page: page);
+      for (final label in [
+        'Nora',
+        'Eli',
+        win ? '5 / 5' : '3 / 5',
+        win ? '00:13' : '01:30',
+        win ? 'TEAM VICTORY' : 'EXPEDITION ENDED',
+      ]) {
+        expect(find.text(label), findsWidgets);
+      }
+      expect(page.roomCode, 'ABCD23');
+      await tester.tap(find.text(win ? 'PLAY AGAIN' : 'RETURN TO LOBBY'));
+      await tester.pump();
+      await tester.tap(find.text('RETURN TO LOBBY'), warnIfMissed: false);
+      expect(calls, 1);
+      ready.complete();
+      await tester.pumpAndSettle();
+    });
+  }
 }
