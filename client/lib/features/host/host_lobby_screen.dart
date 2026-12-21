@@ -7,7 +7,8 @@ import '../../../core/theme/app_colors.dart';
 import 'expedition/host_expedition_screen.dart';
 
 class HostLobbyScreen extends StatefulWidget {
-  const HostLobbyScreen({super.key});
+  const HostLobbyScreen({super.key, this.initialTicket});
+  final HostTicket? initialTicket;
 
   @override
   State<HostLobbyScreen> createState() => _HostLobbyScreenState();
@@ -22,6 +23,7 @@ class _HostLobbyScreenState extends State<HostLobbyScreen> {
 
   bool _loading = true;
   bool _starting = false;
+  bool _refreshing = false;
   String? _error;
 
   @override
@@ -38,7 +40,7 @@ class _HostLobbyScreenState extends State<HostLobbyScreen> {
 
   Future<void> _createRoom() async {
     try {
-      final ticket = await _client.room.create();
+      final ticket = widget.initialTicket ?? await _client.room.create();
 
       if (!mounted) return;
 
@@ -49,6 +51,7 @@ class _HostLobbyScreenState extends State<HostLobbyScreen> {
 
       await _refreshRoster();
 
+      if (!mounted || _starting) return;
       _rosterTimer = Timer.periodic(
         const Duration(seconds: 2),
         (_) => _refreshRoster(),
@@ -64,7 +67,8 @@ class _HostLobbyScreenState extends State<HostLobbyScreen> {
 
   Future<void> _refreshRoster() async {
     final ticket = _ticket;
-    if (ticket == null || !mounted) return;
+    if (ticket == null || !mounted || _starting || _refreshing) return;
+    _refreshing = true;
 
     try {
       final players = await _client.room.roster(
@@ -83,6 +87,8 @@ class _HostLobbyScreenState extends State<HostLobbyScreen> {
       setState(() {
         _error = e.toString();
       });
+    } finally {
+      _refreshing = false;
     }
   }
 

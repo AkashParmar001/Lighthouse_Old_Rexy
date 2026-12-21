@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/services.dart';
+import 'package:torchtogether_client/torchtogether_client.dart' show RoundScore;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,7 +53,7 @@ class ResultPage extends StatefulWidget {
   /// Team result label displayed in the emblem banner and result stat card.
   final String teamStatus;
 
- /// Explicit outcome received from the completed expedition result.
+  /// Explicit outcome received from the completed expedition result.
   final bool? isVictory;
 
   /// Optional congratulatory / summary headline under the main title.
@@ -78,7 +79,32 @@ class ResultPage extends StatefulWidget {
   /// Defaults to `Navigator.of(context).maybePop()` when omitted.
   final VoidCallback? onReturnToLobby;
 
+  factory ResultPage.fromScore({
+    required RoundScore score,
+    required String roomCode,
+    required List<String> players,
+    required Future<void> Function() openLobby,
+  }) {
+    if (!score.finished) throw ArgumentError('Round is still running');
+    final elapsed = score.durationMs ~/ 1000;
+    String digits(int n) => n.toString().padLeft(2, '0');
+    return ResultPage(
+      roomCode: roomCode,
+      players: List.unmodifiable(players),
+      totalTime: '${digits(elapsed ~/ 60)}:${digits(elapsed % 60)}',
+      cluesDiscovered: score.cluesFound,
+      totalClues: score.totalClues,
+      isVictory: score.won,
+      teamStatus: score.won ? 'VICTORY' : 'TIME UP',
+      onPlayAgainAsync: openLobby,
+      returnCreatesRoom: true,
+    );
+  }
+
+  final bool returnCreatesRoom;
+
   const ResultPage({
+    this.returnCreatesRoom = false,
     super.key,
     this.roomCode = '',
     this.totalTime = '--:--',
@@ -160,8 +186,8 @@ class _ResultPageState extends State<ResultPage> {
   }
 
   String get _bannerLabel {
-  return _isSuccess ? 'TEAM VICTORY' : 'EXPEDITION ENDED';
-}
+    return _isSuccess ? 'TEAM VICTORY' : 'EXPEDITION ENDED';
+  }
 
   Future<void> _handlePlayAgain() async {
     if (_isBusy) return;
@@ -262,10 +288,7 @@ class _ResultPageState extends State<ResultPage> {
                     gradient: RadialGradient(
                       center: Alignment(0, -0.05),
                       radius: 0.92,
-                      colors: [
-                        Color(0x0000181D),
-                        Color(0x8A001318),
-                      ],
+                      colors: [Color(0x0000181D), Color(0x8A001318)],
                     ),
                   ),
                 ),
@@ -352,8 +375,9 @@ class _ResultPageState extends State<ResultPage> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 ConstrainedBox(
-                                  constraints:
-                                      const BoxConstraints(maxWidth: 960),
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 960,
+                                  ),
                                   child: _StatisticsRow(
                                     totalTime: widget.totalTime,
                                     cluesDiscovered: _safeCluesDiscovered,
@@ -367,8 +391,9 @@ class _ResultPageState extends State<ResultPage> {
                                 ),
                                 SizedBox(height: short ? 10 : 16),
                                 ConstrainedBox(
-                                  constraints:
-                                      const BoxConstraints(maxWidth: 900),
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 900,
+                                  ),
                                   child: _ExpeditionTeamSection(
                                     players: widget.players,
                                     short: short,
@@ -392,9 +417,11 @@ class _ResultPageState extends State<ResultPage> {
                                 short: short,
                                 isBusy: _isBusy,
                                 playAgainEnabled: canTriggerPlayAgain,
-                                onReturnToLobby:
-                                    widget.onReturnToLobby ??
-                                    () => Navigator.of(context).maybePop(),
+                                onReturnToLobby: widget.returnCreatesRoom
+                                    ? _handlePlayAgain
+                                    : widget.onReturnToLobby ??
+                                          () =>
+                                              Navigator.of(context).maybePop(),
                                 onPlayAgain: _handlePlayAgain,
                               ),
                             ],
@@ -539,16 +566,8 @@ class _ResultHeroHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final titleColors = isSuccess
-        ? const [
-            Color(0xFFFFF5D4),
-            Color(0xFFE8C477),
-            Color(0xFFB88132),
-          ]
-        : const [
-            Color(0xFFFFE7C2),
-            Color(0xFFD6A46A),
-            Color(0xFF9C6938),
-          ];
+        ? const [Color(0xFFFFF5D4), Color(0xFFE8C477), Color(0xFFB88132)]
+        : const [Color(0xFFFFE7C2), Color(0xFFD6A46A), Color(0xFF9C6938)];
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -714,20 +733,12 @@ class _VictoryEmblemSection extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: isSuccess
-                      ? const [
-                          Color(0xF00B2A2E),
-                          Color(0xF5071C20),
-                        ]
-                      : const [
-                          Color(0xF0321B1A),
-                          Color(0xF51F1010),
-                        ],
+                      ? const [Color(0xF00B2A2E), Color(0xF5071C20)]
+                      : const [Color(0xF0321B1A), Color(0xF51F1010)],
                 ),
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: isSuccess
-                      ? Palette.paleGold
-                      : const Color(0xFFD9955A),
+                  color: isSuccess ? Palette.paleGold : const Color(0xFFD9955A),
                   width: 1.6,
                 ),
                 boxShadow: [
@@ -745,9 +756,7 @@ class _VictoryEmblemSection extends StatelessWidget {
               child: Text(
                 bannerLabel,
                 style: TextStyle(
-                  color: isSuccess
-                      ? Palette.paleGold
-                      : const Color(0xFFFFD6B0),
+                  color: isSuccess ? Palette.paleGold : const Color(0xFFFFD6B0),
                   fontFamily: 'Georgia',
                   fontSize: size < 140 ? 11.5 : 13,
                   fontWeight: FontWeight.w900,
@@ -1006,17 +1015,18 @@ class _CompassTorchSealPainter extends CustomPainter {
 
     // Center torch silhouette (handle + crossbar + luminous flame).
     final handlePaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.centerLeft,
-        end: Alignment.centerRight,
-        colors: [darkGold, primaryGold, darkGold],
-      ).createShader(
-        Rect.fromCenter(
-          center: Offset(center.dx, center.dy + innerR * 0.25),
-          width: innerR * 0.42,
-          height: innerR * 0.8,
-        ),
-      );
+      ..shader =
+          LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [darkGold, primaryGold, darkGold],
+          ).createShader(
+            Rect.fromCenter(
+              center: Offset(center.dx, center.dy + innerR * 0.25),
+              width: innerR * 0.42,
+              height: innerR * 0.8,
+            ),
+          );
 
     // Torch bowl & crossbar.
     final barW = innerR * 0.56;
@@ -1063,20 +1073,29 @@ class _CompassTorchSealPainter extends CustomPainter {
       ..close();
 
     final outerFlamePaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.bottomCenter,
-        end: Alignment.topCenter,
-        colors: isSuccess
-            ? const [Color(0xFFFFA834), Color(0xFFFFE590), Color(0xFFFFFDF0)]
-            : const [Color(0xFFC46A2B), Color(0xFFE7A96D), Color(0xFFFFE2C0)],
-      ).createShader(
-        Rect.fromLTRB(
-          center.dx - innerR * 0.35,
-          flameTop,
-          center.dx + innerR * 0.35,
-          flameBottom,
-        ),
-      );
+      ..shader =
+          LinearGradient(
+            begin: Alignment.bottomCenter,
+            end: Alignment.topCenter,
+            colors: isSuccess
+                ? const [
+                    Color(0xFFFFA834),
+                    Color(0xFFFFE590),
+                    Color(0xFFFFFDF0),
+                  ]
+                : const [
+                    Color(0xFFC46A2B),
+                    Color(0xFFE7A96D),
+                    Color(0xFFFFE2C0),
+                  ],
+          ).createShader(
+            Rect.fromLTRB(
+              center.dx - innerR * 0.35,
+              flameTop,
+              center.dx + innerR * 0.35,
+              flameBottom,
+            ),
+          );
     canvas.drawPath(flamePath, outerFlamePaint);
 
     // Inner bright flame core.
@@ -1116,50 +1135,50 @@ class _GoldDiamondDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget line(bool left) => Expanded(
-          child: Container(
-            height: 1.1,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: left
-                    ? [
-                        Palette.gold.withValues(alpha: 0),
-                        Palette.paleGold.withValues(alpha: .88),
-                      ]
-                    : [
-                        Palette.paleGold.withValues(alpha: .88),
-                        Palette.gold.withValues(alpha: 0),
-                      ],
-              ),
-              boxShadow: glow
-                  ? [
-                      BoxShadow(
-                        color: Palette.paleGold.withValues(alpha: .35),
-                        blurRadius: 6,
-                      ),
-                    ]
-                  : null,
-            ),
+      child: Container(
+        height: 1.1,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: left
+                ? [
+                    Palette.gold.withValues(alpha: 0),
+                    Palette.paleGold.withValues(alpha: .88),
+                  ]
+                : [
+                    Palette.paleGold.withValues(alpha: .88),
+                    Palette.gold.withValues(alpha: 0),
+                  ],
           ),
-        );
+          boxShadow: glow
+              ? [
+                  BoxShadow(
+                    color: Palette.paleGold.withValues(alpha: .35),
+                    blurRadius: 6,
+                  ),
+                ]
+              : null,
+        ),
+      ),
+    );
 
     Widget diamond() => Transform.rotate(
-          angle: math.pi / 4,
-          child: Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(
-              color: Palette.paleGold,
-              boxShadow: glow
-                  ? [
-                      BoxShadow(
-                        color: Palette.paleGold.withValues(alpha: .75),
-                        blurRadius: 8,
-                      ),
-                    ]
-                  : null,
-            ),
-          ),
-        );
+      angle: math.pi / 4,
+      child: Container(
+        width: 6,
+        height: 6,
+        decoration: BoxDecoration(
+          color: Palette.paleGold,
+          boxShadow: glow
+              ? [
+                  BoxShadow(
+                    color: Palette.paleGold.withValues(alpha: .75),
+                    blurRadius: 8,
+                  ),
+                ]
+              : null,
+        ),
+      ),
+    );
 
     return Row(
       children: [
@@ -1177,12 +1196,7 @@ class _GoldDiamondDivider extends StatelessWidget {
                 fontSize: 13.5,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 2.0,
-                shadows: [
-                  Shadow(
-                    color: Colors.black87,
-                    blurRadius: 8,
-                  ),
-                ],
+                shadows: [Shadow(color: Colors.black87, blurRadius: 8)],
               ),
             ),
           ),
@@ -1242,9 +1256,7 @@ class _StatisticsRow extends StatelessWidget {
         icon: Icons.emoji_events_rounded,
         label: 'Team Result',
         value: teamStatus.toUpperCase(),
-        valueColor: isSuccess
-            ? Palette.paleGold
-            : const Color(0xFFFFC299),
+        valueColor: isSuccess ? Palette.paleGold : const Color(0xFFFFC299),
         short: short,
       ),
     ];
@@ -1331,10 +1343,7 @@ class _StatGlassCard extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [
-                Color(0x88144E54),
-                Color(0x9906242B),
-              ],
+              colors: [Color(0x88144E54), Color(0x9906242B)],
             ),
             image: const DecorationImage(
               image: AssetImage('assets/images/glass_background.png'),
@@ -1519,16 +1528,9 @@ class _ExplorerAvatarItem extends StatelessWidget {
             gradient: const RadialGradient(
               center: Alignment(0, -0.15),
               radius: 0.85,
-              colors: [
-                Color(0xFF1F7C86),
-                Color(0xFF0A3942),
-                Color(0xFF051C22),
-              ],
+              colors: [Color(0xFF1F7C86), Color(0xFF0A3942), Color(0xFF051C22)],
             ),
-            border: Border.all(
-              color: ringColor,
-              width: 2.0,
-            ),
+            border: Border.all(color: ringColor, width: 2.0),
             boxShadow: [
               BoxShadow(
                 color: ringColor.withValues(alpha: .42),
@@ -1547,9 +1549,7 @@ class _ExplorerAvatarItem extends StatelessWidget {
             ],
           ),
           child: ClipOval(
-            child: CustomPaint(
-              painter: _ExplorerSilhouettePainter(),
-            ),
+            child: CustomPaint(painter: _ExplorerSilhouettePainter()),
           ),
         ),
         const SizedBox(height: 7),
@@ -1589,10 +1589,7 @@ class _ExplorerSilhouettePainter extends CustomPainter {
       ..shader = const LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [
-          Color(0xFF1A5A60),
-          Color(0xFF0B2E35),
-        ],
+        colors: [Color(0xFF1A5A60), Color(0xFF0B2E35)],
       ).createShader(Rect.fromLTWH(0, 0, w, h));
 
     final rimPaint = Paint()
@@ -1727,10 +1724,7 @@ class _ActionButtonsRow extends StatelessWidget {
           gradient: const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Color(0xDD442725),
-              Color(0xE6281515),
-            ],
+            colors: [Color(0xDD442725), Color(0xE6281515)],
           ),
           border: Border.all(
             color: const Color(0xFFE5C477).withValues(alpha: .92),
@@ -1785,16 +1779,9 @@ class _ActionButtonsRow extends StatelessWidget {
           gradient: const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF27C987),
-              Color(0xFF08764F),
-              Color(0xFF04583F),
-            ],
+            colors: [Color(0xFF27C987), Color(0xFF08764F), Color(0xFF04583F)],
           ),
-          border: Border.all(
-            color: const Color(0xFFFFE6A0),
-            width: 1.8,
-          ),
+          border: Border.all(color: const Color(0xFFFFE6A0), width: 1.8),
           boxShadow: const [
             BoxShadow(
               color: Color(0x8858E5A5),
@@ -1850,21 +1837,13 @@ class _ActionButtonsRow extends StatelessWidget {
     if (narrow) {
       return Column(
         mainAxisSize: MainAxisSize.min,
-        children: [
-          playAgainButton,
-          const SizedBox(height: 10),
-          returnButton,
-        ],
+        children: [playAgainButton, const SizedBox(height: 10), returnButton],
       );
     }
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        returnButton,
-        const SizedBox(width: 24),
-        playAgainButton,
-      ],
+      children: [returnButton, const SizedBox(width: 24), playAgainButton],
     );
   }
 }
