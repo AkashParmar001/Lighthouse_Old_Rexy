@@ -30,10 +30,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  google_fonts: ^9.0.0
   material_ui: ^1.1.0
   cupertino_icons: ^1.0.8
   torchtogether_client:
-    path: packages/torchtogether_client
+    path: ../torchtogether_client
 
 dev_dependencies:
   flutter_test:
@@ -58,6 +59,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/images/
     - assets/images/environment/underwater_library.png
     - assets/images/clues/ancient_statue.png
     - assets/images/clues/ancient_books.png

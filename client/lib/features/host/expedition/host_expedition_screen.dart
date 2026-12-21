@@ -1,5 +1,7 @@
-
 import 'dart:async';
+
+import '../../../lobby/result_page.dart';
+import '../host_lobby_screen.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:torchtogether_client/torchtogether_client.dart';
@@ -17,13 +19,14 @@ class HostExpeditionScreen extends StatefulWidget {
   const HostExpeditionScreen({
     super.key,
     required this.ticket,
+    this.players = const [],
   });
 
   final HostTicket ticket;
+  final List<String> players;
 
   @override
-  State<HostExpeditionScreen> createState() =>
-      _HostExpeditionScreenState();
+  State<HostExpeditionScreen> createState() => _HostExpeditionScreenState();
 }
 
 class _HostExpeditionScreenState extends State<HostExpeditionScreen> {
@@ -37,40 +40,43 @@ class _HostExpeditionScreenState extends State<HostExpeditionScreen> {
   void initState() {
     super.initState();
 
-    _client = Client('http://localhost:8080/');
+    _client = Client(
+      const String.fromEnvironment(
+        'API_URL',
+        defaultValue: 'http://localhost:8080/',
+      ),
+    );
     _listenToFrames();
   }
 
   void _listenToFrames() {
     _subscription = _client.game
-        .hostFrames(
-          widget.ticket.roomCode,
-          widget.ticket.hostKey,
-        )
+        .hostFrames(widget.ticket.roomCode, widget.ticket.hostKey)
         .listen(
-      (frame) {
-        if (!mounted) return;
+          (frame) {
+            if (!mounted) return;
 
-        setState(() {
-          _frame = frame;
-          _error = null;
-        });
-      },
-      onError: (Object error) {
-        if (!mounted) return;
+            setState(() {
+              _frame = frame;
+              _error = null;
+            });
+          },
+          onError: (Object error) {
+            if (!mounted) return;
 
-        setState(() {
-          _error = error.toString();
-        });
-      },
-      onDone: () {
-        if (!mounted) return;
+            setState(() {
+              _error = error.toString();
+            });
+          },
+          onDone: () {
+            if (_frame?.score.finished == true) return;
+            if (!mounted) return;
 
-        setState(() {
-          _error = 'Connection to expedition stream closed.';
-        });
-      },
-    );
+            setState(() {
+              _error = 'Connection to expedition stream closed.';
+            });
+          },
+        );
   }
 
   Color _parseTorchColor(String value) {
@@ -78,9 +84,7 @@ class _HostExpeditionScreenState extends State<HostExpeditionScreen> {
       final hex = value.replaceFirst('#', '');
       final parsed = int.parse(hex, radix: 16);
 
-      return Color(
-        hex.length == 6 ? 0xFF000000 | parsed : parsed,
-      );
+      return Color(hex.length == 6 ? 0xFF000000 | parsed : parsed);
     } catch (_) {
       return AppColors.softAqua;
     }
@@ -105,31 +109,36 @@ class _HostExpeditionScreenState extends State<HostExpeditionScreen> {
     final visible = _frame?.visibleClues ?? [];
 
     return visible
-        .where((clue) =>
-            clue.clueId >= 0 &&
-            clue.clueId < ClueCatalog.defaultRelics.length)
+        .where(
+          (clue) =>
+              clue.clueId >= 0 &&
+              clue.clueId < ClueCatalog.defaultRelics.length,
+        )
         .map((clue) {
-      final relic = ClueCatalog.defaultRelics[clue.clueId];
+          final relic = ClueCatalog.defaultRelics[clue.clueId];
 
-      return ClueViewData(
-        id: relic.id,
-        title: relic.title,
-        imageAssetPath: relic.imageAssetPath,
-        sizeFactor: relic.sizeFactor,
-        normalizedPosition: Offset(clue.x, clue.y),
-        state: clue.state == 'found'
-            ? CluePresentationState.discovered
-            : CluePresentationState.undiscovered,
-      );
-    }).toList();
+          return ClueViewData(
+            id: relic.id,
+            title: relic.title,
+            imageAssetPath: relic.imageAssetPath,
+            sizeFactor: relic.sizeFactor,
+            normalizedPosition: Offset(clue.x, clue.y),
+            state: clue.state == 'found'
+                ? CluePresentationState.discovered
+                : CluePresentationState.undiscovered,
+          );
+        })
+        .toList();
   }
 
   List<ClueViewData> _buildCollectionClues() {
     final foundIds = (_frame?.visibleClues ?? [])
         .where((clue) => clue.state == 'found')
-        .where((clue) =>
-            clue.clueId >= 0 &&
-            clue.clueId < ClueCatalog.defaultRelics.length)
+        .where(
+          (clue) =>
+              clue.clueId >= 0 &&
+              clue.clueId < ClueCatalog.defaultRelics.length,
+        )
         .map((clue) => ClueCatalog.defaultRelics[clue.clueId].id)
         .toSet();
 
@@ -157,9 +166,29 @@ class _HostExpeditionScreenState extends State<HostExpeditionScreen> {
   @override
   Widget build(BuildContext context) {
     final frame = _frame;
-    final seconds = frame == null
-        ? 90
-        : (frame.timeLeftMs + 999) ~/ 1000;
+    if (frame != null && frame.score.finished) {
+      final score = frame.score;
+      final elapsed = score.durationMs ~/ 1000;
+      String digits(int n) => n.toString().padLeft(2, '0');
+      void newLobby() {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const HostLobbyScreen()),
+        );
+      }
+
+      return ResultPage(
+        roomCode: widget.ticket.roomCode,
+        players: widget.players,
+        totalTime: '${digits(elapsed ~/ 60)}:${digits(elapsed % 60)}',
+        cluesDiscovered: score.cluesFound,
+        totalClues: score.totalClues,
+        isVictory: score.won,
+        teamStatus: score.won ? 'VICTORY' : 'TIME UP',
+        onPlayAgain: newLobby,
+        onReturnToLobby: newLobby,
+      );
+    }
+    final seconds = frame == null ? 90 : (frame.timeLeftMs + 999) ~/ 1000;
 
     return Scaffold(
       backgroundColor: AppColors.deepOcean,
@@ -167,30 +196,19 @@ class _HostExpeditionScreenState extends State<HostExpeditionScreen> {
         children: [
           Center(
             child: UnderwaterScene(
-              torchLayer: TorchLayer(
-                torches: _buildTorches(),
-              ),
-              clueLayer: ClueLayer(
-                clues: _buildVisibleClues(),
-              ),
-              hudLayer: ClueCollectionPanel(
-                clues: _buildCollectionClues(),
-              ),
+              torchLayer: TorchLayer(torches: _buildTorches()),
+              clueLayer: ClueLayer(clues: _buildVisibleClues()),
+              hudLayer: ClueCollectionPanel(clues: _buildCollectionClues()),
             ),
           ),
           Positioned(
             top: 20,
             right: 24,
             child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 22,
-                vertical: 14,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
               decoration: BoxDecoration(
                 color: AppColors.darkTeal.withValues(alpha: 0.9),
-                border: Border.all(
-                  color: AppColors.glassBorder,
-                ),
+                border: Border.all(color: AppColors.glassBorder),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Column(
@@ -232,9 +250,7 @@ class _HostExpeditionScreenState extends State<HostExpeditionScreen> {
               child: Text(
                 _error!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Colors.redAccent,
-                ),
+                style: const TextStyle(color: Colors.redAccent),
               ),
             ),
         ],

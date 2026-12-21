@@ -10,8 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  test('ClueCatalog defines 7 valid PNG relics clear of the left panel', () {
-    expect(ClueCatalog.defaultRelics.length, 7);
+  test('ClueCatalog defines 5 valid PNG relics clear of the left panel', () {
+    expect(ClueCatalog.defaultRelics.length, 5);
     for (final clue in ClueCatalog.defaultRelics) {
       expect(clue.imageAssetPath, endsWith('.png'));
       expect(clue.normalizedPosition.dx, greaterThanOrEqualTo(0.22));
@@ -76,7 +76,7 @@ void main() {
   );
 
   testWidgets(
-    'ClueCollectionPanel displays 7 royal parchment rows and strikes through discovered clues',
+    'ClueCollectionPanel displays 5 royal parchment rows and strikes through discovered clues',
     (WidgetTester tester) async {
       final clues = [
         ClueCatalog.defaultRelics[0].copyWith(
@@ -99,7 +99,7 @@ void main() {
 
       expect(find.text('THE ANCIENT RELICS'), findsOneWidget);
       expect(find.text('TEMPLE DISCOVERY RECORD'), findsOneWidget);
-      for (var i = 1; i <= 7; i++) {
+      for (var i = 1; i <= 5; i++) {
         expect(find.text(i.toString().padLeft(2, '0')), findsOneWidget);
       }
       expect(find.text('Ancient Statue'), findsOneWidget);

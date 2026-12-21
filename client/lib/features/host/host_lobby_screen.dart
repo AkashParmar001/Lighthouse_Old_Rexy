@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -28,7 +27,12 @@ class _HostLobbyScreenState extends State<HostLobbyScreen> {
   @override
   void initState() {
     super.initState();
-    _client = Client('http://localhost:8080/');
+    _client = Client(
+      const String.fromEnvironment(
+        'API_URL',
+        defaultValue: 'http://localhost:8080/',
+      ),
+    );
     _createRoom();
   }
 
@@ -95,10 +99,7 @@ class _HostLobbyScreenState extends State<HostLobbyScreen> {
     });
 
     try {
-      await _client.room.start(
-        ticket.roomCode,
-        ticket.hostKey,
-      );
+      await _client.room.start(ticket.roomCode, ticket.hostKey);
 
       if (!mounted) return;
 
@@ -106,7 +107,10 @@ class _HostLobbyScreenState extends State<HostLobbyScreen> {
 
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => HostExpeditionScreen(ticket: ticket),
+          builder: (_) => HostExpeditionScreen(
+            ticket: ticket,
+            players: List.unmodifiable(_players),
+          ),
         ),
       );
     } catch (e) {
@@ -132,9 +136,7 @@ class _HostLobbyScreenState extends State<HostLobbyScreen> {
       backgroundColor: AppColors.deepOcean,
       body: Center(
         child: _loading
-            ? const CircularProgressIndicator(
-                color: AppColors.mutedGold,
-              )
+            ? const CircularProgressIndicator(color: AppColors.mutedGold)
             : Padding(
                 padding: const EdgeInsets.all(32),
                 child: ConstrainedBox(
@@ -201,18 +203,14 @@ class _HostLobbyScreenState extends State<HostLobbyScreen> {
                       if (_players.isEmpty)
                         const Text(
                           'Waiting for explorers to join...',
-                          style: TextStyle(
-                            color: AppColors.softAqua,
-                          ),
+                          style: TextStyle(color: AppColors.softAqua),
                         ),
                       const SizedBox(height: 32),
                       if (_error != null)
                         Text(
                           _error!,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.redAccent,
-                          ),
+                          style: const TextStyle(color: Colors.redAccent),
                         ),
                       const SizedBox(height: 16),
                       ElevatedButton(
@@ -228,17 +226,13 @@ class _HostLobbyScreenState extends State<HostLobbyScreen> {
                           ),
                         ),
                         child: Text(
-                          _starting
-                              ? 'STARTING...'
-                              : 'START EXPEDITION',
+                          _starting ? 'STARTING...' : 'START EXPEDITION',
                         ),
                       ),
                       const SizedBox(height: 16),
                       const Text(
                         'At least 2 players are needed to begin.',
-                        style: TextStyle(
-                          color: AppColors.softAqua,
-                        ),
+                        style: TextStyle(color: AppColors.softAqua),
                       ),
                     ],
                   ),
