@@ -8,7 +8,7 @@ Torch Together is a cooperative underwater treasure hunt built for the LightHous
 | --- | --- | --- | --- |
 | 90 seconds | 5 | 100 | 500 |
 
-**What you can run today** — This repository includes the Flutter host display, the Serverpod backend, a generated Dart client and a multiplayer smoke test. The phone controller UI is still missing from this repository. To play on the shared screen, connect two or more player clients using the [player API](torchtogether_server/FRONTEND_API.md). To verify multiplayer without phones, [run the smoke test](#verify-multiplayer-without-phones).
+Open the host in one browser. Players scan the lobby QR code or open `/?join=` on the same site and type the room code. Phones use touch and laptops use a mouse or trackpad. [Set up a Wi-Fi test](#local-wi-fi-test) or [run the smoke test](#verify-multiplayer-without-phones).
 
 [Quick start](#quick-start) · [Architecture](#architecture) · [Repository guide](#repository-guide) · [Deployment](#deployment)
 
@@ -71,6 +71,22 @@ Run each group from the repository root after installing dependencies.
 # Flutter host
 (cd client && dart analyze lib test && flutter test)
 ```
+
+## Local Wi-Fi test
+
+Use a trusted network. This temporary demo uses plain HTTP. The Windows host needs Node.js, a Wi-Fi IPv4 address on a /24 subnet and the local Serverpod API listening on IPv6 loopback port 8080. Keep the backend running. Replace the example address below with the current Wi-Fi address in both commands.
+
+```powershell
+Set-Location client
+flutter pub get
+flutter build web --no-web-resources-cdn --dart-define=API_URL=http://192.168.1.20:8787/
+Set-Location ..
+node tool/lan.cjs 192.168.1.20
+```
+
+Open the printed address on one host display. Use the QR code or the join link on the remaining devices. Each player needs a different name. Wait for the full roster before starting. Drag anywhere on the controller to aim. A new lobby needs a new code. Refreshing the host creates a different room.
+
+The proxy accepts connections from the same /24 and closes after two hours. Stop it earlier with Ctrl+C in its terminal. If a second device cannot load the page, check that the network permits communication between clients. Do not forward this port to the internet.
 
 ## Architecture
 

@@ -1,3 +1,5 @@
+import '../../lobby/main.dart' show HostLobby;
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -138,113 +140,46 @@ class _HostLobbyScreenState extends State<HostLobbyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.deepOcean,
-      body: Center(
-        child: _loading
-            ? const CircularProgressIndicator(color: AppColors.mutedGold)
-            : Padding(
-                padding: const EdgeInsets.all(32),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 650),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text(
-                        'TORCH TOGETHER',
-                        style: TextStyle(
-                          color: AppColors.warmIvory,
-                          fontSize: 32,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 4,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'UNDERWATER EXPEDITION',
-                        style: TextStyle(
-                          color: AppColors.softAqua,
-                          letterSpacing: 3,
-                        ),
-                      ),
-                      const SizedBox(height: 48),
-                      const Text(
-                        'ROOM CODE',
-                        style: TextStyle(
-                          color: AppColors.mutedGold,
-                          letterSpacing: 3,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        _ticket?.roomCode ?? '------',
-                        style: const TextStyle(
-                          color: AppColors.warmIvory,
-                          fontSize: 48,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 12,
-                        ),
-                      ),
-                      const SizedBox(height: 40),
-                      Text(
-                        'PLAYERS JOINED (${_players.length}/12)',
-                        style: const TextStyle(
-                          color: AppColors.mutedGold,
-                          letterSpacing: 2,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      ..._players.asMap().entries.map(
-                        (entry) => Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Text(
-                            '${entry.key + 1}. ${entry.value}',
-                            style: const TextStyle(
-                              color: AppColors.warmIvory,
-                              fontSize: 18,
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (_players.isEmpty)
-                        const Text(
-                          'Waiting for explorers to join...',
-                          style: TextStyle(color: AppColors.softAqua),
-                        ),
-                      const SizedBox(height: 32),
-                      if (_error != null)
-                        Text(
-                          _error!,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.redAccent),
-                        ),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: _players.length >= 2 && !_starting
-                            ? _startExpedition
-                            : null,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.mutedGold,
-                          foregroundColor: AppColors.deepOcean,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 36,
-                            vertical: 18,
-                          ),
-                        ),
-                        child: Text(
-                          _starting ? 'STARTING...' : 'START EXPEDITION',
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'At least 2 players are needed to begin.',
-                        style: TextStyle(color: AppColors.softAqua),
-                      ),
-                    ],
-                  ),
+    final ticket = _ticket;
+    if (ticket == null) {
+      return Scaffold(
+        backgroundColor: AppColors.deepOcean,
+        body: Center(
+          child: _loading
+              ? const CircularProgressIndicator()
+              : FilledButton(
+                  onPressed: () {
+                    setState(() => _loading = true);
+                    _createRoom();
+                  },
+                  child: const Text('Retry room creation'),
                 ),
+        ),
+      );
+    }
+    final link = Uri.base.resolve('/?join=${ticket.roomCode}').toString();
+    final lobby = HostLobby(
+      code: ticket.roomCode,
+      players: _players,
+      joinUrl: link,
+      start: _starting || _players.length < 2 ? null : _startExpedition,
+      status: _starting
+          ? 'Starting…'
+          : _error != null
+          ? 'Room unavailable. Refresh to open a new lobby.'
+          : _players.length >= 2
+          ? 'Ready to start'
+          : null,
+    );
+    return LayoutBuilder(
+      builder: (_, box) => box.maxWidth < 950 || box.maxHeight < 750
+          ? ColoredBox(
+              color: AppColors.deepOcean,
+              child: FittedBox(
+                child: SizedBox(width: 1280, height: 800, child: lobby),
               ),
-      ),
+            )
+          : lobby,
     );
   }
 }

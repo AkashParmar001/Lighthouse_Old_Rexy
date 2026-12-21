@@ -1,4 +1,6 @@
 import 'dart:ui';
+
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -33,7 +35,18 @@ class Palette {
 }
 
 class HostLobby extends StatelessWidget {
-  const HostLobby({super.key});
+  const HostLobby({
+    super.key,
+    this.code = 'TIDE-2048',
+    this.players = const ['CaptainNova'],
+    this.start,
+    this.status,
+    this.joinUrl,
+  });
+  final String code;
+  final List<String> players;
+  final VoidCallback? start;
+  final String? status, joinUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -104,28 +117,42 @@ class HostLobby extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Expanded(
-                                  child: JoinPanel(compact: compact, short: short),
+                                  child: JoinPanel(
+                                    code: code,
+                                    joinUrl: joinUrl,
+                                    compact: compact,
+                                    short: short,
+                                  ),
                                 ),
                                 SizedBox(width: compact ? 12 : 20),
                                 Expanded(
-                                  child: ExplorersPanel(short: short),
+                                  child: ExplorersPanel(
+                                    joinedPlayers: players,
+                                    short: short,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
                           SizedBox(height: short ? 6 : 12),
-                          StartArea(compact: compact, short: short),
+                          StartArea(
+                            start: start,
+                            status: status,
+                            compact: compact,
+                            short: short,
+                          ),
                         ],
                       ),
                     ),
                   ),
                 ),
               ),
-              Positioned(
-                left: side,
-                bottom: 13,
-                child: const BackButtonPanel(),
-              ),
+              if (joinUrl == null)
+                Positioned(
+                  left: side,
+                  bottom: 13,
+                  child: const BackButtonPanel(),
+                ),
             ],
           );
         },
@@ -139,18 +166,15 @@ class DecorFallback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF08746D), Color(0xFF03191F)],
-          ),
-        ),
-      );
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFF08746D), Color(0xFF03191F)],
+      ),
+    ),
+  );
 }
-
-
-
 
 class TopBar extends StatelessWidget {
   const TopBar({super.key});
@@ -180,25 +204,16 @@ class TopBar extends StatelessWidget {
         ),
 
         Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 17,
-            vertical: 9,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 9),
           decoration: BoxDecoration(
             color: const Color(0xD9082025),
             borderRadius: BorderRadius.circular(28),
-            border: Border.all(
-              color: Palette.paleGold.withValues(alpha: .35),
-            ),
+            border: Border.all(color: Palette.paleGold.withValues(alpha: .35)),
           ),
           child: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.circle,
-                color: Palette.brightGreen,
-                size: 10,
-              ),
+              Icon(Icons.circle, color: Palette.brightGreen, size: 10),
               SizedBox(width: 9),
               Text(
                 'HOST LOBBY',
@@ -217,17 +232,11 @@ class TopBar extends StatelessWidget {
   }
 }
 
-
-
 class HeroTitle extends StatelessWidget {
   final bool compact;
   final bool short;
 
-  const HeroTitle({
-    super.key,
-    required this.compact,
-    required this.short,
-  });
+  const HeroTitle({super.key, required this.compact, required this.short});
 
   @override
   Widget build(BuildContext context) {
@@ -238,11 +247,7 @@ class HeroTitle extends StatelessWidget {
           shaderCallback: (bounds) => const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFFFFF2C9),
-              Color(0xFFE8C477),
-              Color(0xFFC18B3D),
-            ],
+            colors: [Color(0xFFFFF2C9), Color(0xFFE8C477), Color(0xFFC18B3D)],
           ).createShader(bounds),
           child: Text(
             'THE LOST CITY AWAITS',
@@ -250,7 +255,11 @@ class HeroTitle extends StatelessWidget {
             style: GoogleFonts.cormorantGaramond(
               color: Colors.white,
               fontWeight: FontWeight.w700,
-              fontSize: short ? 31 : compact ? 37 : 48,
+              fontSize: short
+                  ? 31
+                  : compact
+                  ? 37
+                  : 48,
               letterSpacing: compact ? 1.2 : 2.2,
               height: 1,
               shadows: const [
@@ -269,7 +278,11 @@ class HeroTitle extends StatelessWidget {
           textAlign: TextAlign.center,
           style: GoogleFonts.montserrat(
             color: Palette.ivory,
-            fontSize: short ? 10 : compact ? 11 : 13,
+            fontSize: short
+                ? 10
+                : compact
+                ? 11
+                : 13,
             fontWeight: FontWeight.w500,
             letterSpacing: .5,
           ),
@@ -282,7 +295,15 @@ class HeroTitle extends StatelessWidget {
 class JoinPanel extends StatelessWidget {
   final bool compact;
   final bool short;
-  const JoinPanel({super.key, required this.compact, required this.short});
+  final String code;
+  final String? joinUrl;
+  const JoinPanel({
+    super.key,
+    required this.code,
+    required this.joinUrl,
+    required this.compact,
+    required this.short,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -319,7 +340,7 @@ class JoinPanel extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  'TIDE-2048',
+                  code,
                   style: TextStyle(
                     color: Palette.ivory,
                     fontFamily: 'Arial',
@@ -330,12 +351,24 @@ class JoinPanel extends StatelessWidget {
                 ),
               ),
               SizedBox(height: short ? 6 : 10),
-              QrArtwork(size: qrSize),
+              if (joinUrl == null)
+                QrArtwork(size: qrSize)
+              else
+                QrImageView(
+                  data: joinUrl!,
+                  size: qrSize,
+                  backgroundColor: Colors.white,
+                  padding: EdgeInsets.all(qrSize * .115),
+                ),
               SizedBox(height: short ? 5 : 9),
               const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.phone_iphone_rounded, color: Palette.paleGold, size: 20),
+                  Icon(
+                    Icons.phone_iphone_rounded,
+                    color: Palette.paleGold,
+                    size: 20,
+                  ),
                   SizedBox(width: 8),
                   Text(
                     'SCAN TO JOIN',
@@ -352,7 +385,7 @@ class JoinPanel extends StatelessWidget {
               ),
               const SizedBox(height: 3),
               Text(
-                'Open the link on your phone',
+                joinUrl ?? 'Open the link on your phone',
                 style: TextStyle(
                   color: Palette.ivory.withValues(alpha: .82),
                   fontFamily: 'Arial',
@@ -382,7 +415,11 @@ class QrArtwork extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: Palette.paleGold, width: 2),
         boxShadow: const [
-          BoxShadow(color: Colors.black54, blurRadius: 18, offset: Offset(0, 5)),
+          BoxShadow(
+            color: Colors.black54,
+            blurRadius: 18,
+            offset: Offset(0, 5),
+          ),
           BoxShadow(color: Color(0x55F0D99C), blurRadius: 13, spreadRadius: 1),
         ],
       ),
@@ -391,7 +428,7 @@ class QrArtwork extends StatelessWidget {
   }
 }
 
- // This is decorative QR-style artwork only, not a scannable QR code.
+// This is decorative QR-style artwork only, not a scannable QR code.
 class QrPatternPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -400,8 +437,7 @@ class QrPatternPainter extends CustomPainter {
     final paint = Paint()..color = const Color(0xFF07191A);
 
     bool inFinder(int x, int y, int left, int top) {
-      return x >= left && x < left + 7 &&
-          y >= top && y < top + 7;
+      return x >= left && x < left + 7 && y >= top && y < top + 7;
     }
 
     bool finderPixel(int x, int y, int left, int top) {
@@ -412,32 +448,29 @@ class QrPatternPainter extends CustomPainter {
         return false;
       }
 
-      return dx == 0 || dx == 6 ||
-          dy == 0 || dy == 6 ||
+      return dx == 0 ||
+          dx == 6 ||
+          dy == 0 ||
+          dy == 6 ||
           (dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4);
     }
 
     for (int y = 0; y < cells; y++) {
       for (int x = 0; x < cells; x++) {
-        final finder = inFinder(x, y, 0, 0) ||
+        final finder =
+            inFinder(x, y, 0, 0) ||
             inFinder(x, y, 14, 0) ||
             inFinder(x, y, 0, 14);
 
         final dark = finder
             ? finderPixel(x, y, 0, 0) ||
-                finderPixel(x, y, 14, 0) ||
-                finderPixel(x, y, 0, 14)
-            : ((x * 7 + y * 11 + x * y * 3) % 9 < 4) ||
-                ((x + 2 * y) % 7 == 0);
+                  finderPixel(x, y, 14, 0) ||
+                  finderPixel(x, y, 0, 14)
+            : ((x * 7 + y * 11 + x * y * 3) % 9 < 4) || ((x + 2 * y) % 7 == 0);
 
         if (dark) {
           canvas.drawRect(
-            Rect.fromLTWH(
-              x * cell,
-              y * cell,
-              cell + 0.12,
-              cell + 0.12,
-            ),
+            Rect.fromLTWH(x * cell, y * cell, cell + 0.12, cell + 0.12),
             paint,
           );
         }
@@ -461,23 +494,12 @@ class PlayerMedallion extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: const LinearGradient(
-          colors: [
-            Color(0xFFE7C778),
-            Color(0xFF8E682B),
-          ],
+          colors: [Color(0xFFE7C778), Color(0xFF8E682B)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        border: Border.all(
-          color: Palette.paleGold,
-          width: 1.5,
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black45,
-            blurRadius: 8,
-          ),
-        ],
+        border: Border.all(color: Palette.paleGold, width: 1.5),
+        boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 8)],
       ),
       child: const Icon(
         Icons.workspace_premium_rounded,
@@ -493,12 +515,12 @@ class ExplorersPanel extends StatelessWidget {
   final bool short;
 
   const ExplorersPanel({
+    required this.joinedPlayers,
     super.key,
     required this.short,
   });
 
-  // Demo player. Serverpod integration will provide live players later.
-  static const List<String> joinedPlayers = ['CaptainNova'];
+  final List<String> joinedPlayers;
 
   @override
   Widget build(BuildContext context) {
@@ -542,59 +564,63 @@ class ExplorersPanel extends StatelessWidget {
 
           SizedBox(height: short ? 10 : 16),
 
-          ...joinedPlayers.map(
-            (player) => Container(
-              height: short ? 51 : 62,
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: const Color(0x663B6B5D),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: Palette.gold.withValues(alpha: 0.45),
-                ),
-              ),
-              child: Row(
-                children: [
-                  const PlayerMedallion(),
-                  const SizedBox(width: 12),
+          Expanded(
+            child: ListView(
+              children: joinedPlayers
+                  .map(
+                    (player) => Container(
+                      height: short ? 51 : 62,
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: const Color(0x663B6B5D),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Palette.gold.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const PlayerMedallion(),
+                          const SizedBox(width: 12),
 
-                  Expanded(
-                    child: Text(
-                      player,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Palette.ivory,
-                        fontFamily: 'Arial',
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
+                          Expanded(
+                            child: Text(
+                              player,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Palette.ivory,
+                                fontFamily: 'Arial',
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+
+                          const Icon(
+                            Icons.circle,
+                            color: Palette.brightGreen,
+                            size: 10,
+                          ),
+                          const SizedBox(width: 7),
+
+                          const Text(
+                            'JOINED',
+                            style: TextStyle(
+                              color: Palette.paleGold,
+                              fontFamily: 'Arial',
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-
-                  const Icon(
-                    Icons.circle,
-                    color: Palette.brightGreen,
-                    size: 10,
-                  ),
-                  const SizedBox(width: 7),
-
-                  const Text(
-                    'JOINED',
-                    style: TextStyle(
-                      color: Palette.paleGold,
-                      fontFamily: 'Arial',
-                      fontSize: 10,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1,
-                    ),
-                  ),
-                ],
-              ),
+                  )
+                  .toList(),
             ),
           ),
-
-          const Spacer(),
 
           Center(
             child: Text(
@@ -618,7 +644,6 @@ class ExplorersPanel extends StatelessWidget {
   }
 }
 
-
 class GlassPanel extends StatelessWidget {
   final Widget child;
 
@@ -629,31 +654,20 @@ class GlassPanel extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(22),
       child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: 8,
-          sigmaY: 8,
-        ),
+        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(
-            horizontal: 18,
-            vertical: 14,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           decoration: BoxDecoration(
             color: const Color(0x99062930),
             borderRadius: BorderRadius.circular(22),
 
             // Premium double-thickness golden border
-            border: Border.all(
-              color: const Color(0xFFE5C477),
-              width: 2.8,
-            ),
+            border: Border.all(color: const Color(0xFFE5C477), width: 2.8),
 
             // Translucent glass image
             image: const DecorationImage(
-              image: AssetImage(
-                'assets/images/glass_background.png',
-              ),
+              image: AssetImage('assets/images/glass_background.png'),
               fit: BoxFit.cover,
               opacity: 0.22,
             ),
@@ -661,8 +675,7 @@ class GlassPanel extends StatelessWidget {
             // Soft golden glow and depth
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFFDDBB70)
-                    .withValues(alpha: 0.25),
+                color: const Color(0xFFDDBB70).withValues(alpha: 0.25),
                 blurRadius: 22,
                 spreadRadius: 1,
               ),
@@ -683,7 +696,15 @@ class GlassPanel extends StatelessWidget {
 class StartArea extends StatelessWidget {
   final bool compact;
   final bool short;
-  const StartArea({super.key, required this.compact, required this.short});
+  final VoidCallback? start;
+  final String? status;
+  const StartArea({
+    super.key,
+    this.start,
+    this.status,
+    required this.compact,
+    required this.short,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -699,17 +720,32 @@ class StartArea extends StatelessWidget {
               gradient: const LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xFF27C987), Color(0xFF08764F), Color(0xFF04583F)],
+                colors: [
+                  Color(0xFF27C987),
+                  Color(0xFF08764F),
+                  Color(0xFF04583F),
+                ],
               ),
               border: Border.all(color: const Color(0xFFFFE6A0), width: 1.8),
               boxShadow: const [
-                BoxShadow(color: Color(0x9958E5A5), blurRadius: 19, spreadRadius: 1),
-                BoxShadow(color: Colors.black54, blurRadius: 12, offset: Offset(0, 5)),
+                BoxShadow(
+                  color: Color(0x9958E5A5),
+                  blurRadius: 19,
+                  spreadRadius: 1,
+                ),
+                BoxShadow(
+                  color: Colors.black54,
+                  blurRadius: 12,
+                  offset: Offset(0, 5),
+                ),
               ],
             ),
             child: ElevatedButton.icon(
-              onPressed: null,
-              icon: Icon(Icons.local_fire_department_rounded, size: short ? 23 : 29),
+              onPressed: start,
+              icon: Icon(
+                Icons.local_fire_department_rounded,
+                size: short ? 23 : 29,
+              ),
               label: Text(
                 'START EXPEDITION',
                 style: TextStyle(
@@ -725,7 +761,9 @@ class StartArea extends StatelessWidget {
                 foregroundColor: const Color(0xFFFFF1C9),
                 disabledForegroundColor: const Color(0xFFFFF1C9),
                 shadowColor: Colors.transparent,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(17),
+                ),
               ),
             ),
           ),
@@ -734,10 +772,14 @@ class StartArea extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.info_outline_rounded, color: Palette.paleGold, size: 16),
+            const Icon(
+              Icons.info_outline_rounded,
+              color: Palette.paleGold,
+              size: 16,
+            ),
             const SizedBox(width: 7),
             Text(
-              'At least 2 explorers are required to begin',
+              status ?? 'At least 2 explorers are required to begin',
               style: TextStyle(
                 color: Palette.ivory,
                 fontFamily: 'Arial',
