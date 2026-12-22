@@ -25,7 +25,9 @@ async function visit(p,id,choice){
  return send(p,{id,choice});
 }
 await ask(team[0],{id:1,topic:'past'},400);
-assert.equal((await ask(team[0],{id:-1,topic:'route'})).target,5);
+const distance=([,x,z])=>Math.hypot(team[0].x-x,team[0].z-z);
+const closest=sites.slice(0,6).sort((a,b)=>distance(a)-distance(b))[0];
+assert.equal((await ask(team[0],{id:-1,topic:'route'})).target,sites.indexOf(closest));
 await Promise.all([visit(team[0],1,0),visit(team[1],4,0),visit(team[2],0,0)]);
 const snapshot=await send(team[3]);
 assert.equal(snapshot.book.length,3);assert.equal(endings(snapshot.book).length,3);

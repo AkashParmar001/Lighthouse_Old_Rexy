@@ -2,13 +2,17 @@
 
 Standalone 3D exploration prototype. The Flutter and Serverpod timed game stays separate. This version uses Three.js, WebGL 2 and a small Node.js LAN room service. No CDN, credentials or sensor permissions required.
 
+## Team development
+
+Read the [branch workflow and export checklist](TEAM.md) before editing content. See [landmarks](world/README.md), [story and NPCs](story/README.md), [avatars](avatars/README.md) and [Serverpod integration](backend/README.md). Use a current browser supporting import maps, JSON modules and WebGL 2. Run `npm test` before hosting.
+
 ## Start
 
 From the repository root, open PowerShell on a Windows x64 laptop with Node.js 24. Install the packages once. For local AI, also follow the [model download instructions](#echo-and-the-seven-witnesses) before starting the server.
 
 ```powershell
 cd expedition
-npm ci --omit=optional --ignore-scripts
+npm ci --include=dev --omit=optional --ignore-scripts
 Get-NetIPAddress -InterfaceAlias 'Wi-Fi' -AddressFamily IPv4
 ```
 

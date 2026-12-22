@@ -21,16 +21,7 @@ async function classify(question){
  }finally{running=false;next=Date.now()+1500}
 }
 
-const witnesses=[
- ['Pell • Bell keeper','Sol asked for a hammer. I gave him mine. By morning only her initials remained.','Each toll buys a breath for the people below. Silence lets them sleep.'],
- ['Anya • Gardener','He taught her to peel an orange in a single curl. I find those curls here every winter.','A seed can outlive a minute. A picked fruit can only feed you once.'],
- ['Ren • Ferryman','I took her ring as fare. When I turned the boat around, she was already under the glass.','I rowed until my palms split. The lighthouse passed me thirteen times.'],
- ['Tavi • Sculptor','She made me measure his smile with a thread. I still have it.','We carved our dead from memory. Sol was the only living man in the court.'],
- ['Orr • Clockmaker','They built the gears as a pair. Each carried half a promise.','The sea stopped for sixty seconds. We have spent twelve years inside them.'],
- ['Nell • Archivist','On the first recording he sings. On the last he just says her name.','Wax remembers the air. Hold it close and you can hear the last boats leave.'],
- ['Sol • Boatman','I promised her a second date. Tomorrow, I said. I should have said tonight.','She held back the flood so our boats could escape. I came back for her.']
-];
-const signals=['a bell tolling without a rope','orange blossom under glass','a lantern on an empty boat','a statue with a secret in its hands','two gears fighting the tide','a voice pressed into wax','a pulse beneath the glass'];
+import {witnesses,signals} from './lore.mjs';
 export async function answer(room,p,{id,question,topic}){
  if(!Number.isInteger(id)||id< -1||id>6)return null;
  if(id>=0&&Math.hypot(p.x-sites[id][1],p.z-sites[id][2])>6)return null;

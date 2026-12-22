@@ -1,10 +1,15 @@
 {
   "dependencies": {
     "@node-llama-cpp/win-x64": "3.22.4",
+    "gltf-validator": "2.0.0-dev.3.10",
     "node-llama-cpp": "3.22.4",
     "three": "^0.179.1"
   },
   "overrides": {
     "tar": "8.1.12"
+  },
+  "scripts": {
+    "check": "node tools/check.mjs",
+    "test": "node tools/check.mjs && node --test tools/contracts.test.mjs"
   }
 }

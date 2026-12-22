@@ -1,0 +1,83 @@
+{
+  "bell": {
+    "title": "A bell without a rope",
+    "body": "At the thirteenth stroke, the water goes still. The bell is warm. On its lip Sol carved two initials, then crossed his own out. He meant to take her place.",
+    "choices": [
+      "Keep it ringing",
+      "Muffle the bell"
+    ],
+    "signal": "a bell tolling without a rope",
+    "speaker": "Pell • Bell keeper",
+    "love": "Sol asked for a hammer. I gave him mine. By morning only her initials remained.",
+    "past": "Each toll buys a breath for the people below. Silence lets them sleep."
+  },
+  "garden": {
+    "title": "The orange tree",
+    "body": "One tree still bears fruit beneath the glass. In the rind of an orange, Inez has scratched a message. “I remember the bakery. I remember your hands. I’m starting to forget my name.”",
+    "choices": [
+      "Plant a seed",
+      "Take the fruit"
+    ],
+    "signal": "orange blossom under glass",
+    "speaker": "Anya • Gardener",
+    "love": "He taught her to peel an orange in a single curl. I find those curls here every winter.",
+    "past": "A seed can outlive a minute. A picked fruit can only feed you once."
+  },
+  "wreck": {
+    "title": "Passenger 414",
+    "body": "The lifeboat manifest lists 413 survivors. A last line appears in salt. Inez paid with half a wedding ring, but the ferryman never came back. His lantern is still burning.",
+    "choices": [
+      "Raise the lantern",
+      "Pocket the ring"
+    ],
+    "signal": "a lantern on an empty boat",
+    "speaker": "Ren • Ferryman",
+    "love": "I took her ring as fare. When I turned the boat around, she was already under the glass.",
+    "past": "I rowed until my palms split. The lighthouse passed me thirteen times."
+  },
+  "court": {
+    "title": "A sculptor’s secret",
+    "body": "The statue looks like Sol at twenty-six. Inside its clasped hands is a note. “If I come home tomorrow and you are old, tell me everything twice.” Twelve winters have passed above.",
+    "choices": [
+      "Free the hands",
+      "Seal the note"
+    ],
+    "signal": "a statue with a secret in its hands",
+    "speaker": "Tavi • Sculptor",
+    "love": "She made me measure his smile with a thread. I still have it.",
+    "past": "We carved our dead from memory. Sol was the only living man in the court."
+  },
+  "gate": {
+    "title": "The missing minute",
+    "body": "This is where Inez stopped time. The evacuation boats escaped, but the city keeps drowning in the same sixty seconds. The two gears can turn together if something living bridges them.",
+    "choices": [
+      "Bind the gears",
+      "Split the gears"
+    ],
+    "signal": "two gears fighting the tide",
+    "speaker": "Orr • Clockmaker",
+    "love": "They built the gears as a pair. Each carried half a promise.",
+    "past": "The sea stopped for sixty seconds. We have spent twelve years inside them."
+  },
+  "archives": {
+    "title": "The second voice",
+    "body": "A wax cylinder plays a vow. Then another voice, recorded yesterday. Sol has been rowing out every winter and dropping two oranges into the sea. Today one came back peeled.",
+    "choices": [
+      "Send his voice",
+      "Save the cylinder"
+    ],
+    "signal": "a voice pressed into wax",
+    "speaker": "Nell • Archivist",
+    "love": "On the first recording he sings. On the last he just says her name.",
+    "past": "Wax remembers the air. Hold it close and you can hear the last boats leave."
+  },
+  "observatory": {
+    "title": "The thirteenth hour",
+    "body": "Inez is on the other side of the glass, one hand on a lever. Sol reaches for her. The two halves of the city are drifting apart. Which future will you give them?",
+    "choices": [],
+    "signal": "a pulse beneath the glass",
+    "speaker": "Sol • Boatman",
+    "love": "I promised her a second date. Tomorrow, I said. I should have said tonight.",
+    "past": "She held back the flood so our boats could escape. I came back for her."
+  }
+}

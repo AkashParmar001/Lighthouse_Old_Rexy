@@ -1,3 +1,5 @@
+import {landmark,outfit} from './engine/models.mjs';
+import {places,divers as roster} from './lore.mjs';
 import * as T from './node_modules/three/build/three.module.js';
 import {crew,sites,endings} from './lore.mjs';
 const $=id=>document.getElementById(id),{PI,sin,cos}=Math,tau=2*PI;
@@ -63,6 +65,9 @@ function diver(i){
  body.rotation.x=.12*speed;}};
 }
 const divers=crew.map((_,i)=>diver(i));
+roster.forEach(({model},i)=>{
+ if(model)outfit(divers[i],model).catch(console.error);
+});
 let seed=719;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
 const level=group(scene),ground=(x,z)=>.7*sin(x*.15)*cos(z*.11)+.32*sin((x+z)*.26);
 const terrain=new T.PlaneGeometry(230,230,140,140);terrain.rotateX(-PI/2);
@@ -86,6 +91,10 @@ function pillar(p,x,z,h){obj(p,'tube',stone2,x,h/2,z,.62,h,.62);for(let y of [.3
 const beacons=[];
 sites.forEach(([title,x,z],i)=>{
  const p=group(scenery,x,ground(x,z),z),accent=['#ffd67f','#4ff6c9','#ffac78','#ff819f','#bba1ff','#81eeff','#ffdb82'][i];
+ if(places[i].model){
+  const anchor=group(level,x,ground(x,z),z);
+  landmark(anchor,places[i].model).catch(console.error);
+ }else{
  for(let k=0;k<3;k++)obj(p,'tube',k===2?stone2:stone,0,k*.25,0,4.8-k*.48,.35,4.8-k*.48);
  obj(p,'ring',brass,0,.74,0,3.5).rotation.x=PI/2;
  if(i===0){for(let k of [-1,1])for(let j of [-1,1])pillar(p,2.6*k,j*2.6,13);obj(p,'spike',brass,0,15,0,6,5,6);obj(p,'spike',brass,0,10,0,2,4,2);obj(p,'ball',bright,0,8,0,.55)}
@@ -95,6 +104,7 @@ sites.forEach(([title,x,z],i)=>{
  if(i===4){for(let k=0;k<3;k++)obj(p,'ring',k===1?'!'+accent:brass,0,6,-k,6-k*.43);pillar(p,-7,0,9);pillar(p,7,0,9)}
  if(i===5){for(let k=-2;k<=2;k++){pillar(p,k*3,-4,7);obj(p,'cube',stone,k*3,7.4,-4,3,.85,2)}for(let j=0;j<4;j++)obj(p,'cube',brass,0,1+j,-3,12,.22,.8)}
  if(i===6){for(let k=0;k<8;k++)pillar(p,6*cos(k*PI/4),6*sin(k*PI/4),8);for(let j=0;j<4;j++)obj(p,'ring',brass,0,8,0,5+j*.7).rotation.set(.35*j,j,.5);obj(p,'ball','!#ffe8a0',0,9,0,1.7)}
+ }
  const gem=obj(level,'rock','!'+accent,x,p.position.y+2,z,.59,1,.59);
  beacons.push(gem);obj(p,'tube','!'+accent,0,15,0,.035,29,.035)
 });
@@ -232,7 +242,7 @@ async function sync(action){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500);
  try{
  const res=await fetch('/sync',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({code,key,avatar:selected,x,z,yaw,action:send})});
- const data=await res.json();if(res.status===410){key='';location.reload();return}if(!res.ok)throw Error(data);
+ const data=await res.json();if(res.status===410){key='';location.reload();return}if(res.status===503){dialog('Decision paused',String(data));return}if(!res.ok)throw Error(data);
  key=data.key;book=data.book;players=data.players;ending=data.ending;online=true;
  if(!playing){x=data.players.find(v=>v.avatar===selected).x;playing=true;$('pick').hidden=true;$('hud').hidden=false;history.replaceState(null,'','/?room='+code)}
  if(ending!==null&&!endingSeen){endingSeen=true;finale()}
