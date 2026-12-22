@@ -4,7 +4,21 @@ Standalone 3D exploration prototype. The Flutter and Serverpod timed game stays 
 
 ## Start
 
-With Node 22+ in this directory, install once with `npm ci`. Run `node server.mjs` for localhost or `node server.mjs 192.168.1.20 8811` using your own private Wi-Fi IPv4 address. Open the printed URL on each device with a current browser. Use trusted Wi-Fi with peer access. The HTTP service binds only to the selected address and filters by subnet. Do not expose it publicly.
+From the repository root, open PowerShell on a Windows x64 laptop with Node.js 24. Install the packages once. For local AI, also follow the [model download instructions](#echo-and-the-seven-witnesses) before starting the server.
+
+```powershell
+cd expedition
+npm ci --omit=optional --ignore-scripts
+Get-NetIPAddress -InterfaceAlias 'Wi-Fi' -AddressFamily IPv4
+```
+
+For a solo test run `node server.mjs` and open http://127.0.0.1:8810/. For a group, replace the example address below with the laptop's Wi-Fi IPv4 address. Use `ipconfig` if your adapter has another name.
+
+```powershell
+node server.mjs 192.168.1.20 8811
+```
+
+Connect all players to the same trusted Wi-Fi or hotspot. Open the exact printed URL in a WebGL 2 browser on each device. Only the host needs Node and the model. The HTTP server accepts clients on the selected subnet. Keep it private. If phones cannot connect, check the IP, port, hotspot peer isolation and Windows Firewall access on the private network. Restart the server if the laptop changes networks.
 
 ## Explore
 
@@ -14,8 +28,34 @@ Visit any three sites to activate the Observatory. Continue exploring for more s
 
 ## Test
 
-With the server running, use `node test.mjs http://192.168.1.20:8811` with your server URL to check four clients, unique roles, proximity checks and the hidden ending.
+From a second PowerShell terminal in `expedition`, substitute the running server URL.
+
+```powershell
+node test.mjs http://192.168.1.20:8811
+```
+
+Expect a PASS message. The test creates an independent room and checks four unique divers, distance restrictions, ECHO routing, NPC memory, shared choices and the secret ending.
+
+1. Join the same room on two devices with different divers. Move one diver and check the other device's radar.
+2. Tap **ECHO → Where next?** and track the suggested beacon. Check that the distance falls as you swim toward it.
+3. With the optional model installed, type “What was this place like before?” and look for **Local AI**. **Field guide** means the game used its fallback. To test the model separately, run `'What was this place like before?' | node infer.mjs` and expect a topic such as `past`.
+4. Select **Narrate aloud**. Listen for the dialogue and try **Stop narration**. If no voice is available, install an English voice on that device or use the text.
+5. Explore a beacon and speak with its witness. Make a choice and verify it in the other player's log. Ask ECHO about the bridge again. After three memories, return to the Observatory and confirm the crew sees the same ending.
 
 ## Limits
 
-Rooms are held in memory and expire after 15 minutes of inactivity. Players release their role after 30 seconds without updates. The server stops after two hours. Navigation follows the seabed. Scenery has no blocking collisions. Story branches are authored, with no AI service. This prototype has no spectator console or production authentication.
+Rooms are held in memory and expire after 15 minutes of inactivity. Players release their role after 30 seconds without updates. The server stops after two hours. Navigation follows the seabed. Scenery has no blocking collisions. Story branches are authored. Local inference is optional. This prototype has no spectator console or production authentication.
+
+## ECHO and the seven witnesses
+
+Tap ECHO during a dive. Choose a topic or type an English question at the bottom of the panel. Track the suggested beacon to follow the compass. Explore a beacon to speak with its witness. Ask about the bridge again as your crew changes the story. Narrate aloud enables automatic reading until you stop narration. Only locally installed English browser voices are used. If unavailable, read the text.
+
+The host uses [SmolLM2 135M Instruct Q4_K_M](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF) for topic classification. For a fresh checkout, run in PowerShell from this directory once before hosting.
+
+```powershell
+curl.exe -fL -o echo.gguf.download https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/main/SmolLM2-135M-Instruct-Q4_K_M.gguf
+if ((Get-FileHash echo.gguf.download).Hash -ne '2E8040CEAE7815ABE0DCB3540B9995EAA1FA0D2CA9E797D0A635AE4433C68C2D') { throw 'Model checksum mismatch' }
+Move-Item echo.gguf.download echo.gguf
+```
+
+Free text travels over local HTTP to the host. Avoid sensitive details. One inference process at a time uses one CPU inference thread, exits after each question and has an eight-second timeout. No model daemon starts. Busy, missing or failed inference falls back to keyword routing. Topic buttons bypass inference entirely. The server uses room state and authored dialogue to compute the answer. No cloud API, microphone or player voice chat is involved. Stop the foreground host with Ctrl+C.

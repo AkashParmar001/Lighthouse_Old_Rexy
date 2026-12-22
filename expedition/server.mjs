@@ -1,3 +1,4 @@
+import {answer} from './echo.mjs';
 import http from 'node:http';
 import {networkInterfaces} from 'node:os';
 import {BlockList,isIPv4} from 'node:net';
@@ -21,16 +22,21 @@ http.createServer(async(req,res)=>{
   if(!file)return reply(404,'Unknown path');
   res.setHeader('Content-Type',path==='/'||path.endsWith('html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8');return res.end(file)
  }
- if(path!=='/sync'||req.method!=='POST'||req.headers['content-type']!=='application/json')return reply(400,'Invalid request');
+ if((path!=='/sync'&&path!=='/echo')||req.method!=='POST'||req.headers['content-type']!=='application/json')return reply(400,'Invalid request');
  try{
  let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>1024)return reply(413,'Too large')}
- const {code,key,avatar,x,z,yaw,action}=JSON.parse(raw);
+ const {code,key,avatar,x,z,yaw,action,ask}=JSON.parse(raw);
  if(typeof code!=='string'||!/^[A-Z0-9]{3,10}$/.test(code)||![x,z,yaw].every(Number.isFinite)||Math.max(Math.abs(x),Math.abs(z))>86)return reply(400,'Check room or position');
  const now=Date.now();
  if(!rooms.has(code)&&rooms.size>=64)return reply(429,'Room limit');
  const r=rooms.get(code)||{players:new Map(),book:[],ending:null};
  for(const [k,p] of r.players)if(now-p.last>30000)r.players.delete(k);
  let token=key,p=r.players.get(key);
+ if(path==='/echo'){
+  if(!p||!ask)return reply(400,'Join a dive first');
+  const result=await answer(r,p,ask);
+  return result?reply(200,result):reply(400,'Move closer to talk.');
+ }
  if(!p){
  if(key)return reply(410,'Session expired. Reload to rejoin.');
  if(!Number.isInteger(avatar)||avatar<0||avatar>3)return reply(400,'Pick a diver');

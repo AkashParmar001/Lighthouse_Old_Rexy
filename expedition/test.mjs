@@ -24,9 +24,18 @@ async function visit(p,id,choice){
  }
  return send(p,{id,choice});
 }
+await ask(team[0],{id:1,topic:'past'},400);
+assert.equal((await ask(team[0],{id:-1,topic:'route'})).target,5);
 await Promise.all([visit(team[0],1,0),visit(team[1],4,0),visit(team[2],0,0)]);
 const snapshot=await send(team[3]);
 assert.equal(snapshot.book.length,3);assert.equal(endings(snapshot.book).length,3);
+assert.match((await ask(team[0],{id:1,topic:'love'})).text,/Mira/);
+assert.equal((await ask(team[3],{id:-1,topic:'bridge'})).target,6);
 await visit(team[3],6,2);
 assert.equal((await send(team[1])).ending,2);
 console.log('PASS: four unique divers, distance gating, shared memories and secret ending');
+async function ask(p,ask,status=200){
+ const res=await fetch(new URL('/echo',process.argv[2]),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,code,yaw:0,ask})});
+ assert.equal(res.status,status);
+ return res.json();
+}

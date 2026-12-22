@@ -1,5 +1,25 @@
 # Torch Together
 
+## Luma 3D expedition
+
+Explore a sunken city as Mira, Kael, Lyra or Orin. Up to four players share six memories and a branching ending. ECHO suggests clues from your location and crew decisions. Seven witnesses answer questions, and each device can read dialogue aloud using a local English voice.
+
+**Start on a Windows x64 laptop with Node.js 24** using PowerShell from the repository root.
+
+```powershell
+cd expedition
+npm ci --omit=optional --ignore-scripts
+node server.mjs
+```
+
+Open [the local game](http://127.0.0.1:8810/). In another terminal at the repository root, run `node expedition/test.mjs http://127.0.0.1:8810` to simulate four divers. Stop the host with Ctrl+C.
+
+For phone play, [start the LAN host](expedition/README.md#start) and share its printed address. Only the host needs dependencies. [Download the optional local model](expedition/README.md#echo-and-the-seven-witnesses) for English question classification. The game works without the model through topic buttons and keyword matching. [Test ECHO, voice and multiplayer](expedition/README.md#test).
+
+The 3D game runs on a standalone Node.js host. The sections below cover the separate Flutter and Serverpod game.
+
+## Torch Together timed game
+
 **One shared screen, 2–12 players, 90 seconds to find five hidden relics.**
 
 Torch Together is a cooperative underwater treasure hunt built for the LightHouse × Serverpod **Here, Together** challenge. One player can make a relic glimmer. To collect it, a teammate must bring a second torch to the same spot and hold it there with them for one full second.

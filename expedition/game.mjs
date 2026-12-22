@@ -143,12 +143,66 @@ crew.forEach(([name,role,color],i)=>{
  const b=document.createElement('button');b.innerHTML=name+'<i>'+role+'</i>';b.style.color=color;b.onclick=()=>select(i);$('cards').append(b)
 });select(0);
 const keys=new Set();let joy=[0,0],pointer;
-function close(){ $('panel').hidden=true }
+const spirits=sites.map(([,u,v],i)=>{
+ const root=group(level,u+1.8,0,v+1.8),glow=['!#ffce86','!#91ffdb','!#8acfff'][i%3];
+ obj(root,'spike',metal,0,.76,0,.52,1.45,.42);
+ obj(root,'ball',ink,0,1.61,0,.38,.43,.36);
+ obj(root,'ring',glow,0,1.64,-.13,.54);
+ for(const side of [-1,1]){
+  obj(root,'ball',glow,side*.13,1.65,.34,.05);
+  obj(root,'ball',brass,side*.4,1,0,.13,.37,.15).rotation.z=side*.44;
+ }
+ obj(root,'rock',glow,0,2.53,0,.12,.23,.12);
+ return root;
+});
+let narration=false,revision=0;
+function voiceButton(node,text){
+ const btn=node('button','');btn.className='voice';
+ function update(){btn.textContent=narration?'■ Stop narration':'▷ Narrate aloud'}
+ function speak(){
+  const synth=window.speechSynthesis;
+  const voice=synth?.getVoices().find(v=>v.localService&&/^en/i.test(v.lang));
+  if(!voice){narration=false;btn.textContent='No local English voice • Retry';return}
+  const line=new SpeechSynthesisUtterance(text);
+  line.voice=voice;line.lang=voice.lang;line.rate=.93;
+  line.onerror=()=>{if(btn.isConnected&&narration){narration=false;btn.textContent='Voice unavailable • Retry'}};
+  synth.speak(line);
+ }
+ btn.onclick=()=>{narration=!narration;update();if(narration)speak();else window.speechSynthesis?.cancel()};
+ window.speechSynthesis?.getVoices();update();if(narration)speak();
+}
+function talk(id,result){
+ const options=[];
+ if(result?.target>=0)options.push(['Track '+sites[result.target][0],()=>target=result.target]);
+ for(const [label,topic] of [['Where next?','route'],['Tell me about Sol and Inez','love'],['What happened here?','past'],['Can we grow a bridge?','bridge']]){
+  options.push([label,()=>ask({id,topic})]);
+ }
+ dialog(result?.name||'ECHO',result?.text||'I can trace the next signal or piece together the story of Luma. Ask about a route, the lovers, the flood or the hidden ending.',options);
+ const form=document.createElement('form'),input=document.createElement('input'),send=document.createElement('button');
+ input.maxLength=120;input.placeholder='Ask a question…';input.setAttribute('aria-label','Question');
+ send.textContent='Ask'+(result?' again':' ECHO');send.style.width='100%';
+ form.append(input,send);$('paper').append(form);
+ if(result) $('paper').querySelector('small').textContent+='  /  '+result.mode;
+ form.onsubmit=e=>{e.preventDefault();if(input.value.trim())ask({id,question:input.value.trim()})};
+}
+async function ask(request){
+ dialog('Listening…','Tracing the signal.');
+ const ticket=revision;
+ try{
+  const response=await fetch('/echo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,key,x,z,yaw,ask:request})});
+  const result=await response.json();
+  if(ticket!==revision)return;
+  if(response.ok)talk(request.id,result);else dialog('Signal lost',String(result));
+ }catch{if(ticket===revision)dialog('Signal lost','Check the host connection and try again.')}
+}
+$('echo').onclick=()=>talk(-1);
+
+function close(){revision++;window.speechSynthesis?.cancel(); $('panel').hidden=true }
 function dialog(title,text,options=[]){
- keys.clear();joy=[0,0];$('nub').style.transform='';
+ revision++;window.speechSynthesis?.cancel();keys.clear();joy=[0,0];$('nub').style.transform='';
  const el=$('paper');el.replaceChildren();el.scrollTop=0;
  function node(tag,v){const o=document.createElement(tag);o.textContent=v;el.append(o);return o}
- node('small','LUMA   /   '+code);node('h2',title);node('p',text);
+ node('small','LUMA   /   '+code);node('h2',title);node('p',text);if(title!=='Listening…')voiceButton(node,text);
  for(const [label,fn] of options){let b=node('button',label);b.onclick=()=>{close();fn()};b.className='go'}
  node('button','Back to the sea').onclick=close;$('panel').hidden=false;
 }
@@ -159,9 +213,9 @@ function inspect(){
  if(near<0||!playing||!$('panel').hidden)return;
  const id=near,site=sites[id],past=book.find(b=>b.id===id);
  if(id===6&&ending!==null)return finale();
- if(id===6&&book.length<3)return dialog('The lock sleeps','Recover three memories anywhere in Luma. Look for the vertical beams. The garden, gate and a familiar sound can open a third path.',[['Plot a course',journal]]);
+ if(id===6&&book.length<3)return dialog('The lock sleeps','Recover three memories anywhere in Luma. Look for the vertical beams. The garden, gate and a familiar sound can open a third path.',[['Speak with Sol',()=>ask({id,topic:'past'})],['Plot a course',journal]]);
  let choices=id===6?endings(book).map(o=>o[0]):site.slice(5,7);
- dialog(site[3],site[4]+(past?'  •  '+crew[past.by][0]+' chose “'+site[5+past.choice]+'”.':id===6?' Your choice ends the story for everyone in this room.':' Your decision binds the whole crew.'),past?[]:choices.map((label,choice)=>[label,()=>{target=-1;sync({id,choice})}]))
+ dialog(site[3],site[4]+(past?'  •  '+crew[past.by][0]+' chose “'+site[5+past.choice]+'”.':id===6?' Your choice ends the story for everyone in this room.':' Your decision binds the whole crew.'),[['Speak with the witness',()=>ask({id,topic:'past'})],...(past?[]:choices.map((label,choice)=>[label,()=>{target=-1;sync({id,choice})}]))])
 }
 function journal(){
  if(!$('panel').hidden)return close();
@@ -191,7 +245,7 @@ $('enter').onclick=async()=>{
  $('enter').disabled=true;$('cards').inert=true;await sync();$('enter').disabled=false;$('cards').inert=false
 };
 setInterval(()=>{if(playing)sync()},110);
-onkeydown=e=>{if(!playing)return;if(!e.repeat){if(e.code==='KeyM')journal();if(e.code==='KeyE')inspect();if(e.code==='Escape')close()}keys.add(e.code)};
+onkeydown=e=>{if(!playing||e.target.tagName==='INPUT')return;if(!e.repeat){if(e.code==='KeyM')journal();if(e.code==='KeyE')inspect();if(e.code==='Escape')close()}keys.add(e.code)};
 onkeyup=e=>keys.delete(e.code);onblur=()=>{keys.clear();joy=[0,0]};
 const stick=$('stick'),world=$('world');
 function steer(e){const r=stick.getBoundingClientRect(),a=e.clientX-r.left-56,b=e.clientY-r.top-56,l=Math.max(35,Math.hypot(a,b));joy=[a/l,b/l];$('nub').style.transform='translate('+joy[0]*35+'px,'+joy[1]*35+'px)'}
@@ -236,6 +290,7 @@ function tick(ms){
  const speed=local?Math.hypot(dx,dz):Math.min(1,Math.hypot(body.position.x-u,body.position.z-v)*2);
  body.scale.setScalar(1);halo.visible=local;body.position.lerp(new T.Vector3(u,ground(u,v)+1.25+.11*sin(t*2+i),v),local?1:1-Math.exp(-dt*13));body.rotation.y=local?yaw:p.yaw;move(t,speed)
  });
+ spirits.forEach((s,i)=>{s.position.y=ground(s.position.x,s.position.z)+1+.2*sin(t+i);s.lookAt(x,s.position.y,z)});
  beacons.forEach((m,i)=>{m.rotation.y=t;m.position.y=ground(m.position.x,m.position.z)+2.5+sin(t*2+i)*.34;m.visible=!book.some(o=>o.id===i)});
  if(t-lastHud>.08){
  lastHud=t;radar();near=sites.findIndex(([,u,v])=>Math.hypot(x-u,z-v)<5.8);
