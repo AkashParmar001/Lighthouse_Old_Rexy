@@ -13,24 +13,28 @@ function text(value,max){
   value.length<=max && !/[<>\x00-\x1f]/.test(value),'Invalid text, limit '+max+': '+String(value).slice(0,60));
 }
 export function checkData(map=world,avatars=crew,chapters=story,finals=endings){
- const ids='bell garden wreck court gate archives observatory';
+ const ids='bell garden wreck court gate archives chapel market theatre station bridge lanterns nursery shipyard lighthouse observatory';
+ const memoryCount=15;
+ const observatoryId='observatory';
  assert.deepEqual(map.map(p=>p.id),ids.split(' '));
  fields(chapters,ids);
  assert.deepEqual(avatars.map(d=>d.id),['mira','kael','lyra','orin']);
  for(const [i,p] of map.entries()){
   fields(p,'id name x z model');text(p.name,18);
   assert([p.x,p.z].every(n=>Number.isInteger(n)&&Math.abs(n)<=76),p.id+' outside map');
-  if(i===6)assert.deepEqual([p.x,p.z],[0,0]);
+  if(p.id===observatoryId)assert.deepEqual([p.x,p.z],[0,0]);
   for(const q of map.slice(0,i))assert(Math.hypot(p.x-q.x,p.z-q.z)>=20,'Landmarks overlap');
   for(const x of [-4.5,-1.5,1.5,4.5])assert(Math.hypot(x-p.x,21-p.z)>=12,'Spawn blocked');
   const c=chapters[p.id];
   fields(c,'title body choices signal speaker love past');
   text(c.title,60);text(c.body,750);text(c.signal,100);text(c.speaker,40);
   text(c.love,400);text(c.past,400);
-  assert(Array.isArray(c.choices)&&c.choices.length===(i===6?0:2));
+  const isObservatory=p.id===observatoryId;
+  assert(Array.isArray(c.choices)&&c.choices.length===(isObservatory?0:2));
   assert.equal(new Set(c.choices).size,c.choices.length);
   c.choices.forEach(s=>text(s,40));
  }
+ assert.equal(map.length,memoryCount+1);
  for(const d of avatars){
   fields(d,'id name role color quote model');
   text(d.name,12);assert.equal(d.name.toLowerCase(),d.id);
@@ -41,7 +45,6 @@ export function checkData(map=world,avatars=crew,chapters=story,finals=endings){
  for(const e of finals){fields(e,'choice title body');text(e.choice,40);text(e.title,60);text(e.body,1000)}
  assert.equal(new Set(finals.map(e=>e.choice)).size,3);
 }
-
 export async function checkGlb(bytes,avatar){
  assert(bytes.length<=(avatar?3:4)*1024*1024,'GLB too large');
  const report=await validateBytes(bytes,{maxIssues:50});
