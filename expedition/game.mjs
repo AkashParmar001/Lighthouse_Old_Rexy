@@ -1,11 +1,15 @@
+import {chamber,sound} from './engine/deep.mjs';
+import {available,labels,separate,distance,vaultX} from './engine/vault.mjs';
+import {setFootprints,swim,motion,ground,arches,devices,cameraArm} from './engine/physics.mjs';
+import {reef} from './engine/reef.mjs';
 import {landmark,outfit} from './engine/models.mjs';
-import {places,divers as roster} from './lore.mjs';
+import {callSign,places,divers as roster} from './lore.mjs';
 import * as T from './node_modules/three/build/three.module.js';
 import {crew,sites,endings} from './lore.mjs';
 const $=id=>document.getElementById(id),{PI,sin,cos}=Math,tau=2*PI;
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.1,210);
 const renderer=new T.WebGLRenderer({canvas:$('world'),antialias:true});
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight)}
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.15:1.5));renderer.setSize(innerWidth,innerHeight)}
 resize();window.onresize=resize;
 scene.background=new T.Color(0x146783);scene.fog=new T.FogExp2(0x136581,.021);
 scene.add(new T.HemisphereLight(0xdfffff,0x6687ad,2));
@@ -18,7 +22,7 @@ function obj(parent,type,color,x,y,z,w,h=w,d=w){
  const m=new T.Mesh(geo[type],mats.get(color));parent.add(m);m.position.set(x,y,z);m.scale.set(w,h,d);return m;
 }
 const ink='#092238',metal='#31516a',brass='#d89946',bright='!#fff3bb';
-function diver(i){
+function diver(i,seat=i){
  const body=group(scene),k=crew[i][2],light='!'+k,limbs=[];
  const make=(...p)=>obj(body,...p);
  make('ball',ink,0,1.02,0,.36,.49,.28);
@@ -55,7 +59,7 @@ function diver(i){
  if(i===2){for(let s of [-1,1]){make('ball','#99315f',s*.47,2.36,-.23,.25);make('ring',brass,s*.47,2.36,-.14,.232)}make('ring',light,0,1.47,0,.45).rotation.x=1.35;make('cube',k,.06,1.1,-.56,.29,1.1,.052).rotation.z=.21}
  if(i===3){for(let s of [-1,1])make('spike',brass,s*.42,2.53,0,.155,.68,.18).rotation.z=-s*.44;make('ring',k,0,2.82,0,.44).rotation.x=PI/2;make('rock',k,-.54,1.12,.18,.28,.42,.17)}
  const label=document.createElement('canvas');label.width=256;label.height=64;
- const pen=label.getContext('2d');pen.fillStyle='#001721e6';pen.beginPath();pen.roundRect(0,0,256,64,22);pen.fill();pen.fillStyle=k;pen.font='bold 42px Arial';pen.textAlign='center';pen.fillText(crew[i][0],128,48);
+ const pen=label.getContext('2d');pen.fillStyle='#001721e6';pen.beginPath();pen.roundRect(0,0,256,64,22);pen.fill();pen.fillStyle=k;pen.font='bold 42px Arial';pen.textAlign='center';pen.fillText(callSign(i,seat),128,48);
  const tex=new T.CanvasTexture(label);tex.colorSpace=T.SRGBColorSpace;
  const tag=new T.Sprite(new T.SpriteMaterial({map:tex,depthWrite:false}));tag.scale.set(2,.5,1);tag.position.y=3.26;tag.visible=false;body.add(tag);
  const halo=make('ring',light,0,-.23,0,.69);halo.rotation.x=PI/2;
@@ -69,7 +73,9 @@ roster.forEach(({model},i)=>{
  if(model)outfit(divers[i],model).catch(console.error);
 });
 let seed=719;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
-const level=group(scene),ground=(x,z)=>.7*sin(x*.15)*cos(z*.11)+.32*sin((x+z)*.26);
+const level=group(scene);
+setFootprints(await (await fetch('/collision.json')).json());
+const deep=chamber(level,group,obj);
 const terrain=new T.PlaneGeometry(230,230,140,140);terrain.rotateX(-PI/2);
 const pos=terrain.attributes.position,shades=[];
 for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);pos.setY(i,ground(x,z));const col=new T.Color('#1c727c').lerp(new T.Color('#92c2aa'),.46+.23*sin(x*.31+z*.2)+.18*cos(z*.6)+.1*rand());shades.push(col.r,col.g,col.b)}
@@ -109,7 +115,7 @@ sites.forEach(([title,x,z],i)=>{
  beacons.push(gem);obj(p,'tube','!'+accent,0,15,0,.035,29,.035)
 });
 // Collapsed aqueducts, anemone beds and shoals around the routes.
-for(const [cx,cz,turn] of [[-27,-12,.55],[21,-17,-.6],[18,28,.5],[-32,39,1.2],[52,4,.1],[-12,-51,-.2]]){
+for(const [cx,cz,turn] of arches){
  const p=group(scenery,cx,ground(cx,cz),cz);p.rotation.y=turn;
  for(let j=-2;j<=2;j++){pillar(p,j*5,0,j===2?3:7);
  if(j<1)obj(p,'cube',stone2,j*5+2.5,7.4,0,5.25,.82,1.75);
@@ -134,6 +140,9 @@ for(let i=0;i<6;i++){
  obj(p,'spike','#ffdf86',x-.37,y,z,.16,.23,.08).rotation.z=-PI/2;
  }
 }
+const animateReef=reef(level,scenery,group,obj);
+const bodyMotion=motion();
+let arm=1,nearDevice=-1,vertical=0;
 // Batch static scenery into one draw call per material and geometry.
 scenery.updateMatrixWorld(true);
 const batches=new Map();
@@ -141,17 +150,44 @@ scenery.traverse(m=>{if(!m.isMesh)return;const id=m.geometry.id+':'+m.material.i
 for(const items of batches.values()){let m=new T.InstancedMesh(items[0].geometry,items[0].material,items.length);items.forEach((o,i)=>m.setMatrixAt(i,o.matrixWorld));level.add(m)}level.remove(scenery);
 const points=new T.BufferGeometry();points.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:7200},(_,i)=>i%3===1?rand()*24:rand()*170-85),3));
 const motes=new T.Points(points,new T.PointsMaterial({color:0xabfff9,size:.106,transparent:true,opacity:.76}));scene.add(motes);
-let selected=0,key='',code='',book=[],ending=null,players=[],x=0,z=21,yaw=PI,heading=0,tilt=.39,near=-1,target=-1,online=true,playing=false,endingSeen=false;
+let mySeat=-1,selected=0,key='',code='',book=[],ending=null,players=[],x=0,z=21,yaw=PI,heading=0,tilt=.39,near=-1,target=-1,online=true,playing=false,endingSeen=false;
 const room=new URLSearchParams(location.search).get('room');
 if(room&&/^[A-Z0-9]{3,10}$/.test(room))$('code').value=room;
 function select(i){
  selected=i;
+ $('notice').textContent='';
  $('quote').textContent=crew[i][3];
  [...$('cards').children].forEach((b,k)=>b.classList.toggle('chosen',i===k))
 }
 crew.forEach(([name,role,color],i)=>{
- const b=document.createElement('button');b.innerHTML=name+'<i>'+role+'</i>';b.style.color=color;b.onclick=()=>select(i);$('cards').append(b)
+ const b=document.createElement('button');b.innerHTML=name+'<i>'+role+'</i><span>…</span>';b.style.color=color;b.onclick=()=>{select(i);$('enter').disabled=false};$('cards').append(b)
 });select(0);
+for(let n=1;n<=12;n++)$('size').add(new Option(String(n),String(n),n===4,n===4));
+let poll=0;
+async function refreshRoles(){
+ if(playing||busy)return;
+ const ticket=++poll,roomCode=$('code').value.trim().toUpperCase();
+ if(!/^[A-Z0-9]{3,10}$/.test(roomCode))return;
+ try{
+  const response=await fetch('/roles?code='+roomCode+'&size='+$('size').value);
+  if(!response.ok)throw Error();
+  const {capacity,used,free}=await response.json();
+  if(ticket!==poll||playing||busy)return;
+  $('size').value=capacity;
+  $('size').disabled=used>0;
+  $('count').textContent=used===capacity?'Room full':used+' / '+capacity+' joined'+(capacity%4&&capacity>4?' · Shared extra seats':'');
+  [...$('cards').children].forEach((button,i)=>{
+   button.disabled=!free[i];
+   button.querySelector('span').textContent=free[i]?free[i]+' open':'Full';
+  });
+  $('enter').disabled=!free[selected];
+  if(!free[selected])$('quote').textContent=used===capacity?'Try another room code.':'Choose an open role.';
+  else $('quote').textContent=crew[selected][3];
+ }catch{if(ticket===poll)$('count').textContent='Reconnecting…'}
+}
+$('size').onchange=refreshRoles;
+$('code').oninput=()=>{$('notice').textContent='';$('size').disabled=false;refreshRoles()};
+setInterval(refreshRoles,1500);
 const keys=new Set();let joy=[0,0],pointer;
 const spirits=sites.map(([,u,v],i)=>{
  const root=group(level,u+1.8,0,v+1.8),glow=['!#ffce86','!#91ffdb','!#8acfff'][i%3];
@@ -216,24 +252,167 @@ function dialog(title,text,options=[]){
  for(const [label,fn] of options){let b=node('button',label);b.onclick=()=>{close();fn()};b.className='go'}
  node('button','Back to the sea').onclick=close;$('panel').hidden=false;
 }
+let state={},watching=false,cam='auto',lastFrame=0,following=null,transmitting=false;
+const overhead=new T.OrthographicCamera(-110,110,110,-110,.1,230);
+overhead.position.set(0,170,0);overhead.up.set(0,0,-1);overhead.lookAt(0,0,0);
+const markers=Array.from({length:12},(_,i)=>{
+ const pin=obj(level,'ball','!'+crew[i%4][2],0,25,0,2);
+ pin.visible=false;
+ return pin;
+});
+let toastUntil=0,routeVault=false;
+function tip(text){
+ $('tip').textContent=text;$('tip').hidden=false;toastUntil=performance.now()+2600;
+}
+function gear(op){if(!watching&&playing&&$('panel').hidden)sync({gear:op})}
+$('lamp').onclick=()=>gear('torch');
+$('audio').onclick=()=>$('audio').textContent=sound(true)?'Sound':'Muted';
+$('vault').onclick=()=>{
+ routeVault=!routeVault;
+ $('vault').classList.toggle('go',routeVault);
+ if(routeVault)aim();
+};
+function aim(){
+ const v=state.vault;
+ if(!v)return;
+ const held=v.core.owner===mySeat;
+ const tx=held||v.open?vaultX:v.core.x,tz=v.open?43:held?v.broken?37:32:v.core.z;
+ heading=Math.atan2(x-tx,z-tz);tilt=.28;yaw=Math.atan2(tx-x,tz-z);
+}
+function equipment(ms){
+ const me=players.find(a=>a.seat===mySeat);
+ if(!me||!state.vault)return;
+ const v=state.vault;
+ const ops=available(v,me);
+ if(players.some(a=>a.seat!==mySeat&&distance(me,a.x,a.z,a.lift)<3))ops.push('air');
+ if($('gear').dataset.ops!==ops.join()){
+  $('gear').dataset.ops=ops.join();$('gear').replaceChildren();
+  for(const op of ops){
+   const button=document.createElement('button');button.textContent=labels[op];
+   button.id='use-'+op;button.onclick=()=>gear(op);
+   if(op!=='drop'&&op!=='air')button.className='go';
+   $('gear').append(button);
+  }
+ }
+ $('lamp').classList.toggle('go',!!me.torch);
+ $('air').textContent='O₂ '+Math.ceil(me.air??100)+'%'+(me.tank?' • Rebreather':'')+(me.air<25?' • Rise to refill':'');
+ $('air').style.color=me.air<25?'#ff9460':'#9af2da';
+ if(ms>toastUntil)$('tip').hidden=true;
+ if(routeVault){
+  const carrying=v.core.owner===mySeat;
+  $('mission').textContent=me.tank?'Vault complete':v.open?'Follow the ray • Fit air tank':!carrying?'Recover the blue core':!v.broken?'Throw at the crate':!me.torch?'Light your torch':'Take the core to the door';
+ }
+}
+function mission(){
+ const m=state.mission,relay=state.relay,me=players.find(p=>p.seat===mySeat);
+ const buttons=[['Track '+sites[m.target]?.[0],()=>target=m.target]];
+ if(ending!==null)return finale();
+ const detail=(relay?.tasks||[]).map(task=>{
+  const a=players.find(p=>p.seat===task.seat);
+  return (a?callSign(a.avatar,a.seat):'Away')+' at '+sites[task.id][0]+(task.ready?' ✓':'');
+ }).join(' • ');
+ const nextDevice=devices.findIndex((_,i)=>!state.devices?.includes(i));
+ if(nextDevice>=0)buttons.push(['Locate '+devices[nextDevice].name,()=>target=sites.length+nextDevice]);
+ if(relay&&!relay.solved)buttons.unshift([(m.assigned?'':'Support • ')+m.ability,()=>sync({skill:true})]);
+ if(relay?.solved&&book.length>=3&&!state.song){
+  for(const b of book.slice(0,3).sort((a,b)=>a.id-b.id))
+   buttons.push(['Play '+sites[b.id][0],()=>sync({note:b.id})]);
+ }
+ const hint=relay?.solved?'The recording whispers, “Our first three memories are the notes. Play them at the Observatory in the order we found them.” '+(state.song?'Wedding melody recovered.':state.notes+'/3 notes.'):
+  relay?'Activate your ability at the assigned landmark. Paired divers must signal before time runs out. Other crew can support from any recovered beacon.':'Recover a memory to wake a relay.';
+ dialog(m.role+' • '+m.ability,m.text+'. '+detail+' '+hint+' Inventory · '+(me.bag.join(', ')||'Empty'),buttons);
+}
+$('quest').onclick=mission;
 function finale(){
- const [,title,body]=endings(book)[ending];dialog(title,body,[['New expedition',()=>location.href='/?room='+Math.random().toString(36).slice(2,8).toUpperCase()]])
+ const [,title,body]=endings(book)[ending];dialog(title,body+(state.song?' As the last note fades, the music box opens. Inside, two rings turn together for the first time in twelve years.':''),[['New expedition',()=>location.href='/?room='+Math.random().toString(36).slice(2,8).toUpperCase()]])
 }
 function inspect(){
+ if(nearDevice>=0&&playing&&$('panel').hidden&&!watching){
+  const device=nearDevice;
+  if(state.devices?.includes(device))return dialog(devices[device].name,device?'The current is flowing. Follow the bubbles.':'Your crew already carries the tide key.');
+  return dialog(devices[device].name,device?'Fit the tide key to direct a current through the reef.':'A brass key stamped with two spirals sits beneath the clasp. It fits both turbines east and west of the arrival point.',[[device?'Start turbine':'Recover tide key',()=>sync({device})]]);
+ }
  if(near<0||!playing||!$('panel').hidden)return;
  const id=near,site=sites[id],past=book.find(b=>b.id===id);
  if(id===6&&ending!==null)return finale();
  if(id===6&&book.length<3)return dialog('The lock sleeps','Recover three memories anywhere in Luma. Look for the vertical beams. The garden, gate and a familiar sound can open a third path.',[['Speak with Sol',()=>ask({id,topic:'past'})],['Plot a course',journal]]);
  let choices=id===6?endings(book).map(o=>o[0]):site.slice(5,7);
- dialog(site[3],site[4]+(past?'  •  '+crew[past.by][0]+' chose “'+site[5+past.choice]+'”.':id===6?' Your choice ends the story for everyone in this room.':' Your decision binds the whole crew.'),[['Speak with the witness',()=>ask({id,topic:'past'})],...(past?[]:choices.map((label,choice)=>[label,()=>{target=-1;sync({id,choice})}]))])
+ dialog(site[3],site[4]+(past?'  •  '+callSign(past.by,past.seat)+' chose “'+site[5+past.choice]+'”.':id===6?' Your choice ends the story for everyone in this room.':' Your decision binds the whole crew.'),[['Speak with the witness',()=>ask({id,topic:'past'})],...(past?[]:choices.map((label,choice)=>[label,()=>{target=-1;sync({id,choice})}]))])
 }
 function journal(){
  if(!$('panel').hidden)return close();
  const options=sites.map(([name,u,v],i)=>[(book.some(b=>b.id===i)?'✓ ':'')+name+'   ·   '+Math.round(Math.hypot(x-u,z-v))+' m',()=>target=i]);
  if(ending!==null)options.unshift(['Read ending',finale]);
- dialog('Dive log','Choose a beacon to track. Three memories wake the Observatory. For another future, listen to the bell, tend the garden and mend the gate. '+book.map(b=>crew[b.by][0]+' chose '+sites[b.id][5+b.choice]+'.').join(' '),options)
+ if(!watching)options.push(['Inventory and relay',mission]);
+ dialog('Dive log','Choose a beacon to track. Three memories wake the Observatory. For another future, listen to the bell, tend the garden and mend the gate. '+book.map(b=>callSign(b.by,b.seat)+' chose '+sites[b.id][5+b.choice]+'.').join(' '),options)
 }
 $('action').onclick=inspect;$('journal').onclick=$('map').onclick=journal;
+function receive(data){
+ state=data;book=data.book;players=data.players;ending=data.ending;online=true;
+ for(const p of players){
+  if(divers[p.seat])continue;
+  const extra=diver(p.avatar,p.seat);
+  divers[p.seat]=extra;
+  const model=roster[p.avatar].model;
+  if(model)outfit(extra,model).catch(console.error);
+ }
+}
+function broadcast(){
+ if(playing||busy)return;
+ code=$('code').value.trim().toUpperCase();
+ if(!/^[A-Z0-9]{3,10}$/.test(code)){$('notice').textContent='Enter a valid room code';return}
+ watching=playing=true;online=false;
+ $('pick').hidden=true;$('hud').hidden=false;$('booth').hidden=false;
+ document.body.classList.add('cast');
+ history.replaceState(null,'','/?room='+code+'&watch=1');
+ const stream=new EventSource('/watch?code='+code);
+ stream.onmessage=e=>{receive(JSON.parse(e.data));lastFrame=performance.now()};
+ stream.onerror=()=>online=false;
+ $('tuneIn').onclick=()=>{if(!transmitting)cam='feed'};
+ fetch('/producer').then(r=>r.json()).then(host=>{
+  $('onAir').hidden=!host;
+  if(!host)cam='feed';
+ }).catch(()=>{});
+ $('onAir').onclick=()=>{
+  transmitting=!transmitting;
+  if(cam==='feed')cam='auto';
+  $('onAir').textContent=transmitting?'Stop live':'Go live';
+ };
+ let sending=false;
+ setInterval(async()=>{
+  if(!transmitting||sending||!online)return;
+  sending=true;
+  try{await fetch('/camera',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,x,z,lift:bodyMotion.lift,yaw:heading,tilt,wide:cam==='wide'})})}
+  catch{online=false}finally{sending=false}
+ },130);
+ $('autoCam').onclick=()=>cam='auto';
+ $('freeCam').onclick=()=>cam='free';
+ $('wideCam').onclick=()=>cam='wide';
+ $('leave').onclick=()=>location.href='/?room='+code;
+ $('map').onclick=()=>cam=cam==='wide'?'auto':'wide';
+}
+$('watch').onclick=broadcast;
+function scoreboard(ms){
+ online=ms-lastFrame<3500&&lastFrame>0;
+ $('tuneIn').classList.toggle('go',cam==='feed'&&!!state.view);
+ $('onAir').classList.toggle('go',transmitting);
+ $('identity').textContent=code+' • '+(online?'LIVE':'Waiting')+' • '+players.length+' divers';
+ $('mission').textContent=ending!==null?endings(book)[ending][1]:book.length+'/6 memories • '+(state.relay?.solved?'Relay restored':'Guidance '+(state.level||0))+' • '+(state.live?'Serverpod':'LAN');
+ const container=$('roster');
+ const active=new Set();
+ for(const p of players){
+  const id='seat'+p.seat;active.add(id);
+  let b=$(id);
+  if(!b){b=document.createElement('button');b.id=id;b.onclick=()=>cam=p.seat;container.append(b)}
+  b.classList.toggle('active',following===p.seat);
+  const task=state.relay?.tasks.find(t=>t.seat===p.seat);
+  b.style.color=crew[p.avatar][2];
+  b.textContent=callSign(p.avatar,p.seat)+' • '+crew[p.avatar][1]+'  ('+Math.round(p.x)+', '+Math.round(p.z)+')\n'+
+   (p.bag.join(' · ')||'No items')+(task?'\n'+sites[task.id][0]+(task.ready?' ✓':' …'):'');
+ }
+ for(const b of [...container.children])if(!active.has(b.id))b.remove();
+ $('feed').textContent=(state.log||[]).slice(-6).reverse().map(e=>e.text).join('\n');
+}
 let busy=false,pending=null;
 async function sync(action){
  if(action)pending=action;
@@ -241,22 +420,53 @@ async function sync(action){
  busy=true;const send=pending;pending=null;
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500);
  try{
- const res=await fetch('/sync',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({code,key,avatar:selected,x,z,yaw,action:send})});
- const data=await res.json();if(res.status===410){key='';location.reload();return}if(res.status===503){dialog('Decision paused',String(data));return}if(!res.ok)throw Error(data);
- key=data.key;book=data.book;players=data.players;ending=data.ending;online=true;
- if(!playing){x=data.players.find(v=>v.avatar===selected).x;playing=true;$('pick').hidden=true;$('hud').hidden=false;history.replaceState(null,'','/?room='+code)}
+ const res=await fetch('/sync',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({code,key,resume:!playing,lift:bodyMotion.lift,avatar:selected,size:Number($('size').value),x,z,yaw,action:send})});
+ const data=await res.json();if(res.status===410){sessionStorage.removeItem('dive:'+code);key='';location.reload();return}if(res.status===503){online=false;if(!playing)$('notice').textContent=data;else if(send)dialog('Decision paused',String(data));return}if(!res.ok)throw Error(data);
+ key=data.key;receive(data);
+ if(data.notice)tip(data.notice);
+ if(!playing)sessionStorage.setItem('dive:'+code,key);
+ if(playing){
+  const me=players.find(p=>p.seat===mySeat);
+  if(me&&Math.hypot(me.x-x,me.z-z)>2.6){x=me.x;z=me.z;bodyMotion.vx=bodyMotion.vz=0}
+  if(me&&Math.abs((me.lift||0)-bodyMotion.lift)>1.5)bodyMotion.lift=me.lift||0;
+ }
+ if(data.message){
+  if(send?.device!==undefined)target=-1;
+  dialog(send?.device!==undefined?'Tideworks':'Relay',data.message,[['Mission',mission]]);
+ }
+ if(state.level>=3&&target<0&&state.ending===null)target=state.mission.target;
+ mySeat=data.seat;selected=mySeat%4;if(!playing){const me=players.find(p=>p.seat===mySeat);({x,z}=me);bodyMotion.lift=me.lift||0;playing=true;$('pick').hidden=true;$('hud').hidden=false;history.replaceState(null,'','/?room='+code)}
  if(ending!==null&&!endingSeen){endingSeen=true;finale()}
  }catch(e){online=false;$('notice').textContent=e.message;if(playing&&!key)location.reload()}
  finally{busy=false;clearTimeout(timer)}
 }
 $('enter').onclick=async()=>{
+ sound();
  if(busy)return;code=$('code').value.trim().toUpperCase();
  if(!/^[A-Z0-9]{3,10}$/.test(code)){$('notice').textContent='Use 3–10 letters or numbers for the room.';return}
- $('enter').disabled=true;$('cards').inert=true;await sync();$('enter').disabled=false;$('cards').inert=false
+ ++poll;$('bottom').inert=true;
+ await sync();$('bottom').inert=false;
+ if(!playing)refreshRoles();
 };
-setInterval(()=>{if(playing)sync()},110);
-onkeydown=e=>{if(!playing||e.target.tagName==='INPUT')return;if(!e.repeat){if(e.code==='KeyM')journal();if(e.code==='KeyE')inspect();if(e.code==='Escape')close()}keys.add(e.code)};
-onkeyup=e=>keys.delete(e.code);onblur=()=>{keys.clear();joy=[0,0]};
+refreshRoles();
+if(new URLSearchParams(location.search).get('watch')==='1')broadcast();
+else if(room&&sessionStorage.getItem('dive:'+room)){
+ code=room;key=sessionStorage.getItem('dive:'+room);sync();
+}
+setInterval(()=>{if(playing&&!watching)sync()},110);
+onkeydown=e=>{if(!playing||e.target.tagName==='INPUT')return;if(e.code==='Space'&&$('panel').hidden)e.preventDefault();if(watching){keys.add(e.code);return}if(!e.repeat&&$('panel').hidden){
+  if(e.code==='KeyF')gear('torch');
+  if(e.code==='KeyV')$('vault').click();
+  if(e.code==='KeyG')$('gear').firstElementChild?.click();
+  if(e.code==='KeyQ')$('use-drop')?.click();
+ }
+ if(!e.repeat){if(e.code==='KeyM')journal();if(e.code==='KeyE')inspect();if(e.code==='Escape')close()}keys.add(e.code)};
+onkeyup=e=>keys.delete(e.code);onblur=()=>{keys.clear();joy=[0,0];vertical=0};
+for(const [name,value] of [['rise',1],['dive',-1]]){
+ const button=$(name);
+ button.onpointerdown=e=>{button.setPointerCapture(e.pointerId);vertical=value};
+ button.onlostpointercapture=()=>{if(vertical===value)vertical=0};
+}
 const stick=$('stick'),world=$('world');
 function steer(e){const r=stick.getBoundingClientRect(),a=e.clientX-r.left-56,b=e.clientY-r.top-56,l=Math.max(35,Math.hypot(a,b));joy=[a/l,b/l];$('nub').style.transform='translate('+joy[0]*35+'px,'+joy[1]*35+'px)'}
 stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);steer(e)};
@@ -271,7 +481,10 @@ function radar(){
  function circle(x,z,r,c){map.fillStyle=c;map.beginPath();map.arc(x,z,r,0,tau);map.fill()}
  circle(0,0,145,'#031824de');map.strokeStyle='#aadacf66';map.lineWidth=2;map.stroke();map.font='bold 14px system-ui';map.textAlign='center';
  sites.forEach(([name,u,v],i)=>{let a=u*1.42,b=v*1.4;circle(a,b,6,i===target?'#ff9b34':book.some(o=>o.id===i)?'#649f98':'#ffe4a7');map.fillStyle='#fff';map.fillText(name,a,b+20)});
+ circle(vaultX*1.42,37*1.4,5,'#68ffff');
+ devices.forEach((d,i)=>circle(d.x*1.42,d.z*1.4,4,state.devices?.includes(i)?'#4be7b1':i?'#98f6ff':'#ffc242'));
  for(const p of players)circle(p.x*1.42,p.z*1.4,7,crew[p.avatar][2]);
+ if(watching){map.restore();return}
  map.translate(x*1.42,z*1.4);map.rotate(-heading);map.fillStyle='white';map.beginPath();map.moveTo(0,-17);map.lineTo(-6,-6);map.lineTo(6,-6);map.fill();map.restore();
 }
 let last=0,lastHud=-1;
@@ -284,32 +497,89 @@ function tick(ms){
  divers.forEach(({body,move,halo},i)=>{body.visible=true;let active=i===selected;body.position.set((i-1.5)*1.77,.06+.06*sin(t*2+i),active?.55:0);body.rotation.y=sin(t*.8+i)*.35;body.scale.setScalar((active?1:.83)*Math.max(.82,w));halo.visible=active;move(t,0)});
  }else{
  let a=0,b=0;
- if($('panel').hidden){
+ if($('panel').hidden&&(!watching||cam==='free')){
   a=joy[0]+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
   b=joy[1]+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'));
  }
  const l=Math.max(1,Math.hypot(a,b)),dx=(a*cos(heading)+b*sin(heading))/l,dz=(b*cos(heading)-a*sin(heading))/l;
  if(a||b)yaw=Math.atan2(dx,dz);
- x=Math.min(86,Math.max(-86,x+dx*dt*9));z=Math.min(86,Math.max(-86,z+dz*dt*9));
- shoals.forEach((p,i)=>{const a=t*.18+i*2;p.position.set(22*cos(i*1.25)+sin(a)*13,5+sin(t+i)*.55,25*sin(i*1.25)+cos(a)*13);p.rotation.y=a});
- const y=ground(x,z)+1.55;
- camera.position.set(x+9*sin(heading)*cos(tilt),y+1.6+9*sin(tilt),z+9*cos(heading)*cos(tilt));camera.lookAt(x,y+1,z);
+ if(watching){
+  x=Math.min(86,Math.max(-86,x+dx*dt*9));z=Math.min(86,Math.max(-86,z+dz*dt*9));
+ }else if($('panel').hidden){
+  const up=vertical||Number(keys.has('Space'))-Number(keys.has('KeyC'));
+  const self=players.find(a=>a.seat===mySeat);
+  const scale=state.vault?.core.owner===mySeat ? .72 : 1;
+  ({x,z}=swim(bodyMotion,x,z,dx*scale,dz*scale,self?.emergency?1:up,dt,state.devices,state.vault));
+  const pos={x,z,lift:bodyMotion.lift,seat:mySeat};
+  separate(pos,players,state.vault);x=pos.x;z=pos.z;bodyMotion.lift=pos.lift;
+ }else bodyMotion.vx=bodyMotion.vz=bodyMotion.vy=0;
+ const velocity=Math.hypot(bodyMotion.vx,bodyMotion.vz,bodyMotion.vy);
+ animateReef(t,dt,state.devices,watching?null:{x,z,y:ground(x,z)+bodyMotion.lift+3,speed:velocity});
+ shoals.forEach((p,i)=>{
+  const phase=t*.18+i*2;
+  const u=22*cos(i*1.25)+sin(phase)*13,v=25*sin(i*1.25)+cos(phase)*13;
+  let scatter=0;
+  for(const diver of players)scatter=Math.max(scatter,1-Math.hypot(diver.x-u,diver.z-v)/10);
+  p.userData.flee=(p.userData.flee||0)+(scatter*4-(p.userData.flee||0))*(1-Math.exp(-dt*4));
+  p.position.set(u,5+sin(t+i)*.55+p.userData.flee,v);
+  p.rotation.y=phase;p.rotation.z=.14*p.userData.flee;
+ });
+ if(watching){
+  const feed=cam==='feed'&&state.view;
+  if(feed){bodyMotion.lift=feed.lift||0;x=feed.x;z=feed.z;heading=feed.yaw;tilt=feed.tilt}
+  const follow=cam==='auto'||(cam==='feed'&&!feed)?players[Math.floor(t/8)%players.length]:players.find(p=>p.seat===cam);
+  following=follow?.seat;
+  if(follow){
+   x=follow.x;z=follow.z;bodyMotion.lift=follow.lift||0;
+   if(cam==='auto'||cam==='feed')heading=t*.16;
+  }
+ }
+ const self=players.find(a=>a.seat===mySeat);
+ deep(state,t,dt,{x,z,heading,air:self?.air??100});
+ const y=ground(x,z)+bodyMotion.lift+2.55;
+ const cx=9*sin(heading)*cos(tilt),cz=9*cos(heading)*cos(tilt),cy=.6+9*sin(tilt);
+ const reach=cameraArm(x,z,bodyMotion.lift+2.55,cx,cz,cy,state.vault);
+ arm=Math.min(reach,arm+dt*1.7);
+ camera.position.set(x+cx*arm,y+cy*arm,z+cz*arm);camera.lookAt(x,y,z);
+ const wide=watching&&(cam==='wide'||(cam==='feed'&&state.view?.wide));
+ if(watching){
+  scene.fog.density=wide?.001:.021;
+  for(const pin of markers)pin.visible=false;
+  if(wide){
+   const h=102*Math.max(1,1/camera.aspect);
+   overhead.top=h;overhead.bottom=-h;overhead.right=h*camera.aspect;overhead.left=-overhead.right;
+   overhead.updateProjectionMatrix();
+   for(const p of players){
+    const pin=markers[p.seat];pin.visible=true;pin.position.set(p.x,25,p.z);
+   }
+  }
+ }
  divers.forEach(({body,move,halo,tag},i)=>{
- tag.visible=i!==selected;const p=players.find(o=>o.avatar===i);body.visible=!!p;if(!p)return;
- const local=i===selected,u=local?x:p.x,v=local?z:p.z;
- const speed=local?Math.hypot(dx,dz):Math.min(1,Math.hypot(body.position.x-u,body.position.z-v)*2);
- body.scale.setScalar(1);halo.visible=local;body.position.lerp(new T.Vector3(u,ground(u,v)+1.25+.11*sin(t*2+i),v),local?1:1-Math.exp(-dt*13));body.rotation.y=local?yaw:p.yaw;move(t,speed)
+ tag.visible=i!==mySeat;const p=players.find(o=>o.seat===i);body.visible=!!p;if(!p)return;
+ const local=i===mySeat,u=local?x:p.x,v=local?z:p.z;
+ const speed=local?Math.min(1,velocity/9):Math.min(1,Math.hypot(body.position.x-u,body.position.z-v)*2);
+ body.scale.setScalar(1);halo.visible=local;body.position.lerp(new T.Vector3(u,ground(u,v)+(local?bodyMotion.lift:p.lift||0)+1.25+.11*sin(t*2+i),v),local?1:1-Math.exp(-dt*13));const bearing=(local?yaw:p.yaw)-body.rotation.y;
+ body.rotation.y+=Math.atan2(sin(bearing),cos(bearing))*(1-Math.exp(-dt*12));move(t,speed);
+ if(local)body.rotation.x=.12*speed-bodyMotion.vy*.11;
  });
  spirits.forEach((s,i)=>{s.position.y=ground(s.position.x,s.position.z)+1+.2*sin(t+i);s.lookAt(x,s.position.y,z)});
  beacons.forEach((m,i)=>{m.rotation.y=t;m.position.y=ground(m.position.x,m.position.z)+2.5+sin(t*2+i)*.34;m.visible=!book.some(o=>o.id===i)});
  if(t-lastHud>.08){
- lastHud=t;radar();near=sites.findIndex(([,u,v])=>Math.hypot(x-u,z-v)<5.8);
- $('action').hidden=near<0;if(near>=0)$('action').textContent='Explore '+sites[near][0];
- $('identity').textContent=crew[selected][0].toUpperCase()+'  /  '+code+'  •  '+players.length+' online';
+ lastHud=t;radar();
+ if(watching){scoreboard(ms);renderer.render(scene,wide?overhead:camera);return}
+ near=sites.findIndex(([,u,v])=>Math.hypot(x-u,z-v,bodyMotion.lift)<5.8);
+ nearDevice=devices.findIndex(d=>Math.hypot(x-d.x,z-d.z,bodyMotion.lift)<3.85);
+ $('action').hidden=near<0&&nearDevice<0;
+ if(nearDevice>=0)$('action').textContent=devices[nearDevice].name;
+ else if(near>=0)$('action').textContent='Explore '+sites[near][0];
+ $('height').textContent=(bodyMotion.current>.3?'Current • ':'')+(bodyMotion.lift+1.25).toFixed(1)+' m above bed';
+ $('identity').textContent=callSign(selected,mySeat).toUpperCase()+'  /  '+code+'  •  '+players.length+' online';
  let note=book.length>=3?'Observatory open • Explore or decide':'Follow a beacon • Find 3 memories';
- if(target>=0){const [name,u,v]=sites[target],angle=Math.atan2(u-x,z-v)+heading;note=['↑','↗','→','↘','↓','↙','←','↖'][(8+Math.round(angle*4/PI))%8]+' '+name+' • '+Math.round(Math.hypot(x-u,z-v))+' m'}
+ if(state.mission)note=state.mission.text;
+ if(target>=0){const d=devices[target-sites.length], [name,u,v]=d?[d.name,d.x,d.z]:sites[target],angle=Math.atan2(u-x,z-v)+heading;note=['↑','↗','→','↘','↓','↙','←','↖'][(8+Math.round(angle*4/PI))%8]+' '+name+' • '+Math.round(Math.hypot(x-u,z-v))+' m'}
  $('mission').textContent=online?book.length+'/6   '+note:'Connection lost • Reconnecting';
+ if(online)equipment(ms);
  }}
- renderer.render(scene,camera)
+ renderer.render(scene,playing&&watching&&(cam==='wide'||(cam==='feed'&&state.view?.wide))?overhead:camera)
 }
 requestAnimationFrame(tick);

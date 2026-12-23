@@ -10,6 +10,6 @@
   },
   "scripts": {
     "check": "node tools/check.mjs",
-    "test": "node tools/check.mjs && node --test tools/contracts.test.mjs"
+    "test": "node tools/check.mjs && node --test tools/contracts.test.mjs tools/director.test.mjs tools/physics.test.mjs"
   }
 }

@@ -10,6 +10,7 @@ import 'src/game/retention.dart';
 import 'src/generated/serverpod.dart';
 import 'src/web/routes/app_config_route.dart';
 import 'src/web/routes/expedition_route.dart';
+import 'src/web/routes/expedition_stream.dart';
 
 /// The starting point of the Serverpod server.
 void run(List<String> args) async {
@@ -55,6 +56,15 @@ void run(List<String> args) async {
   );
 
   pod.webServer.addRoute(ExpeditionRoute(), '/expedition/v1/endings');
+
+  final localKey = Platform.environment['LUMA_LOCAL_KEY'];
+  ExpeditionStream? expedition;
+  if (pod.config.runMode == 'development' &&
+      localKey != null &&
+      localKey.length >= 32) {
+    expedition = ExpeditionStream(pod, localKey);
+    pod.webServer.addRoute(expedition, '/expedition/v1/live');
+  }
 
   // Checks if the flutter web app has been built and serves it if it has.
   final appDir = Directory(Uri(path: 'web/app').toFilePath());
@@ -109,5 +119,6 @@ void run(List<String> args) async {
   // Start the server.
   retentionDays(Platform.environment['TORCH_HISTORY_DAYS']);
   await pod.start();
+  await expedition?.initialize();
   startRetention(pod);
 }

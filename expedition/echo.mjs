@@ -1,7 +1,7 @@
 import {execFile} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {crew,sites,endings} from './lore.mjs';
+import {callSign,sites,endings} from './lore.mjs';
 
 let running=false, next=0;
 const topics=['route','love','bridge','past'];
@@ -24,7 +24,7 @@ async function classify(question){
 import {witnesses,signals} from './lore.mjs';
 export async function answer(room,p,{id,question,topic}){
  if(!Number.isInteger(id)||id< -1||id>6)return null;
- if(id>=0&&Math.hypot(p.x-sites[id][1],p.z-sites[id][2])>6)return null;
+ if(id>=0&&Math.hypot(p.x-sites[id][1],p.z-sites[id][2],p.lift||0)>6)return null;
  let ai=null;
  if(question!==undefined){
   if(typeof question!=='string'||!question.trim()||question.length>120)return null;
@@ -38,11 +38,17 @@ export async function answer(room,p,{id,question,topic}){
  const [name,love,past]=witnesses[id]||['ECHO','Sol rows back every winter. Two oranges go down. One comes back peeled.','Inez trapped Luma in the last minute before the flood. Three memories will wake the Observatory.'];
  const {book,ending}=room;
  const choice=i=>book.find(b=>b.id===i)?.choice;
- const reply=(text,target=-1)=>({name,text,target,mode:ai===topic?'Local AI':question?'Field guide':'Dialogue'});
+ const reply=(text,target=-1)=>({name,text,target,topic,mode:ai===topic?'Local AI':question?'Field guide':'Dialogue'});
  if(ending!==null)return reply(endings(book)[ending][2]);
  const memory=book.find(b=>b.id===id);
- const recall=memory?' '+crew[memory.by][0]+' chose “'+sites[id][5+memory.choice]+'”.':'';
+ const recall=memory?' '+callSign(memory.by,memory.seat)+' chose “'+sites[id][5+memory.choice]+'”.':'';
  if(topic==='love'||topic==='past')return reply((topic==='love'?love:past)+recall);
+ const task=room.relay?.tasks.find(t=>t.seat===p.seat);
+ if(topic==='route'&&task&&!room.relay.solved){
+  const partner=room.relay.tasks.find(t=>t!==task);
+  const link=partner?' Your partner is assigned to '+sites[partner.id][0]+'.':' You can activate this signal alone.';
+  return reply((task.ready?'Signal armed.':'Swim to '+sites[task.id][0]+' and use your ability under Mission.')+link,task.id);
+ }
  const distance=i=>Math.hypot(p.x-sites[i][1],p.z-sites[i][2]);
  let candidates=[0,1,2,3,4,5].filter(i=>choice(i)===undefined);
  let prefix=book.length+' of six memories recovered. ';

@@ -17,3 +17,6 @@ export function endings(book){
  const bridge=yes(1)&&yes(4)&&(yes(0)||yes(5));
  return outcomes.slice(0,bridge?3:2).map(e=>[e.choice,e.title,e.body]);
 }
+export function callSign(avatar,seat){
+ return crew[avatar][0]+(seat>=4?' '+(1+Math.floor(seat/4)):'');
+}
