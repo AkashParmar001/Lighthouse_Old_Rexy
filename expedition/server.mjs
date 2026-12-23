@@ -1,3 +1,12 @@
+import {activity,remember} from './ai/coach.mjs';
+import {health} from './ai/local.mjs';
+const budgets=new WeakMap();
+function permit(p,now){
+ const b=budgets.get(p)??{start:now,n:0};
+ if(now-b.start>=10000){b.start=now;b.n=0}
+ budgets.set(p,b);
+ return ++b.n<=12;
+}
 import {footprint} from './engine/footprint.mjs';
 import {simulate,perform,separate,initialVault,breathe} from './engine/vault.mjs';
 import {places} from './lore.mjs';
@@ -50,6 +59,7 @@ http.createServer(async(req,res)=>{
  const reply=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data))};
  if(!lan.check(req.socket.remoteAddress)||req.headers.host!==ip+':'+port||(req.headers.origin&&req.headers.origin!=='http://'+req.headers.host))return reply(403,'Private network only');
  const path=req.url.split('?')[0];
+ if(req.method==='GET'&&path==='/echo-health'&&req.socket.remoteAddress===ip)return reply(200,health());
  if(req.method==='GET'&&path==='/producer')return reply(200,req.socket.remoteAddress===ip);
  if(req.method==='GET'&&path==='/watch'){
   const room=new URL(req.url,'http://localhost').searchParams.get('code');
@@ -109,8 +119,12 @@ http.createServer(async(req,res)=>{
   }
  }
  if(path==='/echo'){
-  if(!p||!ask)return reply(400,'Join a dive first');
+  if(!p||!ask||typeof ask!=='object'||Array.isArray(ask))return reply(400,'Join a dive first');
+  if(!permit(p,now))return reply(429,'ECHO needs a moment. Retry in ten seconds.');
+  activity(r,p,now,true);
   const result=await answer(r,p,ask);
+  if(r.players.get(digest(key))!==p)return reply(410,'Rejoin the expedition.');
+  if(result&&(!Number.isInteger(result.target)||result.target< -1||result.target>6||typeof result.text!=='string'||result.text.length>1600))return reply(503,'Please retry.');
   if(result){
    p.talks??={};
    const repeats=p.talks[ask.id]||0;
@@ -124,7 +138,12 @@ http.createServer(async(req,res)=>{
    p.lastTopic[ask.id]=result.topic;
    if(ask.id>=0&&r.relay?.decoded)result.text+=' The cipher reads: play the first three memories in order.';
    if(ask.id>=0&&!repeats)event(r,callSign(p.avatar,p.seat)+' spoke with '+result.name);
+   remember(r,p,ask.id,result,Date.now());
    r.dirty=true;
+   if(live){
+    try{await frame(code,r,p,true)}
+    catch{return reply(503,'Local checkpoint unavailable. Retry shortly.')}
+   }
   }
   return result?reply(200,result):reply(400,'Move closer to talk.');
  }
@@ -162,6 +181,7 @@ http.createServer(async(req,res)=>{
  }
  r.last=p.last=now;rooms.set(code,r);
  if(joining)event(r,callSign(p.avatar,p.seat)+' joined',now);
+ activity(r,p,now,!!action||joining||Math.hypot(p.x-before[0],p.z-before[1])>.04);
  direct(r,now);
  if(action?.device!==undefined){
   const before=r.devices?.length||0;
@@ -200,7 +220,8 @@ http.createServer(async(req,res)=>{
   if(joining&&!key)r.players.delete(digest(token));
   return reply(503,'Local Serverpod interrupted. Reconnect the host.');
  }
- const state={players,vault,devices:r.devices||[],book:r.book,ending:r.ending,relay:r.relay,log:r.log,notes:r.notes||0,song:!!r.song,live,level:r.level};
+ const publicPlayers=players.map(({recall,talks,lastTopic,hints,activeAt,...rest})=>rest);
+ const state={players:publicPlayers,vault,devices:r.devices||[],book:r.book,ending:r.ending,relay:r.relay,log:r.log,notes:r.notes||0,song:!!r.song,live,level:r.level};
  if(now-(r.cast||0)>100||save){r.cast=now;
   const view=feeds.get(code);
   publish(code,{...state,view:view&&now-view.at<2500?view:null})}

@@ -1,47 +1,34 @@
-import {execFile} from 'node:child_process';
-import {existsSync} from 'node:fs';
-import {fileURLToPath} from 'node:url';
+import {coach,intent,validTopic} from './ai/coach.mjs';
 import {callSign,sites,endings} from './lore.mjs';
-
-let running=false, next=0;
-const topics=['route','love','bridge','past'];
-async function classify(question){
- if(running||Date.now()<next||!existsSync(new URL('./echo.gguf',import.meta.url)))return null;
- running=true;
- try{
-  return await new Promise(resolve=>{
-   const child=execFile(process.execPath,[fileURLToPath(new URL('./infer.mjs',import.meta.url))],
-    {windowsHide:true,timeout:8000,maxBuffer:4096},(err,out)=>{
-     if(err)console.warn('ECHO using offline dialogue:',err.message.slice(0,120));
-     resolve(!err&&topics.includes(out.trim())?out.trim():null);
-    });
-   child.stdin.on('error',()=>{});
-   child.stdin.end(question);
-  });
- }finally{running=false;next=Date.now()+1500}
-}
+import {classify} from './ai/local.mjs';
 
 import {witnesses,signals} from './lore.mjs';
 export async function answer(room,p,{id,question,topic}){
  if(!Number.isInteger(id)||id< -1||id>6)return null;
  if(id>=0&&Math.hypot(p.x-sites[id][1],p.z-sites[id][2],p.lift||0)>6)return null;
- let ai=null;
+ let ai=null,follow=false;
  if(question!==undefined){
   if(typeof question!=='string'||!question.trim()||question.length>120)return null;
-  ai=await classify(question.replace(/\s+/g,' '));
-  topic=/bridge|secret|hidden|third|orchard/i.test(question)?'bridge':
-   /where|route|next|clue|direction/i.test(question)?'route':
-   /love|inez|\bsol\b/i.test(question)?'love':
-   /history|past|happened|sink/i.test(question)?'past':ai||'route';
+  const q=question.trim().toLowerCase().replace(/\s+/g,' ');
+  follow=/^(why|again|tell me more|what else|and then)\b/.test(q);
+  topic=intent(q,p.lastTopic?.[id]);
+  if(!topic){ai=await classify(q);topic=ai||'route'}
  }
- if(!topics.includes(topic))return null;
+ if(typeof topic!=='string'||!validTopic(topic))return null;
+ if(id>=0&&Math.hypot(p.x-sites[id][1],p.z-sites[id][2],p.lift||0)>6)return null;
  const [name,love,past]=witnesses[id]||['ECHO','Sol rows back every winter. Two oranges go down. One comes back peeled.','Inez trapped Luma in the last minute before the flood. Three memories will wake the Observatory.'];
  const {book,ending}=room;
  const choice=i=>book.find(b=>b.id===i)?.choice;
  const reply=(text,target=-1)=>({name,text,target,topic,mode:ai===topic?'Local AI':question?'Field guide':'Dialogue'});
  if(ending!==null)return reply(endings(book)[ending][2]);
+ const guidance=coach(room,p,id,topic,reply);
+ if(guidance)return guidance;
  const memory=book.find(b=>b.id===id);
  const recall=memory?' '+callSign(memory.by,memory.seat)+' chose “'+sites[id][5+memory.choice]+'”.':'';
+ if(follow&&(topic==='love'||topic==='past')){
+  const next=book.length>=3?6:[0,1,2,3,4,5].find(i=>choice(i)===undefined);
+  return reply((topic==='love'?past:love)+recall+' Follow '+signals[next]+' at '+sites[next][0]+'.',next);
+ }
  if(topic==='love'||topic==='past')return reply((topic==='love'?love:past)+recall);
  const task=room.relay?.tasks.find(t=>t.seat===p.seat);
  if(topic==='route'&&task&&!room.relay.solved){

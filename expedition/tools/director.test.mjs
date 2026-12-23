@@ -39,3 +39,66 @@ test('all twelve roles apply their own relay effects',()=>{
   assert.match(useSkill(r,p,101),/already armed/);
  }
 });
+
+import {activity,remember} from '../ai/coach.mjs';
+import {answer} from '../echo.mjs';
+
+const crewRoom=()=>{
+ const players=new Map(Array.from({length:12},(_,seat)=>[seat,{
+  seat,avatar:seat%4,air:50,bag:[],activeAt:100,x:0,z:0
+ }]));
+ return {players,book:[{id:1,choice:0,by:0,seat:0}],ending:null};
+};
+test('idle and departed divers yield mission tasks to active crew',()=>{
+ const r=crewRoom();
+ direct(r,100);
+ const old=r.relay.tasks.map(t=>t.seat);
+ for(const p of r.players.values())p.activeAt=50000;
+ r.players.get(old[0]).activeAt=100;
+ r.players.delete(old[1]);
+ direct(r,50001);
+ assert.equal(r.relay.tasks.length,2);
+ assert(!r.relay.tasks.some(t=>old.includes(t.seat)));
+ r.relay.misses=3;direct(r,50002);
+ assert.equal(r.level,3);
+});
+test('generated signal puzzle requires proximity, teamwork and only rewards once',async()=>{
+ const r=crewRoom(),a=r.players.get(0);
+ activity(r,a,100,true);
+ const m=r.ai.puzzle;
+ assert.equal(new Set(m.tasks.map(t=>t.id)).size,3);
+ for(const t of m.tasks){
+  const p=r.players.get(t.seat);
+  const ask=()=>answer(r,p,{id:-1,topic:'puzzle'});
+  p.x=85;p.z=85;await ask();assert.equal(t.ready,false);
+  [,p.x,p.z]=sites[t.id];await ask();assert(t.ready);
+ }
+ assert(m.done);assert([...r.players.values()].every(p=>p.air===100));
+ a.air=18;await answer(r,a,{id:-1,topic:'puzzle'});assert.equal(a.air,18);
+});
+test('private summaries, progressive hints, seven local witness voices and invalid input',async()=>{
+ const r=crewRoom(),p=r.players.get(0);
+ activity(r,p,101,true);
+ const hints=new Set();
+ for(let i=0;i<40;i++){
+  const result=await answer(r,p,{id:-1,question:'I am stuck'});
+  remember(r,p,-1,result,101+i);hints.add(result.text);
+ }
+ assert.equal(hints.size,4);
+ assert.equal(p.recall.length,8);assert.equal(r.ai.events.length,32);
+ assert(!JSON.stringify(r.ai).includes('I am stuck'));
+ assert(!r.players.get(1).recall);
+ const names=new Set();
+ for(let id=0;id<7;id++){
+  [,p.x,p.z]=sites[id];
+  const reply=await answer(r,p,{id,topic:'past'});
+  names.add(reply.name);
+  p.lastTopic={[id]:'past'};
+  const follow=await answer(r,p,{id,question:'Tell me more'});
+  assert.equal(follow.topic,'past');
+  assert.notEqual(follow.text,reply.text);
+ }
+ assert.equal(names.size,7);
+ assert.equal(await answer(r,p,{id:-1,topic:'__proto__'}),null);
+ assert.equal(await answer(r,p,{id:7,topic:'past'}),null);
+});

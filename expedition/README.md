@@ -110,4 +110,19 @@ if ((Get-FileHash echo.gguf.download).Hash -ne '2E8040CEAE7815ABE0DCB3540B9995EA
 Move-Item echo.gguf.download echo.gguf
 ```
 
-Free text travels over local HTTP to the host. Avoid sensitive details. One inference process at a time uses one CPU inference thread, exits after each question and has an eight-second timeout. No model daemon starts. Busy, missing or failed inference falls back to keyword routing. Topic buttons bypass inference entirely. The server uses room state and authored dialogue to compute the answer. No cloud API, microphone or player voice chat is involved. Stop the foreground host with Ctrl+C.
+## Offline ECHO
+
+With Node 24, the dependencies and the verified weights already on the Windows x64 host, double-click **Start ECHO Offline.cmd** for a single-machine demo. No installer, internet, API token or external model server is used during play. For a LAN game use the private address instructions above. All players need local network access to the host. The model stays out of Git. A new checkout needs initial provisioning or a copy of the prepared dependencies and weights for the same platform.
+
+For restart recovery, use the [local Serverpod launcher](backend/README.md) with previously cached Dart and PostgreSQL dependencies. The standalone launcher keeps the current room in memory only.
+
+- **My role** explains the selected ability. **Crew** recommends a partner based on assignment, complementary skills, distance and inactivity. Ask about inventory, oxygen, the vault or progress. Repeated hints become more specific.
+- **Signals** gives up to three divers different beacons. Each diver requests Signals again within six metres of the assigned site. Completing the set refills the team once. The puzzle adapts to crew changes, difficulty and remaining discoveries.
+- Ask a witness about the past or the lovers, then ask “Tell me more”. **Recall** summarizes recent topics without storing the question text. Each diver retains eight topics and a last topic per witness. Shared event history keeps 32 entries. Narration requires an installed local English voice.
+- Local rules handle known intents first. The optional CPU worker classifies ambiguous English into four story topics. Dialogue uses authored text and current game state. It cannot invent new story facts or answer arbitrary general questions. No cloud fallback exists. Free text travels over the local network using HTTP, so avoid private information.
+- One process loads the checked model on demand. It handles requests serially, with up to 24 pending questions, eight seconds per inference, a 14-second total deadline and a 128-entry hashed topic cache. Repeated simultaneous questions share inference. Failed workers cool down for five seconds. Invalid, missing, overloaded or disabled models use the field guide. Set ECHO_DISABLE_MODEL=1 to skip the model.
+- Limit each player to 12 requests per ten seconds and each question to 120 characters. The host can inspect /echo-health for queue depth, worker starts, completions, cache hits and failures. Health counters contain no player text.
+
+### Verification
+
+From expedition run `npm test`, `npm run test:echo` and `node tools/worker-recovery.mjs`. The last two require verified local weights. The 12-player test uses a loopback-only Node TCP guard on the host, model worker and clients and runs both fallback and model modes. The worker recovery drill intentionally interrupts only its own test process. For a full rehearsal disconnect internet while retaining the LAN, join from physical devices, check local narration and verify all role assignments.

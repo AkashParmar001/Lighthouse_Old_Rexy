@@ -1,3 +1,4 @@
+import {idle} from './coach.mjs';
 import {roles} from '../specialties.mjs';
 import {callSign,sites} from '../lore.mjs';
 
@@ -11,6 +12,7 @@ export function event(r,text,now=Date.now()){
 export function discover(r,p,id,choice,now){
  const item=relics[id][choice];
  p.bag.push(item);
+ for(const member of r.players.values())member.hints=0;
  r.progress=now;
  event(r,callSign(p.avatar,p.seat)+' recovered '+item+' at '+sites[id][0],now);
 }
@@ -19,12 +21,13 @@ export function direct(r,now){
  if(!crewNow.length||r.ending!==null)return;
  r.progress??=now;
  const delay=Math.max(0,now-r.progress);
- const level=delay>=120000?3:delay>=60000?2:delay>=30000?1:0;
+ const level=Math.max(Math.min(3,r.relay?.misses||0),delay>=120000?3:delay>=60000?2:delay>=30000?1:0);
  if(level!==(r.level||0)&&level)event(r,'ECHO increased guidance to level '+level,now);
  r.level=level;
  if(!r.book.length||r.relay?.solved)return;
  const last=r.book.at(-1);
- const players=crewNow.sort((a,b)=>a.seat-b.seat);
+ const active=crewNow.filter(p=>!idle(p,now));
+ const players=(active.length?active:crewNow).sort((a,b)=>a.seat-b.seat);
  const needed=Math.min(2,players.length);
  const old=r.relay;
  if(old&&old.tasks.length===needed&&old.tasks.every(t=>players.some(p=>p.seat===t.seat))){

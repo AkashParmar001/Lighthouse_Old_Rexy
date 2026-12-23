@@ -22,7 +22,9 @@ try {
  node.exe tools/ready.mjs
  if ($LASTEXITCODE) {throw 'The authenticated local stream did not become ready.'}
  if ($Verify) {
-  foreach ($file in @('tools/check.mjs','tools/smoke.mjs','tools/recovery.mjs')){
+  $checks=@('tools/check.mjs','tools/smoke.mjs','tools/recovery.mjs')
+  if(Test-Path echo.gguf){$checks+='tools/echo12.mjs'}
+  foreach ($file in $checks){
    node.exe $file
    if ($LASTEXITCODE) {throw "Test failed in $file"}
   }

@@ -240,14 +240,14 @@ function voiceButton(node,text){
 function talk(id,result){
  const options=[];
  if(result?.target>=0)options.push(['Track '+sites[result.target][0],()=>target=result.target]);
- for(const [label,topic] of [['Where next?','route'],['Tell me about Sol and Inez','love'],['What happened here?','past'],['Can we grow a bridge?','bridge']]){
+ for(const [label,topic] of [['Where next?','route'],['My role','skill'],['Crew','team'],['Hint','hint'],['Signals','puzzle'],['Supplies','air'],['Recall','memory'],['Tell me about Sol and Inez','love'],['What happened here?','past'],['Can we grow a bridge?','bridge']]){
   options.push([label,()=>ask({id,topic})]);
  }
- dialog(result?.name||'ECHO',result?.text||'I can trace the next signal or piece together the story of Luma. Ask about a route, the lovers, the flood or the hidden ending.',options);
+ dialog(result?.name||'ECHO',result?.text||'Ask about your role, crew, gear, vault, history or the hidden ending. Choose Signals for a team puzzle.',options);
  const form=document.createElement('form'),input=document.createElement('input'),send=document.createElement('button');
  input.maxLength=120;input.placeholder='Ask a question…';input.setAttribute('aria-label','Question');
  send.textContent='Ask'+(result?' again':' ECHO');send.style.width='100%';
- form.append(input,send);$('paper').append(form);
+ form.append(input,send);$('paper').insertBefore(form,$('paper').querySelector('.go'));
  if(result) $('paper').querySelector('small').textContent+='  /  '+result.mode;
  form.onsubmit=e=>{e.preventDefault();if(input.value.trim())ask({id,question:input.value.trim()})};
 }
