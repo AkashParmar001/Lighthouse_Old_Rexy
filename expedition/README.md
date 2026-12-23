@@ -1,6 +1,10 @@
 # Luma • The Thirteenth Hour
 
-Standalone 3D exploration prototype. The Flutter and Serverpod timed game stays separate. This version uses Three.js, WebGL 2 and a small Node.js LAN room service. No CDN, credentials or sensor permissions required.
+For local Serverpod, PostgreSQL, ECHO missions and the spectator feed, follow the [integrated runbook](backend/README.md). The Flutter and Serverpod timed game stays separate. This version uses Three.js, WebGL 2 and a small Node.js LAN room service. No CDN, credentials or sensor permissions required.
+
+## Team development
+
+Read the [branch workflow and export checklist](TEAM.md) before editing content. See [landmarks](world/README.md), [story and NPCs](story/README.md), [avatars](avatars/README.md) and [Serverpod integration](backend/README.md). Use a current browser supporting import maps, JSON modules and WebGL 2. Run `npm test` before hosting.
 
 ## Start
 
@@ -8,7 +12,7 @@ From the repository root, open PowerShell on a Windows x64 laptop with Node.js 2
 
 ```powershell
 cd expedition
-npm ci --omit=optional --ignore-scripts
+npm ci --include=dev --omit=optional --ignore-scripts
 Get-NetIPAddress -InterfaceAlias 'Wi-Fi' -AddressFamily IPv4
 ```
 
@@ -22,9 +26,48 @@ Connect all players to the same trusted Wi-Fi or hotspot. Open the exact printed
 
 ## Explore
 
-Use the same 3–10 character room name for up to four players. Choose different divers. Each has a unique appearance and matching controls. Swim using WASD, arrow keys or the joystick. Drag on the water to rotate the camera. Use M or Map & log to select a waypoint. Press E or Explore near a beacon to read a memory and make a decision for the whole team.
+Use a shared room name of 3–10 letters or digits. The first diver selects group size (1–12, default 4). Everyone picks a role. The host locks capacity while players are connected. The open counts refresh every 1.5 seconds. Clicking Begin dive claims the seat. If two people claim the last seat, the first accepted join wins.
+
+Each role has floor(group size / 4) guaranteed seats. Leftover seats are shared across roles, at most one extra per role. For six players any two different roles can take a second player, giving a final split of 2/2/1/1. The open counts show alternatives, so they can add up to more than the remaining total. Duplicate characters have numbered names. Players can dive immediately without waiting for all seats to fill. Each has a unique appearance and matching controls. Swim using WASD, arrow keys or the joystick. Drag on the water to rotate the camera. Use M or Map & log to select a waypoint. Press E or Explore near a beacon to read a memory and make a decision for the whole team.
 
 Visit any three sites to activate the Observatory. Continue exploring for more story choices or return to the center to finish. The first accepted choice at each site is shared and final. A specific combination of discoveries reveals a third ending. New expedition generates a different room code to share.
+
+## Swimming and tideworks
+
+| Action | Laptop | Phone |
+| --- | --- | --- |
+| Swim or brake | WASD or arrows, release to coast | Drag or release the stick |
+| Turn camera | Drag the scene | Swipe outside controls |
+| Rise | Hold Space | Hold Rise |
+| Dive | Hold C | Hold Dive |
+| Use a nearby object | E | Tap the gold prompt |
+
+1. Start in a fresh room. Select **Mission → Locate Salvage chest**. Follow the arrow north to the gold diamond at (0,14). The chest is about seven metres from the middle of the spawn line. If you are above it, dive until you see the prompt.
+2. Recover the tide key. The finder keeps it in their inventory. Anyone in the room can now operate the turbines at (12,21) and (-12,21). Mission points to the next unpowered device. Each device changes once per room.
+3. Get within four metres of a turbine and activate it. Follow the bubbles. Release movement in the stream to drift, swim across to leave it, or swim against it. The eastern current points toward Coral Court and the western one toward West Wreck.
+4. Try swimming directly into a large rock, then sliding along it at an angle. Hold Rise to clear low obstacles. Dive on top to settle there. The maximum lift is five metres above the normal swimming position. The HUD displays approximate foot clearance over the seabed.
+5. Check the host camera and another player for matching height, inventory and turbine motion. The full local profile saves devices and diver height with the room checkpoint.
+
+The shared movement solver in engine/physics.mjs sweeps a circular footprint in small steps against simplified vertical solids. Water drag, acceleration and current forces run on the client. The local host checks received movement against the same geometry. It does not simulate every control input. Room broadcasts include height and device state. This is a lightweight swimming model for local play.
+
+## The tide vault
+
+Join a fresh room and pick Mira for a straight approach. Tap **Vault** or V to aim south. Swim forward toward the glowing blue core. Other roles can take the same route, with a small turn after grabbing the core. Tap Vault twice to aim again. The vault is optional.
+
+| Input | Effect |
+| --- | --- |
+| Torch or F | Toggle the lamp. Face the lock to see its rune. The nearest three lit divers cast spotlights. |
+| Grab core, Throw, Drop | Pick up the core, throw it along the direction of travel or release it for another diver. Q drops. G triggers the first visible gear action. |
+| Break crate | Smash it at close range or throw the core at it. Reclaim the core after impact. |
+| Power door | Bring the core within four metres of the gate with the torch lit. The gate lifts for the crew. |
+| Fit air tank | Enter the passage and fit a rebreather to refill air and halve consumption. Each diver can equip one. |
+| Share air | Within three metres of a buddy, transfer up to 25 percentage points, keeping 25% in reserve. |
+| Rise | Refill air near the upper swim limit. At zero air, emergency ascent continues until 25% is restored. |
+| Sound | Mute or enable the procedurally synthesized game effects. Speech narration is controlled separately. |
+
+The core starts at (-4.5,27). If it lands out of reach, return there to recall it. The crate, door and station are at Z = 32, 37 and 43 on the same line. The vault remains open for everyone in that room. Players who disconnect while carrying the core release it when their seat expires.
+
+The guide ray patrols the south reef, flees from nearby unlit divers and follows the vault route when it sees torchlight. Wildlife, particles and stereo effects are locally rendered. Shared objects, equipment, diver positions and air are synchronized through the host. The game uses simplified collision shapes, scripted aquatic behavior and a bounded swimming area.
 
 ## Test
 
@@ -44,7 +87,7 @@ Expect a PASS message. The test creates an independent room and checks four uniq
 
 ## Limits
 
-Rooms are held in memory and expire after 15 minutes of inactivity. Players release their role after 30 seconds without updates. The server stops after two hours. Navigation follows the seabed. Scenery has no blocking collisions. Story branches are authored. Local inference is optional. This prototype has no spectator console or production authentication.
+Standalone rooms expire after 15 minutes of inactivity. The integrated host uses 24-hour PostgreSQL checkpoints. Players release their role after 30 seconds without updates. The server stops after two hours. Divers move relative to the seabed. Built-in pillars, wreck, large boulders and tide devices have collision volumes. Divers separate on contact. Decorative corals and story rings remain passable. Custom landmarks use automatically generated collision footprints. Story branches are authored. Local inference is optional. Watch mode is read-only for game decisions. Use trusted networks because rooms have no production authentication.
 
 ## ECHO and the seven witnesses
 

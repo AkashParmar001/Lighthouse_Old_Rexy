@@ -25,7 +25,9 @@ async function visit(p,id,choice){
  return send(p,{id,choice});
 }
 await ask(team[0],{id:1,topic:'past'},400);
-assert.equal((await ask(team[0],{id:-1,topic:'route'})).target,5);
+const distance=([,x,z])=>Math.hypot(team[0].x-x,team[0].z-z);
+const closest=sites.slice(0,6).sort((a,b)=>distance(a)-distance(b))[0];
+assert.equal((await ask(team[0],{id:-1,topic:'route'})).target,sites.indexOf(closest));
 await Promise.all([visit(team[0],1,0),visit(team[1],4,0),visit(team[2],0,0)]);
 const snapshot=await send(team[3]);
 assert.equal(snapshot.book.length,3);assert.equal(endings(snapshot.book).length,3);
@@ -39,3 +41,72 @@ async function ask(p,ask,status=200){
  assert.equal(res.status,status);
  return res.json();
 }
+
+const group=randomUUID().slice(0,8).toUpperCase();
+const join=avatar=>fetch(new URL('/sync',process.argv[2]),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:group,avatar,size:6,x:0,z:21,yaw:0})});
+const lobby=async()=> (await fetch(new URL('/roles?code='+group+'&size=12',process.argv[2]))).json();
+assert.equal((await join(0)).status,200);
+const race=await Promise.all([join(0),join(0)]);
+assert.deepEqual(race.map(r=>r.status).sort(),[200,409]);
+assert.equal((await lobby()).capacity,6);
+for(const role of [1,1])assert.equal((await join(role)).status,200);
+assert.deepEqual((await lobby()).free,[0,0,1,1]);
+assert.equal((await join(2)).status,200);
+assert.equal((await join(2)).status,409);
+const full=await (await join(3)).json();
+assert.equal(new Set(full.players.map(p=>p.seat)).size,6);
+assert.equal((await join(3)).status,409);
+assert.deepEqual((await lobby()).free,[0,0,0,0]);
+console.log('PASS: six seats, concurrent claim, live vacancies and room cap');
+
+const tideRoom=randomUUID().slice(0,8).toUpperCase();
+async function tide(p,device){
+ const res=await fetch(new URL('/sync',process.argv[2]),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,code:tideRoom,size:3,yaw:0,action:device===undefined?undefined:{device}})});
+ assert.equal(res.status,200);
+ const data=await res.json();
+ p.key=data.key;
+ const me=data.players.find(o=>o.seat===data.seat);
+ p.x=me.x;p.z=me.z;
+ return data;
+}
+const divers=[1,2,3].map(avatar=>({avatar,x:0,z:0}));
+await Promise.all(divers.map(p=>tide(p)));
+assert.match((await tide(divers[2],0)).message,/closer/);
+for(let step=0;step<6;step++){
+ await new Promise(resolve=>setTimeout(resolve,95));
+ await Promise.all(divers.map((p,i)=>{if(i===2)p.x+=1;else p.z-=1;return tide(p)}));
+}
+await Promise.all(divers.slice(0,2).map(p=>tide(p,0)));
+const shared=await tide(divers[2],1);
+assert.deepEqual(shared.devices,[0,1]);
+assert.equal(shared.players.flatMap(p=>p.bag).filter(v=>v==='Tide key').length,1);
+assert.deepEqual((await tide(divers[0])).devices,[0,1]);
+console.log('PASS: simultaneous salvage, remote unlock and shared current');
+
+const vaultCode=randomUUID().slice(0,8).toUpperCase();
+const diver={avatar:0,code:vaultCode,x:-4.5,z:21,yaw:0};
+async function vaultStep(gear,step=0){
+ await new Promise(resolve=>setTimeout(resolve,95));
+ diver.z+=step;
+ const response=await fetch(new URL('/sync',process.argv[2]),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...diver,action:gear?{gear}:undefined})});
+ assert.equal(response.status,200);
+ const data=await response.json();
+ diver.key=data.key;diver.z=data.players[0].z;
+ return data;
+}
+await vaultStep();
+await vaultStep(null,2);
+await vaultStep('grab',2);
+await vaultStep('drop');
+await vaultStep('grab');
+await vaultStep('throw');
+for(let i=0;i<9;i++)await vaultStep();
+assert((await vaultStep()).vault.broken);
+await vaultStep(null,2);
+await vaultStep('grab',2);
+await vaultStep('torch',2);
+await vaultStep(null,2);
+assert((await vaultStep('unlock',1)).vault.open);
+for(let i=0;i<3;i++)await vaultStep(null,2);
+assert((await vaultStep('equip')).players[0].tank);
+console.log('PASS: vault throw, torch, door and tank on host');

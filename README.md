@@ -2,13 +2,15 @@
 
 ## Luma 3D expedition
 
-Explore a sunken city as Mira, Kael, Lyra or Orin. Up to four players share six memories and a branching ending. ECHO suggests clues from your location and crew decisions. Seven witnesses answer questions, and each device can read dialogue aloud using a local English voice.
+**Contributors** · [Team instructions](expedition/TEAM.md) · [Map](expedition/world/README.md) · [Story](expedition/story/README.md) · [Avatars](expedition/avatars/README.md) · [Serverpod bridge](expedition/backend/README.md)
+
+Explore a sunken city as Mira, Kael, Lyra or Orin. Up to 12 players choose among four roles and share six memories and a branching ending. ECHO suggests clues from your location and crew decisions. Seven witnesses answer questions, and each device can read dialogue aloud using a local English voice.
 
 **Start on a Windows x64 laptop with Node.js 24** using PowerShell from the repository root.
 
 ```powershell
 cd expedition
-npm ci --omit=optional --ignore-scripts
+npm ci --include=dev --omit=optional --ignore-scripts
 node server.mjs
 ```
 
@@ -16,7 +18,7 @@ Open [the local game](http://127.0.0.1:8810/). In another terminal at the reposi
 
 For phone play, [start the LAN host](expedition/README.md#start) and share its printed address. Only the host needs dependencies. [Download the optional local model](expedition/README.md#echo-and-the-seven-witnesses) for English question classification. The game works without the model through topic buttons and keyword matching. [Test ECHO, voice and multiplayer](expedition/README.md#test).
 
-The 3D game runs on a standalone Node.js host. The sections below cover the separate Flutter and Serverpod game.
+For the full local profile with live Serverpod synchronization, PostgreSQL recovery, role abilities and spectator cameras, see the [six-device rehearsal and launcher](expedition/backend/README.md). The sections below cover the separate Flutter and Serverpod game.
 
 ## Torch Together timed game
 

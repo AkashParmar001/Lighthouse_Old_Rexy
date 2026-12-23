@@ -1,0 +1,34 @@
+[
+  {
+    "id": "mira",
+    "name": "Mira",
+    "role": "Navigator",
+    "color": "#5affd0",
+    "quote": "The current carries voices. I know where to listen.",
+    "model": null
+  },
+  {
+    "id": "kael",
+    "name": "Kael",
+    "role": "Salvager",
+    "color": "#ffad48",
+    "quote": "Every broken machine remembers its maker.",
+    "model": null
+  },
+  {
+    "id": "lyra",
+    "name": "Lyra",
+    "role": "Archivist",
+    "color": "#fc82ae",
+    "quote": "I can read the letters the sea erased.",
+    "model": null
+  },
+  {
+    "id": "orin",
+    "name": "Orin",
+    "role": "Sentinel",
+    "color": "#90a9ff",
+    "quote": "No one gets left below the tide.",
+    "model": null
+  }
+]

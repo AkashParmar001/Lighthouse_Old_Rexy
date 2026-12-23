@@ -1,0 +1,69 @@
+import {createHash} from 'node:crypto';
+export const digest=key=>createHash('sha256').update(key).digest('hex');
+const secret=process.env.LUMA_LOCAL_KEY;
+export const live=Boolean(secret);
+let socket,connecting,sequence=0,fresh=true;
+const pending=new Map();
+async function connect(){
+ if(connecting)return connecting;
+ const url=new URL('/expedition/v1/live',process.env.EXPEDITION_SERVERPOD);
+ if(!['localhost','127.0.0.1','[::1]'].includes(url.hostname))throw Error('Use local Serverpod only');
+ url.protocol='ws:';
+ connecting=new Promise((resolve,reject)=>{
+  const ws=socket=new WebSocket(url);
+  const timer=setTimeout(()=>ws.close(),6000);
+  ws.onopen=()=>ws.send(JSON.stringify({secret}));
+  ws.onmessage=({data})=>{
+   const m=JSON.parse(data);
+   if(m.ready){clearTimeout(timer);fresh=true;resolve();return}
+   pending.get(m.id)?.(m.data);
+  };
+  ws.onerror=()=>ws.close();
+  ws.onclose=()=>{
+   clearTimeout(timer);connecting=null;
+   reject(Error('Serverpod unavailable'));
+   for(const finish of pending.values())finish(undefined);
+  };
+ });
+ return connecting;
+}
+async function exchange(message){
+ await connect();
+ const id=++sequence;
+ return new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>socket.close(),4000);
+  pending.set(id,data=>{
+   clearTimeout(timer);pending.delete(id);
+   if(data===undefined)reject(Error('Lost Serverpod stream'));
+   else resolve(data);
+  });
+  socket.send(JSON.stringify({...message,id}));
+ });
+}
+export async function loadRooms(){
+ const rooms=new Map();
+ if(!live)return rooms;
+ const rows=await exchange({op:'restore',code:'ALL'});
+ for(const [code,r] of rows){
+  r.players=new Map(r.players);
+  rooms.set(code,r);
+ }
+ console.log('Local Serverpod connected • '+rooms.size+' PostgreSQL checkpoints');
+ return rooms;
+}
+export async function frame(code,r,player,save=false){
+ const all=[...r.players.values()];
+ if(!live)return all;
+ // A new stream needs a full roster for each room before accepting deltas.
+ await connect();
+ const full=fresh||r.stream!==socket||save;
+ const players=await exchange({op:'frame',code,active:all.map(p=>p.seat),players:full?all:[player]});
+ fresh=false;
+ r.stream=socket;
+ if(save||Date.now()-(r.saved||0)>2000){
+  const {stream,saved,...data}=r;
+  await exchange({op:'save',code,snapshot:{...data,players:[...r.players]}});
+  r.saved=Date.now();
+ }
+ return players;
+}

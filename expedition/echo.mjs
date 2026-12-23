@@ -1,7 +1,7 @@
 import {execFile} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {crew,sites,endings} from './lore.mjs';
+import {callSign,sites,endings} from './lore.mjs';
 
 let running=false, next=0;
 const topics=['route','love','bridge','past'];
@@ -21,19 +21,10 @@ async function classify(question){
  }finally{running=false;next=Date.now()+1500}
 }
 
-const witnesses=[
- ['Pell • Bell keeper','Sol asked for a hammer. I gave him mine. By morning only her initials remained.','Each toll buys a breath for the people below. Silence lets them sleep.'],
- ['Anya • Gardener','He taught her to peel an orange in a single curl. I find those curls here every winter.','A seed can outlive a minute. A picked fruit can only feed you once.'],
- ['Ren • Ferryman','I took her ring as fare. When I turned the boat around, she was already under the glass.','I rowed until my palms split. The lighthouse passed me thirteen times.'],
- ['Tavi • Sculptor','She made me measure his smile with a thread. I still have it.','We carved our dead from memory. Sol was the only living man in the court.'],
- ['Orr • Clockmaker','They built the gears as a pair. Each carried half a promise.','The sea stopped for sixty seconds. We have spent twelve years inside them.'],
- ['Nell • Archivist','On the first recording he sings. On the last he just says her name.','Wax remembers the air. Hold it close and you can hear the last boats leave.'],
- ['Sol • Boatman','I promised her a second date. Tomorrow, I said. I should have said tonight.','She held back the flood so our boats could escape. I came back for her.']
-];
-const signals=['a bell tolling without a rope','orange blossom under glass','a lantern on an empty boat','a statue with a secret in its hands','two gears fighting the tide','a voice pressed into wax','a pulse beneath the glass'];
+import {witnesses,signals} from './lore.mjs';
 export async function answer(room,p,{id,question,topic}){
  if(!Number.isInteger(id)||id< -1||id>6)return null;
- if(id>=0&&Math.hypot(p.x-sites[id][1],p.z-sites[id][2])>6)return null;
+ if(id>=0&&Math.hypot(p.x-sites[id][1],p.z-sites[id][2],p.lift||0)>6)return null;
  let ai=null;
  if(question!==undefined){
   if(typeof question!=='string'||!question.trim()||question.length>120)return null;
@@ -47,11 +38,17 @@ export async function answer(room,p,{id,question,topic}){
  const [name,love,past]=witnesses[id]||['ECHO','Sol rows back every winter. Two oranges go down. One comes back peeled.','Inez trapped Luma in the last minute before the flood. Three memories will wake the Observatory.'];
  const {book,ending}=room;
  const choice=i=>book.find(b=>b.id===i)?.choice;
- const reply=(text,target=-1)=>({name,text,target,mode:ai===topic?'Local AI':question?'Field guide':'Dialogue'});
+ const reply=(text,target=-1)=>({name,text,target,topic,mode:ai===topic?'Local AI':question?'Field guide':'Dialogue'});
  if(ending!==null)return reply(endings(book)[ending][2]);
  const memory=book.find(b=>b.id===id);
- const recall=memory?' '+crew[memory.by][0]+' chose “'+sites[id][5+memory.choice]+'”.':'';
+ const recall=memory?' '+callSign(memory.by,memory.seat)+' chose “'+sites[id][5+memory.choice]+'”.':'';
  if(topic==='love'||topic==='past')return reply((topic==='love'?love:past)+recall);
+ const task=room.relay?.tasks.find(t=>t.seat===p.seat);
+ if(topic==='route'&&task&&!room.relay.solved){
+  const partner=room.relay.tasks.find(t=>t!==task);
+  const link=partner?' Your partner is assigned to '+sites[partner.id][0]+'.':' You can activate this signal alone.';
+  return reply((task.ready?'Signal armed.':'Swim to '+sites[task.id][0]+' and use your ability under Mission.')+link,task.id);
+ }
  const distance=i=>Math.hypot(p.x-sites[i][1],p.z-sites[i][2]);
  let candidates=[0,1,2,3,4,5].filter(i=>choice(i)===undefined);
  let prefix=book.length+' of six memories recovered. ';

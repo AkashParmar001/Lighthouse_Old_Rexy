@@ -1,0 +1,51 @@
+[
+  {
+    "id": "bell",
+    "name": "Bell Tower",
+    "x": -42,
+    "z": -42,
+    "model": null
+  },
+  {
+    "id": "garden",
+    "name": "Glass Garden",
+    "x": 42,
+    "z": -36,
+    "model": null
+  },
+  {
+    "id": "wreck",
+    "name": "West Wreck",
+    "x": -52,
+    "z": 20,
+    "model": null
+  },
+  {
+    "id": "court",
+    "name": "Coral Court",
+    "x": 37,
+    "z": 39,
+    "model": null
+  },
+  {
+    "id": "gate",
+    "name": "Moon Gate",
+    "x": 3,
+    "z": -70,
+    "model": null
+  },
+  {
+    "id": "archives",
+    "name": "The Archives",
+    "x": -20,
+    "z": 61,
+    "model": null
+  },
+  {
+    "id": "observatory",
+    "name": "Observatory",
+    "x": 0,
+    "z": 0,
+    "model": null
+  }
+]

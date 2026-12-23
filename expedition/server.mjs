@@ -1,59 +1,211 @@
+import {footprint} from './engine/footprint.mjs';
+import {simulate,perform,separate,initialVault,breathe} from './engine/vault.mjs';
+import {places} from './lore.mjs';
+import {setFootprints,sweep,interact,maxLift,devices} from './engine/physics.mjs';
+import {digest,frame,loadRooms,live} from './backend/live.mjs';
+import {event,discover,direct,guide,useSkill,tune} from './ai/director.mjs';
+import {callSign} from './lore.mjs';
+import {vacancies,seatFor} from './backend/roles.mjs';
+import {assets} from './tools/assets.mjs';
+import {options} from './backend/serverpod.mjs';
 import {answer} from './echo.mjs';
 import http from 'node:http';
 import {networkInterfaces} from 'node:os';
 import {BlockList,isIPv4} from 'node:net';
 import {randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {sites,endings} from './lore.mjs';
-const ip=process.argv[2]||'127.0.0.1',port=Number(process.argv[3]||8810);
+import {sites} from './lore.mjs';
+const ip=process.argv[2]||'127.0.0.1';let port=Number(process.argv[3]||8810);
 const iface=Object.values(networkInterfaces()).flat().find(v=>v.address===ip);
 if(!iface||!isIPv4(ip)||!/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip))throw Error('Choose a local private IPv4 address');
 const lan=new BlockList();lan.addSubnet(ip,+iface.cidr.split('/')[1]);
-const files=new Map(['index.html','game.mjs','lore.mjs','node_modules/three/build/three.module.js','node_modules/three/build/three.core.js'].map(f=>['/'+f,readFileSync(new URL(f,import.meta.url))]));
-const rooms=new Map();
-setInterval(()=>{for(const [code,r] of rooms)if(Date.now()-r.last>900000)rooms.delete(code)},30000).unref();
+const models=await assets();
+const files=new Map([...models,'engine/vault.mjs','engine/deep.mjs','engine/physics.mjs','engine/reef.mjs','engine/models.mjs','node_modules/three/examples/jsm/loaders/GLTFLoader.js',
+ 'node_modules/three/examples/jsm/utils/BufferGeometryUtils.js','world/sites.json','avatars/crew.json',
+ 'story/chapters.json','story/endings.json','index.html','game.mjs','lore.mjs','node_modules/three/build/three.module.js','node_modules/three/build/three.core.js'].map(f=>['/'+f,readFileSync(new URL(f,import.meta.url))]));
+const shapes=[];
+for(const place of places)if(place.model)shapes.push(...await footprint(files.get('/world/'+place.model),place.x,place.z));
+setFootprints(shapes);
+files.set('/collision.json',Buffer.from(JSON.stringify(shapes)));
+const rooms=await loadRooms();
+const listeners=new Map(),feeds=new Map();
+function expire(r,now){
+ for(const [k,p] of r.players){
+  if(now-p.last<=30000)continue;
+  if(r.vault?.core.owner===p.seat)r.vault.core.owner=null;
+  r.players.delete(k);
+  r.away??=[];
+  r.away=[...r.away.filter(([old])=>old!==k),[k,p]].slice(-12);
+ }
+}
+function publish(code,state){
+ for(const response of listeners.get(code)||[]){
+  if(response.writableLength>131072)continue;
+  response.write('data: '+JSON.stringify(state)+'\n\n');
+ }
+}
+setInterval(()=>{for(const [code,r] of rooms)if(Date.now()-r.last>(live?86400000:900000))rooms.delete(code)},30000).unref();
 http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  const reply=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data))};
  if(!lan.check(req.socket.remoteAddress)||req.headers.host!==ip+':'+port||(req.headers.origin&&req.headers.origin!=='http://'+req.headers.host))return reply(403,'Private network only');
  const path=req.url.split('?')[0];
+ if(req.method==='GET'&&path==='/producer')return reply(200,req.socket.remoteAddress===ip);
+ if(req.method==='GET'&&path==='/watch'){
+  const room=new URL(req.url,'http://localhost').searchParams.get('code');
+  if(!room||!/^[A-Z0-9]{3,10}$/.test(room))return reply(400,'Invalid room');
+  const clients=listeners.get(room)||new Set();
+  if(clients.size>=20||(!clients.size&&listeners.size>=64))return reply(429,'Broadcast full');
+  listeners.set(room,clients);clients.add(res);
+  res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-store'});
+  res.write('retry: 1500\n\n');
+  const beat=setInterval(()=>res.write(': ping\n\n'),10000);
+  res.on('close',()=>{clearInterval(beat);clients.delete(res);if(!clients.size)listeners.delete(room)});
+  return;
+ }
+ if(req.method==='GET'&&path==='/roles'){
+  const query=new URL(req.url,'http://localhost').searchParams;
+  const code=query.get('code'),size=Number(query.get('size'));
+  if(!code||!/^[A-Z0-9]{3,10}$/.test(code)||!Number.isInteger(size)||size<1||size>12)return reply(400,'Invalid lobby');
+  const room=rooms.get(code);
+  const active=room?[...room.players.values()].filter(p=>Date.now()-p.last<=30000):[];
+  const capacity=active.length?room.size:size;
+  return reply(200,{capacity,used:active.length,free:vacancies(capacity,active)});
+ }
  if(req.method==='GET'){
   const file=files.get(path==='/'?'/index.html':path);
   if(!file)return reply(404,'Unknown path');
-  res.setHeader('Content-Type',path==='/'||path.endsWith('html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8');return res.end(file)
+  res.setHeader('Content-Type',path.endsWith('.glb')?'model/gltf-binary':path.endsWith('.json')?'application/json':path==='/'||path.endsWith('html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8');return res.end(file)
  }
- if((path!=='/sync'&&path!=='/echo')||req.method!=='POST'||req.headers['content-type']!=='application/json')return reply(400,'Invalid request');
+ if((path!=='/sync'&&path!=='/echo'&&path!=='/camera')||req.method!=='POST'||req.headers['content-type']!=='application/json')return reply(400,'Invalid request');
  try{
  let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>1024)return reply(413,'Too large')}
- const {code,key,avatar,x,z,yaw,action,ask}=JSON.parse(raw);
- if(typeof code!=='string'||!/^[A-Z0-9]{3,10}$/.test(code)||![x,z,yaw].every(Number.isFinite)||Math.max(Math.abs(x),Math.abs(z))>86)return reply(400,'Check room or position');
+ const {code,key,avatar,size=4,x,z,yaw,action,ask,wide,tilt,resume,lift=0}=JSON.parse(raw);
+ if(typeof code!=='string'||!/^[A-Z0-9]{3,10}$/.test(code)||lift<0||lift>maxLift||![x,z,yaw,lift].every(Number.isFinite)||Math.max(Math.abs(x),Math.abs(z))>86)return reply(400,'Check room or position');
  const now=Date.now();
+ if(path==='/camera'){
+  if(req.socket.remoteAddress!==ip)return reply(403,'Only the host can direct');
+  if(!rooms.has(code)||!Number.isFinite(tilt))return reply(400,'No live room');
+  feeds.set(code,{x,z,yaw,lift,wide:wide===true,tilt,at:now});
+  return reply(200,true);
+ }
  if(!rooms.has(code)&&rooms.size>=64)return reply(429,'Room limit');
  const r=rooms.get(code)||{players:new Map(),book:[],ending:null};
- for(const [k,p] of r.players)if(now-p.last>30000)r.players.delete(k);
- let token=key,p=r.players.get(key);
+ expire(r,now);
+ if(key&&typeof key!=='string')return reply(400,'Invalid session');
+ let token=key,p=key&&r.players.get(digest(key));
+ const joining=!p;
+ let message='';
+ if(!p&&key&&path==='/sync'){
+  const away=r.away?.find(([hash])=>hash===digest(key));
+  if(away&&now-away[1].last<86400000){
+   const old=away[1],active=[...r.players.values()];
+   if(active.length<r.size&&vacancies(r.size,active)[old.avatar]){
+    const seat=seatFor(active,old.avatar);
+    p={...old,seat,last:now};
+    r.players.set(digest(key),p);
+    r.away=r.away.filter(a=>a!==away);
+   }
+  }
+ }
  if(path==='/echo'){
   if(!p||!ask)return reply(400,'Join a dive first');
   const result=await answer(r,p,ask);
+  if(result){
+   p.talks??={};
+   const repeats=p.talks[ask.id]||0;
+   p.talks[ask.id]=repeats+1;
+   p.lastTopic??={};
+   const previous=p.lastTopic[ask.id];
+   if(repeats&&ask.id>=0){
+    const subject={love:'Sol and Inez',route:'your journey',past:'the flood',bridge:'the orchard'}[previous];
+    result.text='Welcome back, '+callSign(p.avatar,p.seat)+'. '+(subject?'We spoke about '+subject+'. ':'')+result.text;
+   }
+   p.lastTopic[ask.id]=result.topic;
+   if(ask.id>=0&&r.relay?.decoded)result.text+=' The cipher reads: play the first three memories in order.';
+   if(ask.id>=0&&!repeats)event(r,callSign(p.avatar,p.seat)+' spoke with '+result.name);
+   r.dirty=true;
+  }
   return result?reply(200,result):reply(400,'Move closer to talk.');
  }
  if(!p){
  if(key)return reply(410,'Session expired. Reload to rejoin.');
  if(!Number.isInteger(avatar)||avatar<0||avatar>3)return reply(400,'Pick a diver');
- if([...r.players.values()].some(v=>v.avatar===avatar))return reply(409,'Taken in this room. Choose another diver.');
- token=randomUUID();p={avatar,x:(avatar-1.5)*3,z:21,yaw:Math.PI,last:now};r.players.set(token,p)
+ if(!Number.isInteger(size)||size<1||size>12)return reply(400,'Choose 1–12 players.');
+ if(!r.players.size)r.size=size;
+ const active=[...r.players.values()];
+ if(active.length>=r.size)return reply(409,'Room full. Try a different room.');
+ if(!vacancies(r.size,active)[avatar])return reply(409,'Role full. Pick an available role.');
+ const seat=seatFor(active,avatar);
+ token=randomUUID();p={avatar,seat,lift:0,bag:[],talks:{},x:(avatar-1.5)*3,z:21+Math.floor(seat/4)*3,yaw:Math.PI,last:now};r.players.set(digest(token),p)
  }
 
+ const vault=r.vault??=initialVault();
+ const crewNow=[...r.players.values()];
+ const before=[p.x,p.z];
+ const dt=Math.min(1,Math.max(0,(now-p.last)/1000));
  const d=Math.hypot(x-p.x,z-p.z);
- if(key && d<2+(now-p.last)*.019)Object.assign(p,{x,z,yaw});
+ if(key&&!resume&&!joining&&d<2+(now-p.last)*.019&&Math.abs(lift-(p.lift||0))<.6+(now-p.last)*.006){
+  const height=p.emergency?Math.min(5,(p.lift||0)+dt*4):lift;
+  Object.assign(p,sweep(p,x,z,height,null,vault),{yaw});
+ }
+ separate(p,crewNow,vault);
+ breathe(p,dt,Math.hypot(p.x-before[0],p.z-before[1]));
+ simulate(vault,crewNow,now);
+ let notice='';
+ if(action?.gear&&r.ending===null){
+  notice=perform(vault,p,crewNow,action.gear,now);
+  if(['Secret passage open','Crate shattered','Core secured'].includes(notice))event(r,callSign(p.avatar,p.seat)+' • '+notice,now);
+ }
  r.last=p.last=now;rooms.set(code,r);
+ if(joining)event(r,callSign(p.avatar,p.seat)+' joined',now);
+ direct(r,now);
+ if(action?.device!==undefined){
+  const before=r.devices?.length||0;
+  message=interact(r,p,action.device);
+  if((r.devices?.length||0)>before)event(r,callSign(p.avatar,p.seat)+' • '+devices[action.device].name,now);
+ }
+ if(action?.skill)message=useSkill(r,p,now);
+ if(Number.isInteger(action?.note))message=tune(r,p,action.note,now);
  if(action&&r.ending===null){
  const {id,choice}=action,site=sites[id];
- if(Number.isInteger(id)&&Number.isInteger(choice)&&choice>=0&&site&&Math.hypot(p.x-site[1],p.z-site[2])<=6){
- if(id===6&&r.book.length>=3&&choice<endings(r.book).length)r.ending=choice;
- if(id<6&&choice<2&&!r.book.some(v=>v.id===id))r.book.push({id,choice,by:p.avatar});
+ if(Number.isInteger(id)&&Number.isInteger(choice)&&choice>=0&&site&&Math.hypot(p.x-site[1],p.z-site[2],p.lift||0)<=6){
+ if(id===6&&r.book.length>=3){
+  const snapshot=r.book.slice();
+  let count;
+  try{count=await options(snapshot)}
+  catch(error){
+   console.warn(error.message);
+   return reply(503,'Check the Serverpod host and retry at the Observatory. Your progress is saved in this room.');
+  }
+  if(r.ending===null && r.book.length===snapshot.length && choice<count){
+    r.ending=choice;event(r,'The crew chose ending '+(choice+1),now);
+   }
+ }
+ if(id<6&&choice<2&&!r.book.some(v=>v.id===id)){
+   r.book.push({id,choice,by:p.avatar,seat:p.seat});
+   discover(r,p,id,choice,now);direct(r,now);
+  }
  }}
- reply(200,{key:token,players:[...r.players.values()],book:r.book,ending:r.ending})
+ let players;
+ const save=joining||!!action||!!r.dirty;
+ r.dirty=false;
+ try{players=await frame(code,r,p,save)}
+ catch(error){
+  console.error(error.message);
+  r.dirty=true;
+  if(joining&&!key)r.players.delete(digest(token));
+  return reply(503,'Local Serverpod interrupted. Reconnect the host.');
+ }
+ const state={players,vault,devices:r.devices||[],book:r.book,ending:r.ending,relay:r.relay,log:r.log,notes:r.notes||0,song:!!r.song,live,level:r.level};
+ if(now-(r.cast||0)>100||save){r.cast=now;
+  const view=feeds.get(code);
+  publish(code,{...state,view:view&&now-view.at<2500?view:null})}
+ reply(200,{...state,notice,key:token,seat:p.seat,mission:guide(r,p,now),message})
  }catch{reply(400,'Invalid request')}
-}).listen(port,ip,()=>console.log('Luma http://'+ip+':'+port+'/'));
+}).listen(port,ip,function(){
+ port=this.address().port;
+ console.log('Luma http://'+ip+':'+port+'/');
+ process.send?.(port);
+});
 setTimeout(()=>process.exit(),7200000).unref();
