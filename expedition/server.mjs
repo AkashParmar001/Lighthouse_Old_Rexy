@@ -22,7 +22,7 @@ const lan=new BlockList();lan.addSubnet(ip,+iface.cidr.split('/')[1]);
 const models=await assets();
 const files=new Map([...models,'engine/vault.mjs','engine/deep.mjs','engine/physics.mjs','engine/reef.mjs','engine/models.mjs','node_modules/three/examples/jsm/loaders/GLTFLoader.js',
  'node_modules/three/examples/jsm/utils/BufferGeometryUtils.js','world/sites.json','avatars/crew.json',
- 'story/chapters.json','story/endings.json','index.html','game.mjs','lore.mjs','node_modules/three/build/three.module.js','node_modules/three/build/three.core.js'].map(f=>['/'+f,readFileSync(new URL(f,import.meta.url))]));
+ 'story/chapters.json','story/endings.json','index.html','specialties.mjs','game.mjs','lore.mjs','node_modules/three/build/three.module.js','node_modules/three/build/three.core.js'].map(f=>['/'+f,readFileSync(new URL(f,import.meta.url))]));
 const shapes=[];
 for(const place of places)if(place.model)shapes.push(...await footprint(files.get('/world/'+place.model),place.x,place.z));
 setFootprints(shapes);
@@ -70,7 +70,7 @@ http.createServer(async(req,res)=>{
   const room=rooms.get(code);
   const active=room?[...room.players.values()].filter(p=>Date.now()-p.last<=30000):[];
   const capacity=active.length?room.size:size;
-  return reply(200,{capacity,used:active.length,free:vacancies(capacity,active)});
+  return reply(200,{capacity,used:active.length,taken:active.map(p=>p.seat),free:vacancies(capacity,active)});
  }
  if(req.method==='GET'){
   const file=files.get(path==='/'?'/index.html':path);
@@ -80,7 +80,7 @@ http.createServer(async(req,res)=>{
  if((path!=='/sync'&&path!=='/echo'&&path!=='/camera')||req.method!=='POST'||req.headers['content-type']!=='application/json')return reply(400,'Invalid request');
  try{
  let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>1024)return reply(413,'Too large')}
- const {code,key,avatar,size=4,x,z,yaw,action,ask,wide,tilt,resume,lift=0}=JSON.parse(raw);
+ const {code,key,avatar,specialty,size=12,x,z,yaw,action,ask,wide,tilt,resume,lift=0}=JSON.parse(raw);
  if(typeof code!=='string'||!/^[A-Z0-9]{3,10}$/.test(code)||lift<0||lift>maxLift||![x,z,yaw,lift].every(Number.isFinite)||Math.max(Math.abs(x),Math.abs(z))>86)return reply(400,'Check room or position');
  const now=Date.now();
  if(path==='/camera'){
@@ -100,8 +100,8 @@ http.createServer(async(req,res)=>{
   const away=r.away?.find(([hash])=>hash===digest(key));
   if(away&&now-away[1].last<86400000){
    const old=away[1],active=[...r.players.values()];
-   if(active.length<r.size&&vacancies(r.size,active)[old.avatar]){
-    const seat=seatFor(active,old.avatar);
+   if(active.length<r.size&&!active.some(a=>a.seat===old.seat)){
+    const seat=old.seat;
     p={...old,seat,last:now};
     r.players.set(digest(key),p);
     r.away=r.away.filter(a=>a!==away);
@@ -135,8 +135,11 @@ http.createServer(async(req,res)=>{
  if(!r.players.size)r.size=size;
  const active=[...r.players.values()];
  if(active.length>=r.size)return reply(409,'Room full. Try a different room.');
- if(!vacancies(r.size,active)[avatar])return reply(409,'Role full. Pick an available role.');
- const seat=seatFor(active,avatar);
+ // Older clients request a diver only. Preserve their balanced assignment.
+ if(specialty!==undefined&&(!Number.isInteger(specialty)||specialty<0||specialty>=12||specialty%4!==avatar))return reply(400,'Invalid specialty.');
+ const seat=specialty??seatFor(active,avatar);
+ if(active.some(a=>a.seat===seat)||seat>=12||(specialty===undefined&&!vacancies(r.size,active)[avatar]))return reply(409,'Role full. Pick an available role.');
+
  token=randomUUID();p={avatar,seat,lift:0,bag:[],talks:{},x:(avatar-1.5)*3,z:21+Math.floor(seat/4)*3,yaw:Math.PI,last:now};r.players.set(digest(token),p)
  }
 

@@ -26,9 +26,18 @@ Connect all players to the same trusted Wi-Fi or hotspot. Open the exact printed
 
 ## Explore
 
-Use a shared room name of 3–10 letters or digits. The first diver selects group size (1–12, default 4). Everyone picks a role. The host locks capacity while players are connected. The open counts refresh every 1.5 seconds. Clicking Begin dive claims the seat. If two people claim the last seat, the first accepted join wins.
+Use a shared room name of 3–10 letters or digits. The first diver selects group size (1–12, default 12). Everyone picks a role. The host locks capacity while players are connected. The open counts refresh every 1.5 seconds. Clicking Begin dive claims the seat. If two people claim the last seat, the first accepted join wins.
 
-Each role has floor(group size / 4) guaranteed seats. Leftover seats are shared across roles, at most one extra per role. For six players any two different roles can take a second player, giving a final split of 2/2/1/1. The open counts show alternatives, so they can add up to more than the remaining total. Duplicate characters have numbered names. Players can dive immediately without waiting for all seats to fill. Each has a unique appearance and matching controls. Swim using WASD, arrow keys or the joystick. Drag on the water to rotate the camera. Use M or Map & log to select a waypoint. Press E or Explore near a beacon to read a memory and make a decision for the whole team.
+Choose a diver and then one available specialty. Each specialty can be claimed once per room. Small groups can start immediately. After recovering a memory, open Mission and activate your skill at the assigned beacon, or support from a recovered beacon.
+
+| Diver | First role | Second role | Third role |
+| --- | --- | --- | --- |
+| Mira | Navigator • distances | Scout • nearest site | Tracker • relay partner |
+| Kael | Salvager • repair | Engineer • rebreather | Quartermaster • crew air |
+| Lyra | Archivist • cipher | Historian • melody | Signal analyst • range |
+| Orin | Sentinel • extra time | Medic • refill | Lighthouse keeper • torches |
+
+Swim using WASD, arrow keys or the joystick. Drag on the water to rotate the camera. Use M or Map & log to select a waypoint. Press E or Explore near a beacon to read a memory and make a decision for the whole team.
 
 Visit any three sites to activate the Observatory. Continue exploring for more story choices or return to the center to finish. The first accepted choice at each site is shared and final. A specific combination of discoveries reveals a third ending. New expedition generates a different room code to share.
 

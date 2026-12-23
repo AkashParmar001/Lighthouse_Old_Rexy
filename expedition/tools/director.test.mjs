@@ -24,3 +24,18 @@ for(let a=0;a<4;a++){
   assert(r.song);assert(q.bag.includes('Luma music box'));
  });
 }
+
+test('all twelve roles apply their own relay effects',()=>{
+ for(let seat=0;seat<12;seat++){
+  const p={seat,avatar:seat%4,bag:[],air:40,x:sites[0][1],z:sites[0][2]};
+  const q={seat:(seat+1)%12,air:10,bag:[],x:0,z:0};
+  const relay={tasks:[{seat,id:0},{seat:q.seat,id:1}],misses:0};
+  const r={relay,book:[{id:0}],players:new Map([[1,p],[2,q]]),ending:null,level:0};
+  useSkill(r,p,100);
+  const checks=[relay.chart,relay.until===45100,relay.decoded,relay.until===70100,
+   relay.survey,p.tank,relay.melody,q.air===100,relay.tracking,p.air===60&&q.air===30,
+   relay.amplified,p.torch&&q.torch];
+  assert.equal(checks[seat],true,'skill '+seat);
+  assert.match(useSkill(r,p,101),/already armed/);
+ }
+});

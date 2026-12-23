@@ -9,7 +9,7 @@ async function send(p,action,expected=200){
  if(response.ok)p.key=data.key;
  return data;
 }
-const team=Array.from({length:4},(_,avatar)=>({avatar,x:(avatar-1.5)*3,z:21}));
+const team=Array.from({length:4},(_,avatar)=>({avatar,size:4,x:(avatar-1.5)*3,z:21}));
 for(const p of team)await send(p);
 await send({...team[0],key:null},null,409);
 assert.equal((await send(team[0])).players.length,4);
@@ -110,3 +110,16 @@ assert((await vaultStep('unlock',1)).vault.open);
 for(let i=0;i<3;i++)await vaultStep(null,2);
 assert((await vaultStep('equip')).players[0].tank);
 console.log('PASS: vault throw, torch, door and tank on host');
+
+const twelve=randomUUID().slice(0,8).toUpperCase();
+const claim=(specialty,avatar=specialty%4)=>fetch(new URL('/sync',process.argv[2]),{
+ method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:twelve,avatar,specialty,x:0,z:21,yaw:0})
+});
+assert.equal((await claim(9,0)).status,400);
+const claims=await Promise.all([...Array.from({length:12},(_,i)=>claim(i)),claim(7)]);
+assert.equal(claims.filter(r=>r.status===409).length,1);
+const crew12=await Promise.all(claims.filter(r=>r.ok).map(r=>r.json()));
+for(const field of ['role','ability'])assert.equal(new Set(crew12.map(p=>p.mission[field])).size,12);
+assert.equal(new Set(crew12.map(p=>p.seat)).size,12);
+assert.equal((await claim(3)).status,409);
+console.log('PASS: 12 unique roles and skills, competing claims and room limit');

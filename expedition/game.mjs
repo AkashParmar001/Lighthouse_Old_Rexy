@@ -1,3 +1,4 @@
+import {roles} from './specialties.mjs';
 import {chamber,sound} from './engine/deep.mjs';
 import {available,labels,separate,distance,vaultX} from './engine/vault.mjs';
 import {setFootprints,swim,motion,ground,arches,devices,cameraArm} from './engine/physics.mjs';
@@ -153,16 +154,39 @@ const motes=new T.Points(points,new T.PointsMaterial({color:0xabfff9,size:.106,t
 let mySeat=-1,selected=0,key='',code='',book=[],ending=null,players=[],x=0,z=21,yaw=PI,heading=0,tilt=.39,near=-1,target=-1,online=true,playing=false,endingSeen=false;
 const room=new URLSearchParams(location.search).get('room');
 if(room&&/^[A-Z0-9]{3,10}$/.test(room))$('code').value=room;
-function select(i){
- selected=i;
- $('notice').textContent='';
- $('quote').textContent=crew[i][3];
- [...$('cards').children].forEach((b,k)=>b.classList.toggle('chosen',i===k))
+let specialty=0,taken=[],full=false;
+function optionsFor(i){return [i,i+4,i+8].filter(id=>!taken.includes(id))}
+function showSkill(){
+ $('quote').textContent=full?'Room full. Try another code.':taken.includes(specialty)?'Choose another available role.':roles[specialty][2];
+ $('enter').disabled=full||taken.includes(specialty);
 }
-crew.forEach(([name,role,color],i)=>{
- const b=document.createElement('button');b.innerHTML=name+'<i>'+role+'</i><span>…</span>';b.style.color=color;b.onclick=()=>{select(i);$('enter').disabled=false};$('cards').append(b)
+function select(i,manual=true){
+ selected=i;
+ const picker=$('specialty');
+ const available=optionsFor(i);
+ if(manual&&!available.includes(specialty))specialty=available[0]??i;
+ picker.replaceChildren();
+ for(const id of [i,i+4,i+8]){
+  const [role,ability]=roles[id];
+  const option=new Option(role+' • '+(taken.includes(id)?'Taken':ability),String(id));
+  option.disabled=taken.includes(id);
+  picker.add(option);
+ }
+ picker.value=String(specialty);
+ picker.disabled=full||!available.length;
+ [...$('cards').children].forEach((b,k)=>{
+  const open=full?0:optionsFor(k).length;
+  b.disabled=!open;b.classList.toggle('chosen',i===k);
+  b.querySelector('span').textContent=open?open+' available':'Full';
+ });
+ showSkill();
+}
+$('specialty').onchange=()=>{specialty=Number($('specialty').value);showSkill()};
+crew.forEach(([name,,color],i)=>{
+ const b=document.createElement('button');b.innerHTML=name+'<i>'+roles[i][0]+' + 2</i><span>…</span>';b.style.color=color;
+ b.onclick=()=>{$('notice').textContent='';select(i)};$('cards').append(b);
 });select(0);
-for(let n=1;n<=12;n++)$('size').add(new Option(String(n),String(n),n===4,n===4));
+for(let n=1;n<=12;n++)$('size').add(new Option(String(n),String(n),n===12,n===12));
 let poll=0;
 async function refreshRoles(){
  if(playing||busy)return;
@@ -171,18 +195,14 @@ async function refreshRoles(){
  try{
   const response=await fetch('/roles?code='+roomCode+'&size='+$('size').value);
   if(!response.ok)throw Error();
-  const {capacity,used,free}=await response.json();
+  const {capacity,used,taken:occupied}=await response.json();
   if(ticket!==poll||playing||busy)return;
   $('size').value=capacity;
   $('size').disabled=used>0;
-  $('count').textContent=used===capacity?'Room full':used+' / '+capacity+' joined'+(capacity%4&&capacity>4?' · Shared extra seats':'');
-  [...$('cards').children].forEach((button,i)=>{
-   button.disabled=!free[i];
-   button.querySelector('span').textContent=free[i]?free[i]+' open':'Full';
-  });
-  $('enter').disabled=!free[selected];
-  if(!free[selected])$('quote').textContent=used===capacity?'Try another room code.':'Choose an open role.';
-  else $('quote').textContent=crew[selected][3];
+  taken=occupied;full=used>=capacity;
+  $('count').textContent=full?'Room full':used+' / '+capacity+' joined';
+  if(document.activeElement!==$('specialty')||taken.includes(specialty)||full)select(selected,false);
+  else showSkill();
  }catch{if(ticket===poll)$('count').textContent='Reconnecting…'}
 }
 $('size').onchange=refreshRoles;
@@ -407,7 +427,7 @@ function scoreboard(ms){
   b.classList.toggle('active',following===p.seat);
   const task=state.relay?.tasks.find(t=>t.seat===p.seat);
   b.style.color=crew[p.avatar][2];
-  b.textContent=callSign(p.avatar,p.seat)+' • '+crew[p.avatar][1]+'  ('+Math.round(p.x)+', '+Math.round(p.z)+')\n'+
+  b.textContent=callSign(p.avatar,p.seat)+' • '+roles[p.seat][0]+'  ('+Math.round(p.x)+', '+Math.round(p.z)+')\n'+
    (p.bag.join(' · ')||'No items')+(task?'\n'+sites[task.id][0]+(task.ready?' ✓':' …'):'');
  }
  for(const b of [...container.children])if(!active.has(b.id))b.remove();
@@ -420,7 +440,7 @@ async function sync(action){
  busy=true;const send=pending;pending=null;
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500);
  try{
- const res=await fetch('/sync',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({code,key,resume:!playing,lift:bodyMotion.lift,avatar:selected,size:Number($('size').value),x,z,yaw,action:send})});
+ const res=await fetch('/sync',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({code,key,resume:!playing,lift:bodyMotion.lift,avatar:selected,specialty,size:Number($('size').value),x,z,yaw,action:send})});
  const data=await res.json();if(res.status===410){sessionStorage.removeItem('dive:'+code);key='';location.reload();return}if(res.status===503){online=false;if(!playing)$('notice').textContent=data;else if(send)dialog('Decision paused',String(data));return}if(!res.ok)throw Error(data);
  key=data.key;receive(data);
  if(data.notice)tip(data.notice);
@@ -573,7 +593,7 @@ function tick(ms){
  if(nearDevice>=0)$('action').textContent=devices[nearDevice].name;
  else if(near>=0)$('action').textContent='Explore '+sites[near][0];
  $('height').textContent=(bodyMotion.current>.3?'Current • ':'')+(bodyMotion.lift+1.25).toFixed(1)+' m above bed';
- $('identity').textContent=callSign(selected,mySeat).toUpperCase()+'  /  '+code+'  •  '+players.length+' online';
+ $('identity').textContent=callSign(selected,mySeat).toUpperCase()+' • '+roles[mySeat][0]+' / '+code+'  •  '+players.length+' online';
  let note=book.length>=3?'Observatory open • Explore or decide':'Follow a beacon • Find 3 memories';
  if(state.mission)note=state.mission.text;
  if(target>=0){const d=devices[target-sites.length], [name,u,v]=d?[d.name,d.x,d.z]:sites[target],angle=Math.atan2(u-x,z-v)+heading;note=['↑','↗','→','↘','↓','↙','←','↖'][(8+Math.round(angle*4/PI))%8]+' '+name+' • '+Math.round(Math.hypot(x-u,z-v))+' m'}

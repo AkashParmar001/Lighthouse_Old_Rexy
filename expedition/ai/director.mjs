@@ -1,8 +1,9 @@
-import {callSign,sites,crew} from '../lore.mjs';
+import {roles} from '../specialties.mjs';
+import {callSign,sites} from '../lore.mjs';
 
 const relics=[['Chime','Felt'],['Living seed','Orange'],['Lantern','Silver ring'],['Stone hand','Sealed note'],['Gear pair','Gear tooth'],['Voiced wax','Cylinder']];
-export const abilities=['Chart a current','Repair relay','Read the inscription','Shield the signal'];
-const rewards=['Tide chart','Copper coupling','Decoded vow','Storm shield'];
+export const abilities=roles.map(r=>r[1]);
+const rewards=['Tide chart','Copper coupling','Decoded vow','Storm shield','Survey map','Rebreather','Music sheet','Rescue kit','Tracking compass','Supply pack','Amplifier','Light prism'];
 const distance=(p,id)=>Math.hypot(p.x-sites[id][1],p.z-sites[id][2],p.lift||0);
 export function event(r,text,now=Date.now()){
  r.log=[...(r.log||[]),{at:now,text}].slice(-16);
@@ -49,20 +50,20 @@ export function useSkill(r,p,now){
  const m=r.relay,t=m?.tasks.find(t=>t.seat===p.seat);
  if(!m||m.solved)return 'No active relay.';
  if(t){
-  if(distance(p,t.id)>6)return 'Move within six metres of '+sites[t.id][0]+'.';
+  if(distance(p,t.id)>(m.amplified?10:6))return (m.amplified?'Move within ten metres of ':'Move within six metres of ')+sites[t.id][0]+'.';
   if(t.ready)return 'Signal already armed.';
   t.ready=true;
   if(!m.until)m.until=now+Math.min(90,25+10*m.misses+10*r.level)*1000+(m.reserve||0);
   m.reserve=0;
  }else{
-  if(!r.book.some(b=>distance(p,b.id)<=6))return 'Support your team from a recovered beacon.';
+  if(!r.book.some(b=>distance(p,b.id)<=(m.amplified?10:6)))return 'Support your team from a recovered beacon.';
   m.support??=[];
   if(m.support.includes(p.seat))return 'Support already delivered.';
   m.support.push(p.seat);
  }
  const name=callSign(p.avatar,p.seat);
- if(!p.bag.includes(rewards[p.avatar]))p.bag.push(rewards[p.avatar]);
- switch(p.avatar){
+ if(!p.bag.includes(rewards[p.seat]))p.bag.push(rewards[p.seat]);
+ switch(p.seat){
   case 0: m.chart=true;break;
   case 1:
   case 3:{
@@ -72,9 +73,20 @@ export function useSkill(r,p,now){
    break;
   }
   case 2: m.decoded=true;break;
+  case 4: m.survey=true;break;
+  case 5: p.tank=true;break;
+  case 6: m.melody=true;break;
+  case 7:{
+   const patient=[...r.players.values()].sort((a,b)=>(a.air??100)-(b.air??100))[0];
+   patient.air=100;patient.emergency=false;break;
+  }
+  case 8: m.tracking=true;break;
+  case 9: for(const a of r.players.values())a.air=Math.min(100,(a.air??100)+20);break;
+  case 10: m.amplified=true;break;
+  case 11: for(const a of r.players.values())a.torch=true;break;
 
  }
- event(r,name+' • '+abilities[p.avatar],now);
+ event(r,name+' • '+abilities[p.seat],now);
  if(!t)return 'Support delivered. Your team can finish the relay.';
  if(m.tasks.every(a=>a.ready)){
   m.solved=true;m.until=0;
@@ -92,11 +104,17 @@ export function guide(r,p,now){
  const target=assigned?task.id:r.book.length>=3?6:nearby[0];
  const label=sites[target][0];
  const timing=r.relay?.until?' • '+Math.max(0,Math.ceil((r.relay.until-now)/1000))+'s':'';
- let text=assigned?(task.ready?'Hold signal • Partner needed':abilities[p.avatar]+' • '+label)+timing:
+ let text=assigned?(task.ready?'Hold signal • Partner needed':abilities[p.seat]+' • '+label)+timing:
    target===6?'Observatory open':r.level?'Search '+label:'Find three memories';
  if(r.level>=2||r.relay?.chart)text+=' • '+Math.round(distance(p,target))+' m';
  if(r.level===3)text+=' • '+(assigned?'Use your role at the beacon':'Explore the beacon');
- return {target,text,assigned:!!assigned,ability:abilities[p.avatar],role:crew[p.avatar][1]};
+ if(r.relay?.survey&&nearby.length)text+=' • Nearest: '+sites[nearby[0]][0];
+ if(r.relay?.melody)text+=' • Melody: '+r.book.slice(0,3).map(b=>sites[b.id][0]).join(' / ');
+ if(r.relay?.tracking&&!r.relay.solved){
+  const partner=[...r.players.values()].find(a=>a!==p&&r.relay.tasks.some(t=>t.seat===a.seat));
+  if(partner)text+=' • '+callSign(partner.avatar,partner.seat)+' '+Math.round(Math.hypot(partner.x-p.x,partner.z-p.z))+' m';
+ }
+ return {target,text,assigned:!!assigned,ability:abilities[p.seat],role:roles[p.seat][0]};
 }
 export function tune(r,p,note,now){
  if(!r.relay?.solved||r.song||r.ending!==null||r.book.length<3||distance(p,6)>6)return 'Find three memories and restore the relay, then visit the Observatory.';

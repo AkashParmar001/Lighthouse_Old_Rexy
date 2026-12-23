@@ -36,10 +36,13 @@
 .cast #gear,.cast #tip,.cast #air{display:none}
 @media(max-width:740px){#tip{top:34%;width:80%;max-width:80%}#gear button,#lamp,#vault,#audio{font-size:12px;padding:6px 7px}#gear{bottom:77px;right:10px}#action{bottom:172px}}
 @media(max-height:500px){#gear{bottom:67px}#tip{top:4%;max-width:35%}#action{bottom:120px}#info{max-width:30vw}#height{display:none}}
+#specialty{color:#ffda91;background:#052737;border:1px solid #639592;border-radius:8px;padding:6px;max-width:78vw;font:14px system-ui}
+#rolePicker{margin:5px auto}#rolePicker #quote{display:block;font:13px/1.3 system-ui;margin:4px auto;max-width:440px;min-height:1.3em}
+@media(max-height:540px){#rolePicker #quote{font-size:11px;margin:1px}#specialty{padding:2px}}
 </style>
 <canvas id=world></canvas>
 <div id=pick><div id=heading><small>TORCH TOGETHER　 /　 LUMA</small><h1>The Thirteenth Hour</h1><p>Inez vanished when the city sank. Twelve years later, her signal has returned. Choose your diver and follow it into the deep.</p></div>
-<div id=bottom><div id=capacity><label>Group size <select id=size></select></label><output id=count></output></div><div id=cards></div><p id=quote></p><div id=notice></div><label>Room　<input id=code aria-label="Room name" maxlength=10 value=LUMA></label> <button class=go id=enter>Begin dive →</button><button id=watch>Watch</button></div></div>
+<div id=bottom><div id=capacity><label>Group size <select id=size></select></label><output id=count></output></div><div id=cards></div><div id=rolePicker><label>Role <select id=specialty></select></label><div id=quote></div></div><div id=notice></div><label>Room　<input id=code aria-label="Room name" maxlength=10 value=LUMA></label> <button class=go id=enter>Begin dive →</button><button id=watch>Watch</button></div></div>
 <div id=hud hidden><div id=info><small id=identity></small><div id=mission></div><div id=height></div><div id=air></div><button id=echo>✧ ECHO</button> <button id=quest>Mission</button><div><button id=lamp>Torch</button> <button id=vault>Vault</button> <button id=audio>Sound</button></div></div><aside id=booth hidden><small>CAMERA</small><div><button id=onAir hidden>Go live</button><button id=tuneIn>Host feed</button><button id=autoCam>Auto</button><button id=freeCam>Free</button><button id=wideCam>Map</button><button id=leave>Exit</button></div><div id=roster></div><small>LIVE LOG</small><div id=feed></div></aside><canvas id=map width=300 height=300></canvas><div id=tip hidden></div><div id=gear></div><div id=depth><button id=rise>↑ Rise</button><button id=dive>↓ Dive</button></div><div id=stick><div id=nub></div></div><button id=action class=go hidden></button><button id=journal>Map & log</button><div id=help>WASD swim · Space rise · C dive · Drag to look · E use</div></div>
 <div id=panel hidden><article id=paper></article></div>
 <script type=importmap>{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script><script type=module src="./game.mjs"></script></html>
