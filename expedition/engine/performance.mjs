@@ -61,3 +61,10 @@ export class FrameClock{
   return Math.min(.2,elapsed/1000);
  }
 }
+
+export function renderRatio(width,height,dpr,device,high,target,scale){
+ const cpu=device==='CPU';
+ const quality=cpu?(high?1:.8):high?(width<700?1.25:1.65):.85;
+ const pixels=cpu?640*480:!high||target===30?1280*720:target>=90?1600*900:1920*1080;
+ return Math.min(dpr,quality,Math.sqrt(pixels/(width*height)))*scale;
+}

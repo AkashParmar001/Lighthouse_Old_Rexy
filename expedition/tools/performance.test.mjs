@@ -39,3 +39,13 @@ test('swimmers cover similar distance through slow frames and high refresh',()=>
  };
  assert(Math.abs(run(8)-run(120))<.08);
 });
+import {renderRatio} from '../engine/performance.mjs';
+
+test('resolution budgets bound high-density displays and preserve native small screens',()=>{
+ for(const [device,high,target,max] of [['GPU',true,60,1920*1080],['GPU',true,120,1600*900],['GPU',false,60,1280*720],['CPU',false,60,640*480]]){
+  const ratio=renderRatio(1920,1080,2,device,high,target,1);
+  assert(1920*1080*ratio*ratio<=max+1);
+  assert.equal(renderRatio(1920,1080,2,device,high,target,.5),ratio/2);
+ }
+ assert.equal(renderRatio(800,600,1,'GPU',true,60,1),1);
+});

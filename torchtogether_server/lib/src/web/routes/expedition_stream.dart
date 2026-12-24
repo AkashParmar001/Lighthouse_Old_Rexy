@@ -69,37 +69,30 @@ class ExpeditionStream extends Route {
       ai?['team'] ?? {},
       ai?['events'] ?? [],
     ];
-    // Keep the authoritative snapshot and its queryable summaries atomic.
-    await s.db.transaction((tx) async {
-      await s.db.unsafeExecute(
-        '''
+    // One atomic statement. Summaries depend on the parent upsert via RETURNING.
+    final statements = <String>[
+      '''saved AS (
         INSERT INTO luma_local_checkpoint(code,snapshot) VALUES(@code,@data)
         ON CONFLICT(code) DO UPDATE SET snapshot=excluded.snapshot,updated=now()
-      ''',
-        transaction: tx,
-        parameters: QueryParameters.named({
-          'code': code,
-          'data': jsonEncode(snapshot),
-        }),
-      );
-      final statements = <String>[];
-      for (var i = 0; i < _sections.length; i++) {
-        statements.add('''part$i AS (
+        RETURNING code
+      )''',
+    ];
+    for (var i = 0; i < _sections.length; i++) {
+      statements.add('''part$i AS (
           INSERT INTO luma_ai_${_sections[i]} AS a(code,payload)
-          VALUES(@code,cast(@parts as jsonb)->$i)
+          SELECT code,cast(@parts as jsonb)->$i FROM saved WHERE true
           ON CONFLICT(code) DO UPDATE SET payload=excluded.payload
           WHERE a.payload IS DISTINCT FROM excluded.payload
         )''');
-      }
-      await s.db.unsafeQuery(
-        "WITH ${statements.join(',')} SELECT 1",
-        transaction: tx,
-        parameters: QueryParameters.named({
-          'code': code,
-          'parts': jsonEncode(parts),
-        }),
-      );
-    });
+    }
+    await s.db.unsafeQuery(
+      "WITH ${statements.join(',')} SELECT code FROM saved",
+      parameters: QueryParameters.named({
+        'code': code,
+        'data': jsonEncode(snapshot),
+        'parts': jsonEncode(parts),
+      }),
+    );
   }, enableLogging: false);
 
   @override

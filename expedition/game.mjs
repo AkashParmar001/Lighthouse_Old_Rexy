@@ -1,4 +1,4 @@
-import {FrameClock,mode,rendererType} from './engine/performance.mjs';
+import {FrameClock,mode,rendererType,renderRatio} from './engine/performance.mjs';
 import {charts,region,opened,cleared,terminals} from './engine/atlas.mjs';
 import {districts} from './engine/districts.mjs';
 import {ocean,recorder} from './engine/ocean.mjs';
@@ -40,8 +40,7 @@ quality();
 $('detail').onclick=()=>{high=!high;localStorage.setItem('lumaDetail',high?'high':'light');quality();clock.reset();resize()};
 function resize(){
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
- const limit=device==='CPU'?Math.min(high?1:.8,1080/innerWidth,720/innerHeight):high?(innerWidth<700?1.25:1.65):.85;
- const ratio=Math.min(devicePixelRatio,limit)*clock.scale;
+ const ratio=renderRatio(innerWidth,innerHeight,devicePixelRatio,device,high,clock.target,clock.scale);
  renderer.setDrawingBufferSize(innerWidth,innerHeight,ratio);
  canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';
 }
