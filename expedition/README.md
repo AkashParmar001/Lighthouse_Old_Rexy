@@ -154,7 +154,7 @@ From expedition run `npm test`, `npm run test:echo` and `node tools/worker-recov
 
 ## Windows laptop mode
 
-Open **Start Laptop Mode.cmd** in the extracted game folder. This starts an isolated Microsoft Edge profile and a loopback-only host using a free TCP port. It requests SwiftShader and checks the WebGL renderer before loading the world. If verification fails, close the window. There is no automatic switch to native GPU rendering. Graphics are limited to 24 FPS and 900 × 600 internal pixels. Windows and Edge can still use drivers outside the WebGL scene.
+Open **Start Laptop Mode.cmd** in the extracted game folder. This starts an isolated Microsoft Edge profile and a loopback-only host using a free TCP port. Edge selects the available WebGL 2 renderer automatically. To force software rendering, run `node tools/laptop.mjs --cpu` from expedition. Choose Battery Saver (30), Balanced (default 60), Performance (90), Ultra (120) or Uncapped in the lobby. Targets depend on hardware and display refresh. The readout shows the detected renderer, measured FPS and dynamic resolution as a percentage of the quality preset. Unidentified devices show WebGL.
 
 Start with **SOLO** and group size 1. Press **Begin dive**, close the briefing, then press **F** near Reception. Wait three seconds, read the card and choose the supporting records. Use **M** for routes. Close the game window to stop hosting. Laptop save files are stored separately under `%LOCALAPPDATA%\Luma\LaptopSaves`. A new launch uses a fresh port, so rejoin with the same room code. An abandoned seat may take 30 seconds to expire.
 

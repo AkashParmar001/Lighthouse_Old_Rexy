@@ -50,12 +50,13 @@ export function ocean(scene,level,sand,group,obj,scenery,divers){
     diffuseColor.rgb+=vec3(.07,.16,.13)*exp(-7.*v);
    }`);
  };
- // Branching sea fans and their luminous polyps share two instanced meshes.
+ // Branching sea fans and their luminous polyps are batched by patch for frustum culling.
  let seed=3801;
  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const lobby=group(scene);
  function garden(parent,count,preview){
-  const stems=[],tips=[];
+  const patches=new Map();
+  let stems,tips;
   const o=new T.Object3D();
   function arm(x,y,z,a,len,depth,color,turn){
    const dx=sin(a)*len,dy=cos(a)*len;
@@ -69,14 +70,24 @@ export function ocean(scene,level,sand,group,obj,scenery,divers){
   for(let i=0;i<count;i++){
    const x=preview?(i%2?1:-1)*(3.2+rnd()*4):rnd()*162-81;
    const z=preview?rnd()*5-4:rnd()*162-81;
+   const key=preview?0:Math.floor(x/32)+16*Math.floor(z/32);
+   if(!patches.has(key))patches.set(key,{stems:[],tips:[]});
+   ({stems,tips}=patches.get(key));
    arm(x,preview?-.85:ground(x,z)-.12,z,rnd()-.5,.33+rnd()*.78,4,
     new T.Color([0xf95353,0xff9960,0x19bba8,0xca68bb][i%4]),preview?rnd()-.5:rnd()*PI);
   }
-  const fan=new T.InstancedMesh(new T.CylinderGeometry(.7,1,1,5),new T.MeshStandardMaterial({roughness:.83}),stems.length);
-  stems.forEach(([m,c],i)=>{fan.setMatrixAt(i,m);fan.setColorAt(i,c)});
-  const buds=new T.InstancedMesh(new T.IcosahedronGeometry(1),new T.MeshBasicMaterial({color:0xffce99}),tips.length);
-  tips.forEach((m,i)=>buds.setMatrixAt(i,m));parent.add(fan,buds);
-  return [fan,buds];
+  const stemGeo=new T.CylinderGeometry(.7,1,1,5);
+  const stemMat=new T.MeshStandardMaterial({roughness:.83});
+  const tipGeo=new T.IcosahedronGeometry(1);
+  const tipMat=new T.MeshBasicMaterial({color:0xffce99});
+  const bed=group(parent);
+  for(const {stems,tips} of patches.values()){
+   const fan=new T.InstancedMesh(stemGeo,stemMat,stems.length);
+   stems.forEach(([m,c],i)=>{fan.setMatrixAt(i,m);fan.setColorAt(i,c)});
+   const buds=new T.InstancedMesh(tipGeo,tipMat,tips.length);
+   tips.forEach((m,i)=>buds.setMatrixAt(i,m));bed.add(fan,buds);
+  }
+  return [bed];
  }
  const beds=[...garden(lobby,20,true),...garden(level,142,false)];
  const dial=group(lobby,0,.75,-5);
