@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luma · Expedition server</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;color:#e7faf8;background:radial-gradient(ellipse at 75% -15%,#14677b,transparent 68%),#031925;font:17px/1.55 system-ui}
+main{width:min(90%,760px);padding:52px 0}small{letter-spacing:.21em;color:#77f2de;font-weight:700}h1{font:normal clamp(44px,8vw,82px)/1 Georgia;color:#ffe6af;letter-spacing:-.035em;margin:22px 0}p{max-width:58ch}section{margin-top:38px;border-top:1px solid #7cceca60;padding-top:20px}a,output{color:#83efd4}output{font-weight:600;display:block}a{margin-right:1.3em;display:inline-block;padding:8px 0}svg{width:96px;float:right}
+</style>
+<main>
+<svg viewBox="0 0 120 120" fill="none" stroke="#87eddb" aria-hidden="true"><circle cx="60" cy="60" r="56"/><circle cx="60" cy="60" r="43" stroke-width="5" stroke-dasharray="1 5"/><path d="M60 7V113M7 60H113M30 90L90 30"/><path fill="#ffdf9d" stroke="none" d="M90 30L66 66L30 90L54 54Z"/></svg>
+<small>LUMA &nbsp; / &nbsp; NEREUS</small>
+<h1>The Last Expedition</h1>
+<p>Fifteen records. Five districts. One missing name. A crew of up to twelve divers investigates the disappearance of a research expedition.</p>
+<section><small>SERVERPOD BACKEND</small>
+<p>The game runs on a separate host. This service supports room recovery and story validation. The check below tests a sample story decision without opening a room.</p>
+<output id="status" aria-live="polite">Checking the story service…</output>
+<a id="check" href="/expedition/v1/endings?state=00--0-">Inspect the decision</a>
+<a href="/assets/assets/config.json">View API address</a></section>
+</main>
+<script>
+const result=document.getElementById('status');
+fetch(document.getElementById('check').href,{cache:'no-store'}).then(r=>r.json()).then(data=>{
+ if(data.version!==1||data.state!=='00--0-'||data.options!==3)throw Error();
+ result.textContent='Story service online · 3 endings available for this sample';
+}).catch(()=>result.textContent='Story service unavailable. Try again shortly.');
+</script></html>

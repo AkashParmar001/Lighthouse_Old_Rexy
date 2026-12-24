@@ -149,3 +149,11 @@ From expedition run `npm test`, `npm run test:echo` and `node tools/worker-recov
 **Android build**. Set JAVA_HOME to JDK 17 and ANDROID_HOME to the Android SDK with platform android-37.0 and build tools 36.0.0. Run `./phone/build.ps1 -Output C:\Builds\Luma.apk` with an existing private output folder outside the repo. The script creates a development signing key beside the APK for local testing only. Use a separate protected release key for store distribution.
 
 **Demo walkthrough**. Start with the harbour chart, light a torch at Reception, show the shared evidence board and ask ECHO for the next clue. Demonstrate the two branch routes on Atlas. The illustrated introduction and chart are skippable. The first scan takes three seconds. The optional model and dependencies stay on the laptop.
+
+## Windows laptop mode
+
+Open **Start Laptop Mode.cmd** in the extracted game folder. This starts an isolated Microsoft Edge profile and a loopback-only host using a free TCP port. It requests SwiftShader and checks the WebGL renderer before loading the world. If verification fails, close the window. There is no automatic switch to native GPU rendering. Graphics are limited to 24 FPS and 900 × 600 internal pixels. Windows and Edge can still use drivers outside the WebGL scene.
+
+Start with **SOLO** and group size 1. Press **Begin dive**, close the briefing, then press **F** near Reception. Wait three seconds, read the card and choose the supporting records. Use **M** for routes. Close the game window to stop hosting. Laptop save files are stored separately under `%LOCALAPPDATA%\Luma\LaptopSaves`. A new launch uses a fresh port, so rejoin with the same room code. An abandoned seat may take 30 seconds to expire.
+
+The game runs without a soundtrack when the optional 50-second Sound export is absent. Existing effects have their own built-in playback. The sound toggle mutes both.

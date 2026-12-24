@@ -1,8 +1,12 @@
+import {endpoint} from './serverpod.mjs';
 import {mkdirSync,readFileSync,readdirSync,writeFileSync,renameSync,statSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 export const digest=key=>createHash('sha256').update(key).digest('hex');
-const secret=process.env.LUMA_LOCAL_KEY;
+const project=process.env.LUMA_CLOUD_PROJECT;
+const secret=project?process.env.LUMA_CLOUD_KEY:process.env.LUMA_LOCAL_KEY;
+if(project&&(process.env.LUMA_LOCAL_KEY||!secret||!/^[0-9a-f]{64}$/.test(secret)))
+ throw Error('A dedicated Cloud host key is required');
 export const live=Boolean(secret);
 const saves=!live&&process.env.LUMA_SAVE_DIR;
 function checkpoint(code,r){
@@ -17,12 +21,11 @@ let socket,connecting,sequence=0,fresh=true;
 const pending=new Map();
 async function connect(){
  if(connecting)return connecting;
- const url=new URL('/expedition/v1/live',process.env.EXPEDITION_SERVERPOD);
- if(!['localhost','127.0.0.1','[::1]'].includes(url.hostname))throw Error('Use local Serverpod only');
- url.protocol='ws:';
+ const url=new URL('/expedition/v1/live',endpoint(process.env.EXPEDITION_SERVERPOD,project));
+ url.protocol=project?'wss:':'ws:';
  connecting=new Promise((resolve,reject)=>{
   const ws=socket=new WebSocket(url);
-  const timer=setTimeout(()=>ws.close(),6000);
+  const timer=setTimeout(()=>ws.close(),project?18000:6000);
   ws.onopen=()=>ws.send(JSON.stringify({secret}));
   ws.onmessage=({data})=>{
    const m=JSON.parse(data);
@@ -42,7 +45,7 @@ async function exchange(message){
  await connect();
  const id=++sequence;
  return new Promise((resolve,reject)=>{
-  const timer=setTimeout(()=>socket.close(),4000);
+  const timer=setTimeout(()=>socket.close(),project?10000:4000);
   pending.set(id,data=>{
    clearTimeout(timer);pending.delete(id);
    if(data===undefined)reject(Error('Lost Serverpod stream'));
@@ -69,13 +72,24 @@ export async function loadRooms(){
   r.players=new Map(r.players);
   rooms.set(code,r);
  }
- console.log('Local Serverpod connected • '+rooms.size+' PostgreSQL checkpoints');
+ console.log((project?'Cloud':'Local')+' Serverpod connected • '+rooms.size+' PostgreSQL checkpoints');
  return rooms;
 }
 export async function frame(code,r,player,save=false){
  const all=[...r.players.values()];
  if(!live){
   if(saves&&r.nereus&&(save||Date.now()-(r.saved||0)>5000))checkpoint(code,r);
+  return all;
+ }
+ // Keep movement local. Checkpoint actions and periodic snapshots across the WAN.
+ if(project){
+  if(save||Date.now()-(r.saved||0)>10000){
+   const {stream,saved,...data}=r;
+   const previous=r.saved;
+   r.saved=Date.now();
+   try{await exchange({op:'save',code,snapshot:{...data,players:[...r.players]}})}
+   catch(e){r.saved=previous;r.dirty=true;throw e}
+  }
   return all;
  }
  // A new stream needs a full roster for each room before accepting deltas.

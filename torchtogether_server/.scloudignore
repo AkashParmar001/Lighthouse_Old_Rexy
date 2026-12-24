@@ -1,0 +1,10 @@
+config/passwords*.yaml
+config/firebase_service_account_key.json
+.env*
+.dart_tool/
+.serverpod/
+build/
+test/
+**/*.pem
+**/*.key
+**/*.log

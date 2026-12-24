@@ -10,7 +10,7 @@ class ExpeditionStream extends Route {
   final Serverpod pod;
   final String secret;
 
-  // Only the authenticated local expedition service uses these tables.
+  // Only the authenticated expedition service uses these tables.
   static const _sections = [
     'player_memory',
     'conversation',
@@ -104,6 +104,9 @@ class ExpeditionStream extends Route {
 
   @override
   Result handleCall(Session session, Request request) {
+    if (request.headers[HeaderName.origin] != null) {
+      return Response.forbidden(body: Body.fromString('Host only'));
+    }
     return WebSocketUpgrade((socket) async {
       var ready = false;
       final timeout = Timer(const Duration(seconds: 5), () {
@@ -113,7 +116,7 @@ class ExpeditionStream extends Route {
       try {
         await for (final event in socket.events) {
           if (event is! TextDataReceived) break;
-          if (event.text.length > 131072) break;
+          if (event.text.length > (ready ? 131072 : 256)) break;
           final m = jsonDecode(event.text) as Map<String, dynamic>;
           if (!ready) {
             if (m['secret'] != secret) break;
@@ -130,6 +133,8 @@ class ExpeditionStream extends Route {
             continue;
           }
           if (m['op'] == 'save') {
+            final snapshot = m['snapshot'] as Map;
+            if ((snapshot['players'] as List).length > 12) break;
             await save(code, m['snapshot'] as Object);
             socket.trySendText(jsonEncode({'id': id, 'data': true}));
             continue;
