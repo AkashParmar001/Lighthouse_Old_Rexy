@@ -32,7 +32,7 @@ const lan=new BlockList();lan.addSubnet(ip,+iface.cidr.split('/')[1]);
 const models=await assets();
 const files=new Map([...models,'engine/vault.mjs','engine/deep.mjs','engine/physics.mjs','engine/reef.mjs','engine/ocean.mjs','engine/atlas.mjs','engine/districts.mjs','engine/models.mjs','node_modules/three/examples/jsm/loaders/GLTFLoader.js',
  'node_modules/three/examples/jsm/utils/BufferGeometryUtils.js','world/sites.json','avatars/crew.json',
- 'story/chapters.json','story/endings.json','index.html','specialties.mjs','game.mjs','lore.mjs','node_modules/three/build/three.module.js','node_modules/three/build/three.core.js'].map(f=>['/'+f,readFileSync(new URL(f,import.meta.url))]));
+ 'story/chapters.json','story/endings.json','index.html','specialties.mjs','game.mjs','engine/performance.mjs','lore.mjs','node_modules/three/build/three.module.js','node_modules/three/build/three.core.js'].map(f=>['/'+f,readFileSync(new URL(f,import.meta.url))]));
 // Restrict optional music to the named local Sound export.
 try{
  const wav=readFileSync(new URL('./music-50s-9333185f61b3.wav',import.meta.url));

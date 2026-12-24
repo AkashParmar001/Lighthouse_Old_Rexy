@@ -29,7 +29,7 @@ Choose one launcher from the same folder. Keep its terminal open during play.
 
 | Mode | PowerShell command | How to join |
 | --- | --- | --- |
-| Solo laptop | `& '.\Start Laptop Mode.cmd'` | Opens Edge with CPU rendering, a 24 FPS cap and group size 1. [Laptop mode details](expedition/README.md#windows-laptop-mode) |
+| Solo laptop | `& '.\Start Laptop Mode.cmd'` | Opens Edge with automatic graphics detection, a 60 FPS default target and group size 1. [Laptop mode details](expedition/README.md#windows-laptop-mode) |
 | Local browser | `& '.\Start The Last Expedition.cmd'` | Open [the investigation lobby](http://127.0.0.1:18815/?case=1) and choose group size 1 for solo play. |
 | Shared Wi-Fi | `& '.\Host on WiFi.ps1'` | Enter the host's private Wi-Fi IPv4 address. Open the printed address on every device and use the same room code. |
 

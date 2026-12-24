@@ -1,3 +1,4 @@
+import {FrameClock,mode,rendererType} from './engine/performance.mjs';
 import {charts,region,opened,cleared,terminals} from './engine/atlas.mjs';
 import {districts} from './engine/districts.mjs';
 import {ocean,recorder} from './engine/ocean.mjs';
@@ -12,29 +13,42 @@ import * as T from './node_modules/three/build/three.module.js';
 import {crew,sites,endings} from './lore.mjs';
 const $=id=>document.getElementById(id),{PI,sin,cos}=Math,tau=2*PI;
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.1,210);
-const laptop=new URLSearchParams(location.search).get('cpu')==='1'||sessionStorage.getItem('cpuOnly')==='1';
+const params=new URLSearchParams(location.search);
+const laptop=params.get('laptop')==='1'||params.get('cpu')==='1';
 const canvas=$('world');
-let software;
-if(laptop){
- sessionStorage.setItem('cpuOnly','1');
- software=canvas.getContext('webgl2',{antialias:false,powerPreference:'low-power'});
- const ext=software?.getExtension('WEBGL_debug_renderer_info');
- if(!ext||!/SwiftShader/i.test(software.getParameter(ext.UNMASKED_RENDERER_WEBGL))){
-  document.body.textContent='Laptop mode paused. Cannot verify the SwiftShader software renderer. Close this tab and use Start Laptop Mode.cmd.';
-  throw Error('Software renderer unavailable');
- }
+const gl=canvas.getContext('webgl2',{antialias:false,powerPreference:'default',alpha:false});
+if(!gl){
+ document.body.textContent='WebGL 2 is unavailable. Enable hardware acceleration or run node tools/laptop.mjs --cpu.';
+ throw Error('WebGL 2 unavailable');
 }
-const renderer=new T.WebGLRenderer({canvas,context:software,antialias:!laptop});
-let high=!laptop&&localStorage.getItem('lumaDetail')!=='light';
+const device=rendererType(gl);
+const renderer=new T.WebGLRenderer({canvas,context:gl});
+const clock=new FrameClock(mode(localStorage.getItem('lumaFPS')));
+let high=(localStorage.getItem('lumaDetail')??(device==='CPU'?'light':'high'))==='high';
+const selector=$('performanceMode');
+selector.value=String(clock.target);$('metrics').textContent=device;
+selector.onchange=()=>{
+ const target=mode(selector.value);
+ localStorage.setItem('lumaFPS',String(target));
+ clock.reset(target);resize();
+};
 function quality(){
- if(laptop){$('quality').textContent='CPU · Light · 24 FPS max';$('quality').disabled=true;return}
- $('quality').textContent=high?'Graphics · High':'Graphics · Light';
- $('quality').setAttribute('aria-pressed',String(high));
+ $('detail').textContent=high?'Graphics · High':'Graphics · Light';
+ $('detail').setAttribute('aria-pressed',String(high));
 }
 quality();
-$('quality').onclick=()=>{high=!high;localStorage.setItem('lumaDetail',high?'high':'light');quality();resize()};
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,laptop?Math.min(.8,900/innerWidth,600/innerHeight):high?(innerWidth<700?1.25:1.65):.85));renderer.setSize(innerWidth,innerHeight)}
-resize();window.onresize=resize;
+$('detail').onclick=()=>{high=!high;localStorage.setItem('lumaDetail',high?'high':'light');quality();clock.reset();resize()};
+function resize(){
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+ const limit=device==='CPU'?Math.min(high?1:.8,1080/innerWidth,720/innerHeight):high?(innerWidth<700?1.25:1.65):.85;
+ const ratio=Math.min(devicePixelRatio,limit)*clock.scale;
+ renderer.setDrawingBufferSize(innerWidth,innerHeight,ratio);
+ canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';
+}
+function resetTiming(){clock.reset(clock.target,clock.scale)}
+document.addEventListener('visibilitychange',resetTiming);
+canvas.addEventListener('webglcontextrestored',()=>{resetTiming();resize()});
+resize();window.onresize=()=>{clock.reset();resize()};
 scene.background=new T.Color(0x146783);scene.fog=new T.FogExp2(0x136581,.021);
 scene.add(new T.HemisphereLight(0xdfffff,0x6687ad,2));
 const sun=new T.DirectionalLight(0xffe3bd,2.4);sun.position.set(-20,35,18);scene.add(sun);
@@ -682,20 +696,20 @@ onkeydown=e=>{if(!playing||e.target.tagName==='INPUT')return;if(e.code==='Space'
   if(e.code==='KeyQ')$('use-drop')?.click();
  }
  if(!e.repeat){if(e.code==='KeyM')journal();if(e.code==='KeyE')inspect();if(e.code==='Escape')close()}keys.add(e.code)};
-onkeyup=e=>keys.delete(e.code);onblur=()=>{keys.clear();joy=[0,0];vertical=0};
+onkeyup=e=>keys.delete(e.code);onblur=()=>{keys.clear();joy=[0,0];vertical=0;pointer=null;$('nub').style.transform=''};
 for(const [name,value] of [['rise',1],['dive',-1]]){
  const button=$(name);
  button.onpointerdown=e=>{button.setPointerCapture(e.pointerId);vertical=value};
  button.onlostpointercapture=()=>{if(vertical===value)vertical=0};
 }
 const stick=$('stick'),world=$('world');
-function steer(e){const r=stick.getBoundingClientRect(),a=e.clientX-r.left-56,b=e.clientY-r.top-56,l=Math.max(35,Math.hypot(a,b));joy=[a/l,b/l];$('nub').style.transform='translate('+joy[0]*35+'px,'+joy[1]*35+'px)'}
+function steer(e){const r=stick.getBoundingClientRect(),a=e.clientX-r.left-r.width/2,b=e.clientY-r.top-r.height/2,l=Math.max(35,Math.hypot(a,b));joy=[a/l,b/l];$('nub').style.transform='translate('+joy[0]*35+'px,'+joy[1]*35+'px)'}
 stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);steer(e)};
 stick.onpointermove=e=>{if(stick.hasPointerCapture(e.pointerId))steer(e)};
 stick.onlostpointercapture=()=>{joy=[0,0];$('nub').style.transform=''};
-world.onpointerdown=e=>{if(!playing)return;world.setPointerCapture(e.pointerId);pointer=[e.clientX,e.clientY]};
-world.onpointermove=e=>{if(!pointer)return;heading-=(e.clientX-pointer[0])*.007;tilt=Math.max(.1,Math.min(1.15,tilt+(e.clientY-pointer[1])*.005));pointer=[e.clientX,e.clientY]};
-world.onlostpointercapture=()=>pointer=null;
+world.onpointerdown=e=>{if(!playing||pointer||!$('panel').hidden)return;world.setPointerCapture(e.pointerId);pointer=[e.clientX,e.clientY,e.pointerId]};
+world.onpointermove=e=>{if(pointer?.[2]!==e.pointerId)return;heading-=(e.clientX-pointer[0])*.007;tilt=Math.max(.1,Math.min(1.15,tilt+(e.clientY-pointer[1])*.005));pointer=[e.clientX,e.clientY,e.pointerId]};
+world.onlostpointercapture=e=>{if(pointer?.[2]===e.pointerId)pointer=null};
 const map=$('map').getContext('2d');
 function radar(){
  map.clearRect(0,0,300,300);map.save();map.translate(150,150);
@@ -722,11 +736,15 @@ function radar(){
  if(watching){map.restore();return}
  map.translate(x*1.42,z*1.4);map.rotate(-heading);map.fillStyle='white';map.beginPath();map.moveTo(0,-17);map.lineTo(-6,-6);map.lineTo(6,-6);map.fill();map.restore();
 }
-let last=0,lastHud=-1;
+let lastHud=-1;
 function tick(ms){
  requestAnimationFrame(tick);
- if(laptop&&(document.hidden||ms-last*1000<1000/24))return;
- let t=ms/1000,dt=Math.min(.08,t-last);last=t;level.visible=playing;
+ if(document.hidden||gl.isContextLost())return;
+ const dt=clock.step(ms);
+ if(dt===null)return;
+ if(clock.resized)resize();
+ if(clock.sampled)$('metrics').textContent=device+' · '+clock.fps+' FPS · '+Math.round(clock.scale*100)+'%';
+ const t=ms/1000;level.visible=playing;
  motes.position.y=sin(t*.5)*2;
  if(!playing){
  const w=Math.min(1,camera.aspect/.9),dist=Math.max(8.35,6.5/camera.aspect);
