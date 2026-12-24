@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {fork} from 'node:child_process';
 import {once} from 'node:events';
-import {mkdtempSync,rmSync} from 'node:fs';
+import {mkdtempSync,rmSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -27,7 +27,14 @@ test('standalone server restores a real torch scan and private seat after restar
   for(let i=0;i<23;i++){await delay(150);c=await send()}
   const answer=c.markers[0].choices.indexOf('The ID card and crew manifest');
   assert.deepEqual((await send({evidence:0,answer})).found,[0]);
-  host.kill();await once(host,'exit');await start();
+  host.kill();await once(host,'exit');
+  const file=join(dir,'DIVE01.json'),saved=JSON.parse(readFileSync(file,'utf8'));
+  saved.players[0][1].last-=60000;
+  writeFileSync(file,JSON.stringify(saved));
+  await start();
+  const lobby=await (await fetch(new URL('/roles?code=DIVE01&size=12',url))).json();
+  assert.equal(lobby.used,0);
+  assert.equal(lobby.capacity,1);
   assert.deepEqual((await send()).found,[0]);
  }finally{host?.kill();rmSync(dir,{recursive:true,force:true})}
 });

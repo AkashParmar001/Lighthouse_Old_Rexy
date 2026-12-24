@@ -80,7 +80,7 @@ http.createServer(async(req,res)=>{
   if(!code||!/^[A-Z0-9]{3,10}$/.test(code)||!Number.isInteger(size)||size<1||size>12)return reply(400,'Invalid lobby');
   const room=rooms.get(code);
   const active=room?[...room.players.values()].filter(p=>Date.now()-p.last<=30000):[];
-  const capacity=active.length?room.size:size;
+  const capacity=active.length||room?.nereus?room.size:size;
   return reply(200,{investigation:!!room?.nereus,capacity,used:active.length,taken:active.map(p=>p.seat),free:vacancies(capacity,active)});
  }
  if(req.method==='GET'){
@@ -152,7 +152,7 @@ http.createServer(async(req,res)=>{
  if(key)return reply(410,'Session expired. Reload to rejoin.');
  if(!Number.isInteger(avatar)||avatar<0||avatar>3)return reply(400,'Pick a diver');
  if(!Number.isInteger(size)||size<1||size>12)return reply(400,'Choose 1–12 players.');
- if(!r.players.size)r.size=size;
+ if(!r.players.size&&!r.nereus)r.size=size;
  const active=[...r.players.values()];
  if(active.length>=r.size)return reply(409,'Room full. Try a different room.');
  // Older clients request a diver only. Preserve their balanced assignment.

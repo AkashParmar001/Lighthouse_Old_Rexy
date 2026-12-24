@@ -220,9 +220,9 @@ async function refreshRoles(){
   const {capacity,used,investigation,taken:occupied}=await response.json();
   if(ticket!==poll||playing||busy)return;
   $('size').value=capacity;
-  $('size').disabled=used>0;
-  $('story').disabled=used>0;
-  if(used){$('story').value=investigation?'case':'classic';storyTitle()}
+  $('size').disabled=used>0||investigation;
+  $('story').disabled=used>0||investigation;
+  if(used||investigation){$('story').value=investigation?'case':'classic';storyTitle()}
   taken=occupied;full=used>=capacity;
   $('count').textContent=full?'Room full':used+' / '+capacity+' joined';
   if(document.activeElement!==$('specialty')||taken.includes(specialty)||full)select(selected,false);
