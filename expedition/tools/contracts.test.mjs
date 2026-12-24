@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {checkData,checkGlb} from './assets.mjs';
-import {encode,options} from '../backend/serverpod.mjs';
+import {encode,options,endpoint} from '../backend/serverpod.mjs';
 import {places,divers} from '../lore.mjs';
 import chapters from '../story/chapters.json' with {type:'json'};
 
@@ -61,4 +61,12 @@ test('every role selection order fills balanced groups of 1–12',()=>{
   }
   walk([],[0,0,0,0]);
  }
+});
+
+test('reject arbitrary remote origins and mixed host credentials',()=>{
+ assert.equal(endpoint(null,'luma-expedition').origin,'https://luma-expedition.serverpod.space');
+ assert.equal(endpoint('http://localhost:8082').port,'8082');
+ for(const project of ['bad.example','user@host','x/path','a:443','Xxx'])assert.throws(()=>endpoint(null,project));
+ assert.throws(()=>endpoint('http://localhost','luma-expedition'));
+ assert.throws(()=>endpoint('http://cloud.example'));
 });

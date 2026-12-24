@@ -12,15 +12,28 @@ import * as T from './node_modules/three/build/three.module.js';
 import {crew,sites,endings} from './lore.mjs';
 const $=id=>document.getElementById(id),{PI,sin,cos}=Math,tau=2*PI;
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.1,210);
-const renderer=new T.WebGLRenderer({canvas:$('world'),antialias:true});
-let high=localStorage.getItem('lumaDetail')!=='light';
+const laptop=new URLSearchParams(location.search).get('cpu')==='1'||sessionStorage.getItem('cpuOnly')==='1';
+const canvas=$('world');
+let software;
+if(laptop){
+ sessionStorage.setItem('cpuOnly','1');
+ software=canvas.getContext('webgl2',{antialias:false,powerPreference:'low-power'});
+ const ext=software?.getExtension('WEBGL_debug_renderer_info');
+ if(!ext||!/SwiftShader/i.test(software.getParameter(ext.UNMASKED_RENDERER_WEBGL))){
+  document.body.textContent='Laptop mode paused. Cannot verify the SwiftShader software renderer. Close this tab and use Start Laptop Mode.cmd.';
+  throw Error('Software renderer unavailable');
+ }
+}
+const renderer=new T.WebGLRenderer({canvas,context:software,antialias:!laptop});
+let high=!laptop&&localStorage.getItem('lumaDetail')!=='light';
 function quality(){
+ if(laptop){$('quality').textContent='CPU · Light · 24 FPS max';$('quality').disabled=true;return}
  $('quality').textContent=high?'Graphics · High':'Graphics · Light';
  $('quality').setAttribute('aria-pressed',String(high));
 }
 quality();
 $('quality').onclick=()=>{high=!high;localStorage.setItem('lumaDetail',high?'high':'light');quality();resize()};
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,high?(innerWidth<700?1.25:1.65):.85));renderer.setSize(innerWidth,innerHeight)}
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,laptop?Math.min(.8,900/innerWidth,600/innerHeight):high?(innerWidth<700?1.25:1.65):.85));renderer.setSize(innerWidth,innerHeight)}
 resize();window.onresize=resize;
 scene.background=new T.Color(0x146783);scene.fog=new T.FogExp2(0x136581,.021);
 scene.add(new T.HemisphereLight(0xdfffff,0x6687ad,2));
@@ -172,7 +185,7 @@ function storyTitle(){
 }
 $('story').onchange=storyTitle;
 if(new URLSearchParams(location.search).get('case')==='1'){
- $('story').value='case';$('code').value='NEREUS';storyTitle();
+ $('story').value='case';$('code').value=laptop?'SOLO':'NEREUS';storyTitle();
 }
 const room=new URLSearchParams(location.search).get('room');
 if(room&&/^[A-Z0-9]{3,10}$/.test(room))$('code').value=room;
@@ -208,7 +221,8 @@ crew.forEach(([name,,color],i)=>{
  const b=document.createElement('button');b.innerHTML=name+'<i>'+roles[i][0]+' + 2</i><span>…</span>';b.style.color=color;
  b.onclick=()=>{$('notice').textContent='';select(i)};$('cards').append(b);
 });select(0);
-for(let n=1;n<=12;n++)$('size').add(new Option(String(n),String(n),n===12,n===12));
+const initialCapacity=laptop?1:12;
+for(let n=1;n<=12;n++)$('size').add(new Option(String(n),String(n),n===initialCapacity,n===initialCapacity));
 let poll=0;
 async function refreshRoles(){
  if(playing||busy)return;
@@ -311,7 +325,27 @@ function tip(text){
 }
 function gear(op){if(!watching&&playing&&$('panel').hidden)sync({gear:op})}
 $('lamp').onclick=()=>gear('torch');
-$('audio').onclick=()=>$('audio').textContent=sound(true)?'Sound':'Muted';
+// Optional offline score. No network request for audio on hosts without the WAV.
+let score=null,trackIndex=-1;
+function updateScore(index){
+ if(!score||!Number.isFinite(score.duration)||score.duration<49.9)return;
+ if(index!==trackIndex||score.currentTime>=(index+1)*10-.08){
+  trackIndex=index;score.currentTime=index*10;
+ }
+}
+function playScore(){
+ if(!document.querySelector('meta[name=luma-score]')||$('story').value!=='case')return;
+ if(!score){
+  score=new Audio('/score.wav');score.volume=.2;score.loop=true;
+  score.ontimeupdate=()=>updateScore(localChart);
+ }
+ score.play().catch(()=>{});
+}
+$('audio').onclick=()=>{
+ const enabled=sound(true);
+ $('audio').textContent=enabled?'Sound':'Muted';
+ if(enabled)playScore();else score?.pause();
+};
 $('vault').onclick=()=>{
  routeVault=!routeVault;
  $('vault').classList.toggle('go',routeVault);
@@ -510,7 +544,7 @@ function receive(data){
     lights.push(root);
    });
    if(!c.ending&&!watching){
-    $('world').animate([{opacity:.12,transform:'scale(1.09)'},{opacity:1,transform:'scale(1)'}],{duration:1700});
+    if(!laptop)$('world').animate([{opacity:.12,transform:'scale(1.09)'},{opacity:1,transform:'scale(1)'}],{duration:1700});
     dialog('The Last Expedition',roles[data.seat]?.[0]+' • '+['You charted the rescue boat’s last course. It crossed its own wake twice.','Your father brought back a brass ticket from this wreck. It was still warm.','You keep the original crew log. Its last page was cut out.','You guarded the sealed pier. Someone walked off the boat after it was empty.'][data.seat%4]+' '+c.intro+' Light '+c.needed+' torch(es) within 5 m of the first marker for three seconds.',[['Start at Lantern Harbour',()=>chart(0)],['All districts',atlas]]);}
   }
   for(const [i,m] of c.markers.entries())lights[i].visible=!m.locked;
@@ -608,7 +642,7 @@ async function sync(action){
  if(send?.evidence!==undefined&&data.notice?.startsWith('That conclusion'))tracking=send.evidence;
  if(send?.travel!==undefined&&data.notice?.startsWith('Arrived')){
   tracking=-1;bodyMotion.vy=bodyMotion.lift=0;keys.clear();
-  $('world').animate([{filter:'brightness(2) blur(6px)'},{filter:'none'}],{duration:720});
+  if(!laptop)$('world').animate([{filter:'brightness(2) blur(6px)'},{filter:'none'}],{duration:720});
   setTimeout(()=>chart(send.travel),0);
  }
  if(!playing)sessionStorage.setItem('dive:'+code,key);
@@ -628,7 +662,7 @@ async function sync(action){
  finally{busy=false;clearTimeout(timer)}
 }
 $('enter').onclick=async()=>{
- sound();
+ sound();playScore();
  if(busy)return;code=$('code').value.trim().toUpperCase();
  if(!/^[A-Z0-9]{3,10}$/.test(code)){$('notice').textContent='Use 3–10 letters or numbers for the room.';return}
  ++poll;$('bottom').inert=true;
@@ -690,7 +724,9 @@ function radar(){
 }
 let last=0,lastHud=-1;
 function tick(ms){
- requestAnimationFrame(tick);let t=ms/1000,dt=Math.min(.08,t-last);last=t;level.visible=playing;
+ requestAnimationFrame(tick);
+ if(laptop&&(document.hidden||ms-last*1000<1000/24))return;
+ let t=ms/1000,dt=Math.min(.08,t-last);last=t;level.visible=playing;
  motes.position.y=sin(t*.5)*2;
  if(!playing){
  const w=Math.min(1,camera.aspect/.9),dist=Math.max(8.35,6.5/camera.aspect);
@@ -765,7 +801,7 @@ function tick(ms){
  });
  spirits.forEach((s,i)=>{s.position.y=ground(s.position.x,s.position.z)+1+.2*sin(t+i);s.lookAt(x,s.position.y,z)});
  beacons.forEach((m,i)=>{m.rotation.y=t;m.position.y=ground(m.position.x,m.position.z)+2.5+sin(t*2+i)*.34;m.visible=!book.some(o=>o.id===i)});
- if(animateDistricts)localChart=animateDistricts(t,state.investigation,x,z,scene,high);
+ if(animateDistricts){localChart=animateDistricts(t,state.investigation,x,z,scene,high);updateScore(localChart)}
  if(t-lastHud>.08){
  lastHud=t;radar();
  if(watching){scoreboard(ms);renderer.render(scene,wide?overhead:camera);return}

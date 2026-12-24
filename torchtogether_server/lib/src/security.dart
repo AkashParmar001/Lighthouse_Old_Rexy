@@ -51,3 +51,18 @@ void enforceSecurity(Serverpod pod) {
     },
   );
 }
+
+/// Development credentials never authorize access to deployed checkpoints.
+String? expeditionKey(String mode, Map<String, String> env) {
+  if (mode == 'development') {
+    final key = env['LUMA_LOCAL_KEY'];
+    return key != null && key.length >= 32 ? key : null;
+  }
+  if (mode != 'production') return null;
+  final key = env['LUMA_CLOUD_KEY'];
+  if (key == null) return null;
+  if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(key)) {
+    throw StateError('Invalid expedition host key');
+  }
+  return key;
+}

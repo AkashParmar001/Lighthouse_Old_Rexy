@@ -33,6 +33,14 @@ const models=await assets();
 const files=new Map([...models,'engine/vault.mjs','engine/deep.mjs','engine/physics.mjs','engine/reef.mjs','engine/ocean.mjs','engine/atlas.mjs','engine/districts.mjs','engine/models.mjs','node_modules/three/examples/jsm/loaders/GLTFLoader.js',
  'node_modules/three/examples/jsm/utils/BufferGeometryUtils.js','world/sites.json','avatars/crew.json',
  'story/chapters.json','story/endings.json','index.html','specialties.mjs','game.mjs','lore.mjs','node_modules/three/build/three.module.js','node_modules/three/build/three.core.js'].map(f=>['/'+f,readFileSync(new URL(f,import.meta.url))]));
+// Restrict optional music to the named local Sound export.
+try{
+ const wav=readFileSync(new URL('./music-50s-9333185f61b3.wav',import.meta.url));
+ if(wav.length===9600044&&wav.toString('ascii',0,4)==='RIFF'&&wav.toString('ascii',8,12)==='WAVE'){
+  files.set('/score.wav',wav);
+  files.set('/index.html',Buffer.from(files.get('/index.html').toString().replace('<title>','<meta name=luma-score content=local><title>')));
+ }
+}catch(e){if(e.code!=='ENOENT')throw e}
 const shapes=[];
 for(const place of places)if(place.model)shapes.push(...await footprint(files.get('/world/'+place.model),place.x,place.z));
 setFootprints(shapes);
@@ -86,7 +94,7 @@ http.createServer(async(req,res)=>{
  if(req.method==='GET'){
   const file=files.get(path==='/'?'/index.html':path);
   if(!file)return reply(404,'Unknown path');
-  res.setHeader('Content-Type',path.endsWith('.glb')?'model/gltf-binary':path.endsWith('.json')?'application/json':path==='/'||path.endsWith('html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8');return res.end(file)
+  res.setHeader('Content-Type',path==='/score.wav'?'audio/wav':path.endsWith('.glb')?'model/gltf-binary':path.endsWith('.json')?'application/json':path==='/'||path.endsWith('html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8');return res.end(file)
  }
  if((path!=='/sync'&&path!=='/echo'&&path!=='/camera')||req.method!=='POST'||req.headers['content-type']!=='application/json')return reply(400,'Invalid request');
  try{

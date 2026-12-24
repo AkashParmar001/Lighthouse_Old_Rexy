@@ -2,6 +2,16 @@ import 'package:test/test.dart';
 import 'package:torchtogether_server/src/security.dart';
 
 void main() {
+  test('cloud stream requires an independent production key', () {
+    final key = 'ab' * 32;
+    expect(expeditionKey('production', {'LUMA_LOCAL_KEY': key}), isNull);
+    expect(expeditionKey('development', {'LUMA_CLOUD_KEY': key}), isNull);
+    expect(expeditionKey('production', {'LUMA_CLOUD_KEY': key}), key);
+    expect(
+      () => expeditionKey('production', {'LUMA_CLOUD_KEY': 'short'}),
+      throwsStateError,
+    );
+  });
   test('only explicit HTTPS origins are allowed for deployment', () {
     expect(validWebOrigin('https://game.example.org'), isTrue);
     expect(validWebOrigin('https://game.example.org:8443'), isTrue);

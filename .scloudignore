@@ -1,0 +1,14 @@
+**/.env*
+**/passwords*.yaml
+**/*.pem
+**/*.key
+**/*.p12
+**/.git/
+**/.dart_tool/
+**/.serverpod/
+**/node_modules/
+**/*.gguf
+**/*.log
+**/firebase_service_account_key.json
+/expedition/
+/client/
