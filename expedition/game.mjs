@@ -5,7 +5,7 @@ import {charts,region,opened,cleared,terminals} from './engine/atlas.mjs';
 import {districts} from './engine/districts.mjs';
 import {ocean,recorder} from './engine/ocean.mjs';
 import {roles} from './specialties.mjs';
-import {chamber,sound} from './engine/deep.mjs';
+import {chamber,sound,gameAudio} from './engine/deep.mjs';
 import {available,labels,separate,distance,vaultX} from './engine/vault.mjs';
 import {setFootprints,swim,motion,ground,arches,devices,cameraArm} from './engine/physics.mjs';
 import {reef} from './engine/reef.mjs';
@@ -284,30 +284,45 @@ const spirits=sites.map(([,u,v],i)=>{
 });
 let revision=0,opening=0,voiceEnabled=true,lowAir=false;
 const lines=[{"start":0.3,"end":5.4,"text":"This is Echo. At four twelve this morning, the dead station called."},{"start":6.5,"end":13.8,"text":"Leela heard her father on the radio. He was sitting across the table from her, buttering toast."},{"start":15,"end":22,"text":"Find the ferry register. Then check the station records. One of those men knows her father's name."},{"start":23.5,"end":29,"text":"Hold Space to rise. At Moon Pier, press V and open your notebook."},{"start":30.5,"end":36,"text":"Dive towards the gold beacon. Get close, then press V to inspect it."},{"start":37.5,"end":42,"text":"Your air is running low. Hold Space to surface."},{"start":43.5,"end":50,"text":"Follow the blue lights. Switch on your torch and hold it steady for three seconds."},{"start":51.5,"end":57.6,"text":"The register and the station records agree. Open the atlas. Someone is waiting on the line."}];
-const guide=new Audio('/echo-guide.mp3');
-guide.preload='auto';
-let cueTimer,voiceEnd=0;
+// Decode once. The static host serves the complete file, so HTML audio seeks
+// can otherwise start at byte zero even when currentTime was set correctly.
+let recording,voiceSource,cueTimer,generation=0;
+function prepareVoice(){
+ const ctx=gameAudio();
+ if(!ctx)return;
+ return recording??=fetch('/echo-guide.mp3').then(r=>{
+  if(!r.ok)throw Error('Guide unavailable');
+  return r.arrayBuffer();
+ }).then(bytes=>ctx.decodeAudioData(bytes)).catch(()=>{recording=null;return null});
+}
 function stopGuide(){
- clearTimeout(cueTimer);guide.pause();$('caption').hidden=true;
+ generation++;clearTimeout(cueTimer);
+ voiceSource?.stop();voiceSource=null;$('caption').hidden=true;
 }
 function speakCue(i,last=i){
+ const tutorial='dive-tip:'+code;
+ if(i===4&&sessionStorage.getItem(tutorial))return;
+ if(i===4)sessionStorage.setItem(tutorial,'1');
  stopGuide();
- const line=lines[i],start=Math.max(0,line.start-.2);
- voiceEnd=lines[last].end+.25;
- if(voiceEnabled){
-  guide.currentTime=start;
-  guide.play().catch(()=>{});
- }
- let j=i;
- const next=()=>{
+ const token=generation,start=Math.max(0,lines[i].start-.2),end=lines[last].end+.25;
+ const began=performance.now();
+ if(voiceEnabled)prepareVoice()?.then(buffer=>{
+  if(!buffer||generation!==token||!voiceEnabled)return;
+  const ctx=gameAudio(),offset=start+(performance.now()-began)/1000;
+  if(offset>=end||ctx.state!=='running')return;
+  const source=voiceSource=ctx.createBufferSource();
+  source.buffer=buffer;source.connect(ctx.destination);
+  source.onended=()=>{source.disconnect();if(voiceSource===source)voiceSource=null};
+  source.start(0,offset,end-offset);
+ });
+ function caption(j){
   $('caption').textContent='ECHO  ·  '+lines[j].text;
   $('caption').hidden=false;
-  const delay=j===last?voiceEnd-lines[j].start:lines[j+1].start-lines[j].start;
-  cueTimer=setTimeout(j++===last?stopGuide:next,delay*1000+200*(j===i+1));
- };
- next();
+  const until=j===last?end:lines[j+1].start;
+  cueTimer=setTimeout(j===last?stopGuide:()=>caption(j+1),Math.max(0,(until-start)*1000-(performance.now()-began)));
+ }
+ caption(i);
 }
-guide.ontimeupdate=()=>{if(guide.currentTime>=voiceEnd)guide.pause()};
 function releaseCrew(){
  $('prologue').hidden=true;opening=0;$('skipIntro').hidden=true;$('hud').hidden=false;
  keys.clear();resetTiming();speakCue(3);
@@ -386,7 +401,7 @@ function playScore(){
  score.play().catch(()=>{});
 }
 $('audio').onclick=()=>{
- const enabled=sound(true);voiceEnabled=enabled;if(!enabled)guide.pause();
+ const enabled=sound(true);voiceEnabled=enabled;if(!enabled){voiceSource?.stop();voiceSource=null}
  $('audio').textContent=enabled?'Sound':'Muted';
  if(enabled)playScore();else score?.pause();
 };
@@ -798,6 +813,7 @@ async function sync(action){
  if(data.waiting){showLobby(data);return}
  waiting=false;$('dock').hidden=true;
  receive(data);
+ $('saveStatus').hidden=!data.cloudPending;
  const air=data.players.find(p=>p.seat===data.seat)?.air??100;
  if(air<25&&!lowAir&&data.investigation){lowAir=true;speakCue(5)}
  if(air>50)lowAir=false;
@@ -844,8 +860,7 @@ $('enter').onclick=()=>joinLobby('join');
 async function joinLobby(mode){
  if(busy)return;
  lobby=mode;
- guide.load();
- sound();playScore();
+ sound();if($('story').value==='case')prepareVoice();playScore();
  code=mode==='create'?'NEW':$('code').value.trim().toUpperCase();
  if(!/^[A-Z0-9]{3,10}$/.test(code)){$('notice').textContent='Use 3–10 letters or numbers for the room.';return}
  ++poll;$('bottom').inert=true;

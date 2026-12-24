@@ -12,7 +12,7 @@ import {footprint} from './engine/footprint.mjs';
 import {simulate,perform,separate,initialVault,breathe} from './engine/vault.mjs';
 import {places} from './lore.mjs';
 import {setFootprints,sweep,interact,maxLift,devices} from './engine/physics.mjs';
-import {digest,frame,loadRooms,live} from './backend/live.mjs';
+import {digest,frame,loadRooms,live,syncPending} from './backend/live.mjs';
 import {event,discover,direct,guide,useSkill,tune} from './ai/director.mjs';
 import {callSign} from './lore.mjs';
 import {vacancies,seatFor} from './backend/roles.mjs';
@@ -263,7 +263,7 @@ http.createServer(async(req,res)=>{
   return reply(503,'Local Serverpod interrupted. Reconnect the host.');
  }
  const publicPlayers=players.map(({recall,talks,lastTopic,hints,activeAt,...rest})=>rest);
- const state={investigation:brief(r),players:publicPlayers,vault,devices:r.devices||[],book:r.book,ending:r.ending,relay:r.relay,log:r.log,notes:r.notes||0,song:!!r.song,live,level:r.level};
+ const state={cloudPending:syncPending(r),investigation:brief(r),players:publicPlayers,vault,devices:r.devices||[],book:r.book,ending:r.ending,relay:r.relay,log:r.log,notes:r.notes||0,song:!!r.song,live,level:r.level};
  if(now-(r.cast||0)>100||save){r.cast=now;
   const view=feeds.get(code);
   publish(code,{...state,view:view&&now-view.at<2500?view:null})}
