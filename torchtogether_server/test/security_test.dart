@@ -2,6 +2,22 @@ import 'package:test/test.dart';
 import 'package:torchtogether_server/src/security.dart';
 
 void main() {
+  test('cloud API pins the web origin and protects responses', () {
+    const origin = 'https://game.example.org';
+    final headers = cloudApiHeaders(origin)!;
+    expect(headers['access-control-allow-origin'], [origin]);
+    expect(headers['access-control-allow-methods'], ['POST']);
+    expect(headers['strict-transport-security'], ['max-age=86400']);
+    expect(headers['x-content-type-options'], ['nosniff']);
+    expect(headers['x-frame-options'], ['DENY']);
+    expect(
+      headers['content-security-policy']!.single,
+      contains("frame-ancestors 'none'"),
+    );
+    expect(cloudApiHeaders(null), isNull);
+    expect(cloudApiHeaders('*'), isNull);
+    expect(cloudApiHeaders('http://game.example.org'), isNull);
+  });
   test('cloud stream requires an independent production key', () {
     final key = 'ab' * 32;
     expect(expeditionKey('production', {'LUMA_LOCAL_KEY': key}), isNull);
