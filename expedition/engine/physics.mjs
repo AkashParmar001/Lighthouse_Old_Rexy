@@ -8,6 +8,8 @@ export const devices=[
  {name:'East turbine',x:12,z:21,dx: .77,dz: .64},
  {name:'West turbine',x:-12,z:21,dx:-.98,dz:-.2}
 ];
+// Spacing leaves a navigable channel beneath the arch and through the wreck.
+export const cavern=[-70,20],wreck=[20,48];
 const solids=[];
 let custom=[];
 export function setFootprints(cells){custom=cells}
@@ -22,6 +24,10 @@ function obstacles(x,z,range,vault){
  return local.concat(walls,vault.open?[]:door,vault.broken?[]:crate);
 }
 function solid(x,z,r=.75,h=12){solids.push({x,z,r,h})}
+for(const side of [-1,1]){
+ for(let j=-3;j<=3;j++)solid(cavern[0]+side*7,cavern[1]+j*2,2.1,9);
+ for(let j=-3;j<=3;j++)if(j!==0)solid(wreck[0]+j*2,wreck[1]+side*5,.63,3.5);
+}
 for(const [x,z,r] of boulders)solid(x,z,r*.9,r*1.25);
 for(const d of devices)solid(d.x,d.z,.92,d.dx?3.4:1.7);
 for(const [x,z,a] of arches){

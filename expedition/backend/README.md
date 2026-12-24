@@ -36,7 +36,7 @@ Keep ports 8080–8082 and 8090 available for local backend services. Expose onl
 ## Six-device rehearsal
 
 1. Use the host laptop to type a new room code and select **Watch**. This leaves all diver seats free. Use the other two laptops and three phones as five players. For six players, open a separate player tab on the host too.
-2. The first player selects 5 or 6 before joining. Everyone enters the same room and chooses a role. A five-player crew can double one role. A six-player crew can double two. Confirm all names, including duplicate call signs, on the host.
+2. The first player selects 5 or 6 before joining. Everyone enters the same room and chooses a role. Each player chooses one unclaimed specialty from the four diver models. Each model offers three roles. Confirm all names, including duplicate call signs, on the host.
 3. Try **Auto** for an eight-second rotation, **Map** for overhead pins, a roster entry for follow mode, or **Free** with WASD and drag. On the host, press **Go live**. Other spectators choose **Host feed**. They receive camera coordinates and game state and render locally. Player controls stay independent. The feed does not record video, carry microphone audio or consume a diver seat.
 4. Recover a memory. Check the new item in **Mission** and the host log. Ask the witness two questions, then refresh the player tab to verify the same call sign and bag. ECHO remembers the last topic and visit count. No raw question history is stored in checkpoints.
 5. Read the relay assignments. Two divers travel to their own beacons and press their role buttons under **Mission** before the countdown expires. The first signal starts a 25-second base window. A missed window expands the next one. Other divers can support once from a recovered beacon. A solo player can restore a solo relay.
@@ -60,3 +60,9 @@ With the game running, replace the example address with its printed URL. These t
 node expedition/tools/load.mjs http://127.0.0.1:8820 12
 node expedition/test.mjs http://127.0.0.1:8820
 ~~~
+
+## ECHO checkpoint data
+
+With the integrated launch profile, one transaction saves each authoritative room checkpoint and six queryable JSONB projections keyed by room code. The service initializes luma_ai_player_memory, luma_ai_conversation, luma_ai_npc_memory, luma_ai_mission, luma_ai_team_state and luma_ai_event_log on startup. The projections cascade when their parent checkpoint is removed. Startup prunes stale checkpoints after 24 hours. Restore uses the snapshot, including recent questions represented by topics, the crew puzzle, NPC recall and relay assignments. Raw questions and model prompts are excluded. Player recall is excluded from public frames.
+
+When expedition/echo.gguf exists, -Verify also runs the 12-player AI test against the authenticated local service. The model is optional for normal hosting.

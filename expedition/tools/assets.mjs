@@ -83,7 +83,7 @@ export async function assets(){
  checkData();
  const files=[];
  for(const [dir,items] of [['world',world],['avatars',crew],['story',[]]]){
-  const allowed=new Set(['README.md','CREDITS.md',...({world:['sites.json'],avatars:['crew.json'],story:['chapters.json','endings.json']})[dir]]);
+  const allowed=new Set(['README.md','CREDITS.md',...({world:['sites.json'],avatars:['crew.json'],story:['chapters.json','endings.json','nereus.json']})[dir]]);
   for(const item of items){
    if(item.model===null)continue;
    assert.equal(item.model,item.id+'.glb');

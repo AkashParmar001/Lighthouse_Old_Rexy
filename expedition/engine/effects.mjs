@@ -3,8 +3,10 @@ import {ground} from './physics.mjs';
 
 export function applyCaustics(material){
  const uniform={value:0};
+ const prev=material.onBeforeCompile;
  material.customProgramCacheKey=()=>'caustics';
- material.onBeforeCompile=shader=>{
+ material.onBeforeCompile=(shader,renderer)=>{
+  prev?.(shader,renderer);
   if(!shader.vertexShader.includes('#include <project_vertex>')||!shader.fragmentShader.includes('#include <fog_fragment>')){
    console.warn('Caustics shader insertion point missing');
    return;

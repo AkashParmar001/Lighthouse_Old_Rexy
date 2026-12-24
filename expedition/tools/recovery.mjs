@@ -45,9 +45,11 @@ try{
  const other=discovery.relay.tasks[1].id;
  await send(a,null,{id:1,topic:'love'});
  await send(a,{skill:true});
+ await send(a,null,{id:-1,topic:"bag"});
  await stop();await start();
  const reload=await send(a);
  assert.equal(reload.book.length,1);
+ assert.match((await send(a,null,{id:-1,topic:'memory'})).text,/inventory/);
  assert(reload.players[0].bag.includes('Living seed'));
  assert.match((await send(a,null,{id:1,topic:'past'})).text,/Welcome back/);
  await swim(b,other);
