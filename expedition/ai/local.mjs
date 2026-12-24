@@ -35,7 +35,8 @@ function pump(){
   const left=active.deadline-Date.now();
   if(left<=0){finish(null);continue}
   try{
-   if(!worker){
+   const starting=!worker;
+   if(starting){
     const w=worker=fork(new URL('../infer.mjs',import.meta.url),[],{
      windowsHide:true,stdio:['ignore','ignore','ignore','ipc'],execArgv:[],
      env:Object.fromEntries(Object.entries(process.env).filter(([k])=>
@@ -50,7 +51,7 @@ function pump(){
     });
    }
    const w=worker;
-   timer=setTimeout(()=>lost(w),Math.min(8000,left));
+   timer=setTimeout(()=>lost(w),Math.min(starting?16000:8000,left));
    w.send(active.q,err=>{if(err)lost(w)});
   }catch{lost(worker)}
   return;
@@ -64,7 +65,7 @@ export function classify(q){
  let resolve;
  const promise=new Promise(done=>{resolve=done});
  pending.set(id,promise);
- queue.push({q,id,resolve,deadline:Date.now()+14000});
+ queue.push({q,id,resolve,deadline:Date.now()+(stats.completed?14000:24000)});
  pump();
  return promise;
 }

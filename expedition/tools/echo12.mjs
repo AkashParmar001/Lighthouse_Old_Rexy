@@ -17,7 +17,7 @@ async function run(fallback){
   const team=roles.map((_,seat)=>({code,specialty:seat,avatar:seat%4,size:12,x:0,z:21,yaw:0}));
   async function post(p,ask,status=200){
    const res=await fetch(base+(ask?'/echo':'/sync'),{method:'POST',headers:{'content-type':'application/json'},
-    body:JSON.stringify({...p,ask}),signal:AbortSignal.timeout(18000)});
+    body:JSON.stringify({...p,ask}),signal:AbortSignal.timeout(28000)});
    const data=await res.json();
    assert.equal(res.status,status,'unexpected HTTP '+res.status);
    return data;
