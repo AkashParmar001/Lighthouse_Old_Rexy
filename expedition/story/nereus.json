@@ -1,81 +1,122 @@
 {
-  "intro": "Ten years ago, a team of five researchers led an expedition to explore the ruins of an ancient underwater civilisation known as Nereus. Their mission was to investigate strange signals emerging from beneath the city. Among their discoveries was an ancient technology believed to have the ability to store and reconstruct human memories. Shortly after uncovering it, the entire research team mysteriously disappeared. Only one person returned to the surface, claiming to be Dr. Arjun Mehra, the expedition leader. He reported a devastating underwater disaster, and the case was officially closed. Years later, a new expedition receives a mysterious invitation to investigate the abandoned underwater station. On arrival, the explorers discover that the station is still functioning, despite having been abandoned for a decade. Scattered throughout its forgotten rooms are damaged ID cards, secret research files, photographs, recordings and mysterious messages. Each discovery reveals another piece of the forgotten expedition, raising questions about Arjun's identity, the missing researchers and the experiment that was never supposed to be discovered. The explorers must uncover the truth behind the last expedition.",
+  "intro": "At 04:12 the harbour radio plays a little girl counting the seconds between lightning and thunder. At seven, a man interrupts. “Leela, get away from the window.” The harbourmaster drops her cup. Leela is forty now. The man is her father. Ten years ago a team of five registered researchers vanished at Nereus, an ancient city under the shelf. One man came up in the rescue bell and gave her father’s name, Dr. Arjun Mehra. Leela has just had breakfast with him. Leela rewinds the tape. This time she leans towards the microphone. A printer behind her rattles out an invitation to dive, signed by Arjun. Under PURPOSE OF VISIT someone has typed, “We need a stranger to hear the end.”",
   "clues": [
     {
       "title": "The Missing ID Card",
-      "text": "An ID card belonging to Dr. Arjun Mehra was found inside the station, but his name appears nowhere in the official expedition records.",
-      "question": "If Arjun was never registered, who was the sixth person on the expedition?"
+      "text": "A card is wedged behind the brass ticket punch. DR. ARJUN MEHRA, EXPEDITION DIRECTOR. His portrait has a crescent of dried glue where a child stuck a silver moon. The departure roll lists Sen, Bose, Das, Ali and Rao. The punch has made six holes.",
+      "question": "Who could remove a name after the bell had already left?"
     },
     {
       "title": "The Secret Experiment",
-      "text": "A classified research document reveals that the team was studying an ancient technology capable of storing and reconstructing human memories.",
-      "question": "Were they trying to preserve human memories, or replace someone's identity?"
+      "text": "Trial 18. Before transfer, the donor describes a blue bowl catching rain through a kitchen roof. After transfer, the recipient draws the bowl, right down to the chip. Then he asks the technician to move it. He can hear a drip on this side of the glass.",
+      "question": "Did the ancient cylinders preserve the sound or teach someone to expect it?"
     },
     {
       "title": "The False Survivor",
-      "text": "The only person who returned from the original expedition claimed to be Dr. Arjun Mehra, but his biometric records did not match the real scientist.",
-      "question": "If that wasn't Arjun, then who actually returned to the surface?"
+      "text": "The rescue nurse took three sets of prints because the survivor kept apologising for shaking. All three exclude Mehra. In the margin she drew the little silver moon he asked her to put on his discharge card. He knew exactly where it went.",
+      "question": "Who else had seen the front of that card?"
     },
     {
       "title": "The Lights That Never Died",
-      "text": "Despite being abandoned for ten years, the underwater station's electricity system is still functioning, and certain rooms appear to have been recently used.",
-      "question": "Who has been inside a station everyone believes is empty?"
+      "text": "The tidal turbines still turn. Every morning at 04:12 a door opens, a kettle draws power for ninety seconds and the printer wakes. Today the kettle ran twice. The second cup is waiting under a pipe, catching one drop at a time.",
+      "question": "What changed this morning after ten years of the same routine?"
     },
     {
       "title": "The Sixth Face",
-      "text": "An old expedition photograph shows five researchers, but a reflection in the background reveals a sixth person whose face has been deliberately scratched out.",
-      "question": "Why would someone erase a person from an entire expedition's history?"
+      "text": "Five researchers grin at the camera in the dome. In the reflection behind them a sixth face has been gouged out of the print. The hand below it holds a camera with a broken strap. Someone has tied it round the wrist with a child’s silver ribbon.",
+      "question": "Why scratch a photograph and leave the negative in the camera?"
     },
     {
       "title": "The Deleted Transmission",
-      "text": "A recovered communication log reveals that several emergency messages were deleted just before the rescue team arrived. One surviving fragment reads, \"Don't let him come back.\"",
-      "question": "Who were they trying to keep away, and what did they know?"
+      "text": "02:16, four outgoing calls erased. 02:19, rescue launch alongside. A sliver survives on the other channel. Radio operator Noor Ali is shouting, “Don’t let him come back.” Then, very softly, “He’ll keep coming down until he gets us all.”",
+      "question": "Was Noor warning the rescue crew or trying to save the man in the bell?"
     },
     {
       "title": "The Identity Project",
-      "text": "Research files reveal that the ancient technology could reconstruct a person's memories so accurately that even their closest companions might struggle to recognise the difference.",
-      "question": "If someone has all your memories, does that make them you?"
+      "text": "The reconstruction passes thirty private questions. It even remembers which tooth Leela lost on the ferry. On the last test it fails. Asked to invent a new bedtime story, it tells the ferry story again, this time with a wolf driving the boat.",
+      "question": "How would you recognise a borrowed childhood?"
     },
     {
       "title": "The Last Appointment",
-      "text": "Arjun's personal calendar contains a secret meeting scheduled on the night of his disappearance. The appointment was titled only: \"The Truth About Us.\"",
-      "question": "Who was Arjun supposed to meet that night, and why was the appointment hidden?"
+      "text": "01:10. THE TRUTH ABOUT US. Arjun has reserved two chairs in the laundry, the only room without a recording cylinder. A carbon copy of the booking carries a second note. “Bring the papers from before they called you Rao.”",
+      "question": "Whose name would the laundry door remember?"
     },
     {
       "title": "Movement in an Empty Station",
-      "text": "Security footage shows a human silhouette moving through the station several days after the official disaster date. The strange part is that the figure enters a locked room but never appears leaving it.",
-      "question": "Was someone hiding inside that room, or was something else moving through the station?"
+      "text": "Day four after the rescue. A figure enters the locked chamber carrying a kettle. No exit appears on the tape. Advance one frame at a time and the steam runs down into the spout. The clock on the wall keeps going forward.",
+      "question": "Which part of this picture was recorded on day four?"
     },
     {
       "title": "The Silence Agreement",
-      "text": "A recovered agreement reveals that all five officially registered researchers promised never to discuss what they discovered beneath the lost city, even after returning to the surface.",
-      "question": "What could they have discovered that was worth keeping secret forever?"
+      "text": "Five signatures bind the registered team to keep the archive below the surface. A handwritten amendment reads, “No voice may be sent up without the speaker’s consent.” Someone has circled the word voice so hard the pen cut through three sheets.",
+      "question": "Can a recording give permission after its speaker is gone?"
     },
     {
       "title": "The Researcher Without a Past",
-      "text": "One researcher's personnel file contains academic qualifications, medical records and expedition documents, but absolutely no records of their life before joining the team.",
-      "question": "Was this researcher a real person, or was their identity created for the experiment?"
+      "text": "Dev Rao, acoustic engineer. Six diplomas, a dental chart, perfect attendance. His earliest record is a staff photograph taken the day he boarded. Inside the folder is a ferry ticket issued eighteen years earlier to a boy called Kabir. Someone has saved the torn half too.",
+      "question": "Why keep an old ticket if you wanted a new life?"
     },
     {
       "title": "The Changed Disaster Report",
-      "text": "The original disaster report describes an unexplained station-wide system failure. Its final version blames an underwater earthquake, although no earthquake was detected that day.",
-      "question": "Who changed the report, and what were they trying to hide?"
+      "text": "Engineer Ishan Das filed “total loss of pump power” at 02:09. The surface office replaced it with “earthquake” at 06:00. The seismograph drew a straight line all night except for three tiny strokes when Ishan tapped the casing to test the pen.",
+      "question": "Who benefited from calling a power failure an act of nature?"
     },
     {
       "title": "Arjun's Final Letter",
-      "text": "A hidden letter written by Arjun reads, \"If I disappear, don't search for my body. Search for the person who remembers being me.\"",
-      "question": "Did Arjun know his identity would be taken, or had the experiment already changed him?"
+      "text": "“Leela, if I disappear, don’t search for my body. Search for the person who remembers being me. He may ask you for the end of the counting game. Please let him tell you his own story first. He’s been waiting longer than you have.” The envelope is addressed to the harbour office.",
+      "question": "Why would Arjun want his daughter to listen to a stranger?"
     },
     {
       "title": "The Signal from Ten Years Ago",
-      "text": "The station's communication system has received a distress signal carrying the original expedition's identification code. Its transmission timestamp is only a few hours before the new explorers arrived.",
-      "question": "If the original researchers disappeared ten years ago, who is sending signals using their identification?"
+      "text": "A distress packet bears the original crew code and today’s tide height, measured three hours before your descent. Beneath the carrier wave you hear a spoon strike china twice. The second strike is much nearer the microphone.",
+      "question": "Who could measure today’s tide from a sealed room?"
     },
     {
       "title": "The Invitation",
-      "text": "The new expedition's invitation was sent using Arjun Mehra's credentials. However, the authentication system confirms that the message originated from inside the abandoned underwater station.",
-      "question": "If Arjun is dead, who invited you here, and how did they know you would come?"
+      "text": "The invitation bears Mehra’s signature. Its first network hop was the chamber terminal, inside Nereus. An unsent draft lists every salvage crew that passed overhead in ten years. Beside yours is a single tick. “Harbourmaster played both channels.”",
+      "question": "What did Leela send back when she played the recording?"
     }
   ],
-  "ending": "The evidence finally reveals a horrifying truth: the real Dr. Arjun Mehra was the sixth researcher, deliberately erased from the official expedition records. He had discovered that the ancient technology could reconstruct human identities, and he died trying to stop the experiment. The person who returned to the surface was an impostor who had taken Arjun's identity. But the biggest mystery remains unsolved: the station has been generating new messages, monitoring the explorers and somehow knew they would arrive. Just as the team believes their investigation is over, the communication system activates one final transmission: \"Congratulations, explorers. You have found Arjun's identity. Now tell us... which one of you is next?\""
+  "ending": "Leela opens the return channel. “I said eight. Dad always stopped at seven so I could make the thunder. I used to bang a spoon on a cup.” A negative develops on the screen. The sixth face is Arjun’s. He died holding the pump switch while Mira revived Kabir, the engineer registered as Dev Rao. The archive had copied Arjun into him. He came home believing he was Leela’s father. The four who sealed the chamber never surfaced. For ten years the city has rehearsed their last morning, waiting for Leela to answer. Now it has witnesses. The transmitter can send the entire archive, private memories included. Flooding it will destroy the only proof of what happened. Your breathing comes back over the speaker, followed by your own voice. “Congratulations, explorers. You have found Arjun’s identity. Now tell us... which one of you is next?”",
+  "chapters": [
+    [
+      "The fare home",
+      "Ticket clerk’s deposition • 17:40, departure day",
+      "I charged them five fares. The director was still on the pier arguing into the telephone when the bell doors shut. Then a hand came through the gap and held them open. Young fellow with a scar straight across his palm. He paid the sixth fare with two halves of a ticket so old I had to look up the colour.",
+      "My father used to issue those. After the ferry fire he gave every child he pulled out of the water a free journey home. I told the boy he could keep it. He said he’d been carrying it all this time for the man who went back into the fire for him.",
+      "The office rang at midnight. Strike the director off the passenger roll. They’d withdrawn his clearance and if he was down there it was on his own time. I asked what to do with the fare. They said to put it down as lost property. So I did. I still owe that boy a journey."
+    ],
+    [
+      "Forty seconds",
+      "Dr. Mira Sen • bedside dictation, 02:08",
+      "I have two men and one working monitor. I’ve put both leads under the director’s number. If anybody audits this, tell them I’ll fill out the forms when I can feel my fingers again.",
+      "The older man is on the other side of the pressure door. His lead runs through the gasket. He can see me through the round window. He’s holding the pump switch down by hand. Every time he lets go the water comes up another inch. He keeps pointing to the younger man on my table.",
+      "At 02:09 the line goes flat. I take the lead off the glass and put both pads on the boy. Forty seconds later I get a pulse. I tell him to squeeze my fingers. He does. Then he turns his head towards the window and asks me why he can still see us from the other side."
+    ],
+    [
+      "The eighth second",
+      "Laundry cylinder • recovered from a coat pocket, 01:10",
+      "A coat button knocks against the washing machine. “Is the door locked?” Arjun asks. “Yes.” Neither man notices the tiny glass cylinder sewn into the lining of Arjun’s coat. For a little while the only sound is wet clothes falling over themselves.",
+      "“Kabir, I signed your new papers. The institute wanted a volunteer nobody could come looking for. I told myself I was giving you a job.” “You did. I was good at it.” “You were brilliant. You worked out what the city was built for.”",
+      "“A way to say goodbye,” Kabir says. “One story from the dead to the living. You gave it a whole person. Last night I saw Leela at the window. I knew the next thing she’d say. I’ve never met your daughter.” Arjun pulls the plug on the washer. In the sudden quiet a child counts to seven. The recording ends with both men answering her."
+    ],
+    [
+      "The long way up",
+      "Noor Ali • two channels aligned, 02:11",
+      "Surface channel. “We’ve got one place in the bell. Send up the patient.” Station channel. “Mira, strap him in. I’ll tell him you’re right behind him.” Behind Noor a wheel squeals as Ishan dogs the hatch shut.",
+      "For ten years the official tape has ended here. Shift the second channel forward by one breath and you can hear the rest. The patient is begging Noor to open the hatch. He calls her by the nickname Kabir gave her. Then he calls her by the name Arjun used on her first school report.",
+      "“What did the director forget?” Noor asks the cylinder. “How to die,” it says in Arjun’s voice. Noor yanks the aerial apart. “If this gets ashore it’ll start finishing everybody’s sentences. I’m cutting the calls. Tell Leela to let him forget things. That’s how she’ll know he’s still in there.”"
+    ],
+    [
+      "The witness",
+      "Archivist Tara Bose • last entry, 02:23",
+      "The water has reached the bottom hinge. There are four of us left in here. Ishan is making tea because he promised he would if we got the bell away. Mira is writing down our names on her arm. Noor wants to know if she ought to put her good earrings on for the recording.",
+      "I finally understand the sixth chair. It faces the wall because the witness must hear the story without seeing a face. The city used a stranger to decide which memories could leave. We taught it to find a witness by listening for an answer. Nobody up there knows the answer except Leela.",
+      "I’ve set the kettle on the morning circuit. The tide will keep it going. If you’re hearing this, please tell my brother I did wear the horrible jersey he sent. It’s very warm. “I give you permission to send that much. The rest belongs to us.” A chair scrapes. For the first time in the recording, you hear your own breathing."
+    ]
+  ],
+  "outcomes": [
+    "You transmit everything. By noon the families have the original pump report. By evening strangers are playing Mira’s last minutes on the ferry. Tara’s brother shuts off his radio halfway through the part about the jersey. At the hearing, Leela asks the survivor to give his name. “Kabir,” he says. “I think I’d like to start there.” She takes his hand under the table. The clerk asks for a second witness. Every phone in the room answers in your voice.",
+    "You flood the archive. Ishan’s kettle whistles until the water reaches the element. The inquiry leaves the word earthquake on the memorial. Leela finds a man sitting beside it, trying to remember which tooth she lost. “I don’t know,” he finally says. She sits down. “Good. Tell me about the ferry.” He tells her about a ticket clerk who wouldn’t take his fare. In your pocket is a dry boarding slip for tomorrow. Seat six. On the back, in your handwriting, are the first words of a story you haven’t told anyone."
+  ]
 }

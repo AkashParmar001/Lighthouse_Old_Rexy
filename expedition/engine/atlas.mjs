@@ -14,7 +14,7 @@ export const charts=[
   report:'You ask what Arjun forgot. “How to die,” says the receiver. A sealed council chamber surfaces on the chart.'},
  {name:'The Sixth Chamber',color:'#ce9aff',x:-16,z:-28,sites:[14,9,8],needs:[3],links:[3],
   log:'Five seats face a door. A sixth faces the wall. Behind it you find a live picture of your own descent, dated ten years ago.',
-  report:'The screen shows the crew returning to shore. One more shadow climbs out of the water. The transmitter offers a single use before it floods.'}
+  report:'The sixth chair turns to face you. A red light comes on above it. WITNESS PRESENT.'}
 ];
 export const region=i=>charts.findIndex(c=>c.sites.includes(i));
 export const cleared=(found,k)=>charts[k].sites.every(i=>found.includes(i));

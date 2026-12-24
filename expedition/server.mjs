@@ -30,9 +30,9 @@ const iface=Object.values(networkInterfaces()).flat().find(v=>v.address===ip);
 if(!iface||!isIPv4(ip)||!/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip))throw Error('Choose a local private IPv4 address');
 const lan=new BlockList();lan.addSubnet(ip,+iface.cidr.split('/')[1]);
 const models=await assets();
-const files=new Map([...models,'engine/vault.mjs','engine/deep.mjs','engine/physics.mjs','engine/reef.mjs','engine/ocean.mjs','engine/atlas.mjs','engine/districts.mjs','engine/models.mjs','node_modules/three/examples/jsm/loaders/GLTFLoader.js',
+const files=new Map([...models,'echo-guide.mp3','engine/vault.mjs','engine/deep.mjs','engine/physics.mjs','engine/reef.mjs','engine/ocean.mjs','engine/atlas.mjs','engine/districts.mjs','engine/models.mjs','node_modules/three/examples/jsm/loaders/GLTFLoader.js',
  'node_modules/three/examples/jsm/utils/BufferGeometryUtils.js','world/sites.json','avatars/crew.json',
- 'story/chapters.json','story/endings.json','index.html','specialties.mjs','game.mjs','engine/performance.mjs','lore.mjs','node_modules/three/build/three.module.js','node_modules/three/build/three.core.js'].map(f=>['/'+f,readFileSync(new URL(f,import.meta.url))]));
+ 'story/chapters.json','story/endings.json','index.html','specialties.mjs','game.mjs','engine/performance.mjs','engine/cinematic.mjs','engine/harbour.mjs','lore.mjs','node_modules/three/build/three.module.js','node_modules/three/build/three.core.js'].map(f=>['/'+f,readFileSync(new URL(f,import.meta.url))]));
 // Restrict optional music to the named local Sound export.
 try{
  const wav=readFileSync(new URL('./music-50s-9333185f61b3.wav',import.meta.url));
@@ -62,7 +62,7 @@ function publish(code,state){
   response.write('data: '+JSON.stringify(state)+'\n\n');
  }
 }
-setInterval(()=>{for(const [code,r] of rooms)if(Date.now()-r.last>((live||process.env.LUMA_SAVE_DIR)?86400000:900000))rooms.delete(code)},30000).unref();
+setInterval(()=>{for(const [code,r] of rooms)if(Date.now()-r.last>(r.waiting?120000:(live||process.env.LUMA_SAVE_DIR)?86400000:900000))rooms.delete(code)},30000).unref();
 http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  const reply=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data))};
@@ -94,14 +94,19 @@ http.createServer(async(req,res)=>{
  if(req.method==='GET'){
   const file=files.get(path==='/'?'/index.html':path);
   if(!file)return reply(404,'Unknown path');
-  res.setHeader('Content-Type',path==='/score.wav'?'audio/wav':path.endsWith('.glb')?'model/gltf-binary':path.endsWith('.json')?'application/json':path==='/'||path.endsWith('html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8');return res.end(file)
+  res.setHeader('Content-Type',path==='/echo-guide.mp3'?'audio/mpeg':path==='/score.wav'?'audio/wav':path.endsWith('.glb')?'model/gltf-binary':path.endsWith('.json')?'application/json':path==='/'||path.endsWith('html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8');return res.end(file)
  }
  if((path!=='/sync'&&path!=='/echo'&&path!=='/camera')||req.method!=='POST'||req.headers['content-type']!=='application/json')return reply(400,'Invalid request');
  try{
  let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>1024)return reply(413,'Too large')}
- const {code,key,avatar,specialty,investigation,size=12,x,z,yaw,action,ask,wide,tilt,resume,lift=0}=JSON.parse(raw);
+ let {code,lobby,key,avatar,specialty,investigation,size=12,x,z,yaw,action,ask,wide,tilt,resume,lift=0}=JSON.parse(raw);
  if(typeof code!=='string'||!/^[A-Z0-9]{3,10}$/.test(code)||lift<0||lift>maxLift||![x,z,yaw,lift].every(Number.isFinite)||Math.max(Math.abs(x),Math.abs(z))>86)return reply(400,'Check room or position');
  const now=Date.now();
+ if(path==='/sync'&&!key){
+  if(lobby==='create'){
+   do{code=randomUUID().slice(0,7).toUpperCase()}while(rooms.has(code));
+  }else if(lobby==='join'&&!rooms.has(code))return reply(404,'Lobby not found. Check the code with your host.');
+ }
  if(path==='/camera'){
   if(req.socket.remoteAddress!==ip)return reply(403,'Only the host can direct');
   if(!rooms.has(code)||!Number.isFinite(tilt))return reply(400,'No live room');
@@ -127,6 +132,7 @@ http.createServer(async(req,res)=>{
    }
   }
  }
+ if(path==='/echo'&&r.waiting)return reply(409,'Wait for departure.');
  if(path==='/echo'){
   if(!p||!ask||typeof ask!=='object'||Array.isArray(ask))return reply(400,'Join a dive first');
   if(!permit(p,now))return reply(429,'ECHO needs a moment. Retry in ten seconds.');
@@ -168,10 +174,32 @@ http.createServer(async(req,res)=>{
  const seat=specialty??seatFor(active,avatar);
  if(active.some(a=>a.seat===seat)||seat>=12||(specialty===undefined&&!vacancies(r.size,active)[avatar]))return reply(409,'Role full. Pick an available role.');
 
- if(!active.length&&!r.away?.length&&!r.book.length&&investigation===true)r.nereus??=newCase();
+ if(!r.waiting&&!active.length&&!r.away?.length&&!r.book.length&&investigation===true)r.nereus??=newCase();
  token=randomUUID();p={avatar,seat,lift:0,bag:[],talks:{},x:(avatar-1.5)*3,z:21+Math.floor(seat/4)*3,yaw:Math.PI,last:now};r.players.set(digest(token),p)
  }
 
+ if(!key&&joining&&lobby==='create'){
+  r.waiting=true;r.captain=digest(token);
+  if(r.nereus)r.nereus.linked=true;
+ }
+ if(r.waiting){
+  r.last=p.last=now;rooms.set(code,r);
+  if(!r.players.has(r.captain))r.captain=r.players.keys().next().value;
+  if(action?.leaveLobby){
+   r.players.delete(digest(token));
+   if(!r.players.size)rooms.delete(code);
+   return reply(200,{left:true});
+  }
+  const host=digest(token)===r.captain;
+  if(action?.depart&&host){
+   if(r.nereus&&r.size>1&&r.players.size<2)return reply(409,'Two divers are needed for shared torch scans. Invite another player.');
+   r.waiting=false;delete r.captain;
+   if(r.nereus)r.nereus.started=now;
+   action=undefined;r.dirty=true;
+  }else{
+   return reply(200,{waiting:true,host,code,key:token,size:r.size,investigation:!!r.nereus,crew:[...r.players.values()].map(d=>d.seat)});
+  }
+ }
  const vault=r.vault??=initialVault();
  const crewNow=[...r.players.values()];
  const before=[p.x,p.z];

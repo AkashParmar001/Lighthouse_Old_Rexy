@@ -147,7 +147,7 @@ export function chamber(level,group,obj){
    ray.position.x+=speed*dt*Math.sin(ray.rotation.y);
    ray.position.z+=speed*dt*Math.cos(ray.rotation.y);
   }
-  ray.position.y=5.4+.7*Math.sin(t*1.5)+(flee?1:0);
+  ray.position.y=5.4+.7*Math.sin(t*1.5)+(flee?1:0)+Math.max(0,1-Math.hypot(viewer.x-ray.position.x,viewer.z-ray.position.z)/10)*6;
   wings.forEach((w,i)=>w.rotation.z=(i?1:-1)*.4*Math.sin(t*3));
   if(t-lastSound>3.2){
    lastSound=t;spatial(ray.position.x,ray.position.z,440,1,.16,740);
