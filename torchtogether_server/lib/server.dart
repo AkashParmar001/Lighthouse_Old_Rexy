@@ -16,7 +16,12 @@ import 'src/web/routes/expedition_stream.dart';
 void run(List<String> args) async {
   // Initialize Serverpod. The generated Serverpod class is already connected
   // with your project's generated code.
-  final pod = Serverpod(args);
+  final pod = Serverpod(
+    args,
+    httpResponseHeaders: cloudApiHeaders(
+      Platform.environment['SERVERPOD_ALLOWED_ORIGINS'],
+    ),
+  );
   enforceSecurity(pod);
 
   // Initialize authentication services for the server.
