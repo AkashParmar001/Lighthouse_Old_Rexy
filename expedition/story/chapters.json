@@ -82,13 +82,13 @@
   },
   "chapel": {
     "title": "The Vow Beneath the Altar",
-    "body": "Beneath the altar, two rings are locked together by a thread of black glass. Their inscription reads: Neither shall become the other?s sacrifice. Beneath it, in a different hand, someone has added: One of them already has. The same crescent-shaped mark appears beside both signatures.",
+    "body": "Beneath the altar, two rings are locked together by a thread of black glass. Their inscription reads: Neither shall become the other’s sacrifice. Beneath it, in a different hand, someone has added: One of them already has. The same crescent-shaped mark appears beside both signatures.",
     "choices": [
       "Keep the vow intact",
       "Break the glass"
     ],
     "signal": "two rings bound beneath a drowned altar",
-    "speaker": "Mara ? Chapel keeper",
+    "speaker": "Mara • Chapel keeper",
     "love": "Sol asked me to witness their vow. Inez made him promise that neither would disappear for the other. He smiled, but he would not look at her.",
     "past": "The chapel clock stopped at thirteen. We buried the rings because their shadows moved even after the bells fell silent."
   },
@@ -100,19 +100,19 @@
       "Erase the entry"
     ],
     "signal": "three tickets beneath a salt-stained ledger",
-    "speaker": "Venn ? Market keeper",
+    "speaker": "Venn • Market keeper",
     "love": "Inez asked whether a ticket could carry someone home from a place that did not exist. Sol bought three. I only saw two people leave.",
     "past": "Every departure was recorded here. The third passenger was never seen, but the ticket was collected every winter."
   },
   "theatre": {
     "title": "The Song with Thirteen Notes",
-    "body": "The orchestra stopped at twelve notes. A hidden thirteenth note is scratched beneath the conductor?s stand. Played backwards, the melody becomes a sequence of coordinates. The final note is followed by a whisper: If the light answers, do not open the door.",
+    "body": "The orchestra stopped at twelve notes. A hidden thirteenth note is scratched beneath the conductor’s stand. Played backwards, the melody becomes a sequence of coordinates. The final note is followed by a whisper: If the light answers, do not open the door.",
     "choices": [
       "Play the hidden note",
       "Leave the score silent"
     ],
     "signal": "a music score with a hidden thirteenth note",
-    "speaker": "Lio ? Theatre musician",
+    "speaker": "Lio • Theatre musician",
     "love": "Inez composed the melody, but Sol always played the final note. After the disaster, the note began playing by itself whenever his boat returned.",
     "past": "The audience heard twelve notes that night. The musicians heard thirteen. Every musician who remembered the last one vanished from the city records."
   },
@@ -124,68 +124,20 @@
       "Destroy the instrument"
     ],
     "signal": "a tidal compass pointing in two directions",
-    "speaker": "Edda ? Tide keeper",
+    "speaker": "Edda • Tide keeper",
     "love": "Sol returned each winter to ask whether the thirteenth current had changed. I told him no. I never told him that it had begun answering his name.",
     "past": "The current was not created by the sea. It appeared when Inez stopped the flood. The first reading carried two timestamps for the same moment."
   },
-  "bridge": {
-    "title": "The Reflection That Arrived First",
-    "body": "The glass bridge shows Sol walking across it. But his reflection is carrying a lantern he has not yet found. At the other end stands Inez, reaching toward a version of him that is not there. Scratched into the glass are two dates: twelve years apart, both marked thirteen.",
-    "choices": [
-      "Touch the reflection",
-      "Shatter the glass"
-    ],
-    "signal": "two reflections separated by a glass bridge",
-    "speaker": "Sera ? Bridge keeper",
-    "love": "Inez once told me that Sol always walked beside her, even when she could not see him. I thought it was a figure of speech. Then I saw his reflection arrive before he did.",
-    "past": "The bridge once connected the two halves of the city. Now it connects two moments that should never have touched."
-  },
-  "lanterns": {
-    "title": "A Letter from Tomorrow",
-    "body": "Inside a lantern is a letter in Inez?s handwriting. It is addressed to Sol and dated tomorrow. She writes that she can hear his boat, that the third passenger is awake, and that he must not trust the light at the Observatory. At the bottom, a sentence has been written twice: I have already sent this.",
-    "choices": [
-      "Send the letter again",
-      "Keep it from Sol"
-    ],
-    "signal": "an unopened letter inside a glowing lantern",
-    "speaker": "Neri ? Lantern keeper",
-    "love": "Every winter a lantern appeared at my door. Each carried a new message from Inez. The last one was addressed in my handwriting, although I had never written it.",
-    "past": "We lit the lanterns to guide the evacuation boats. One lantern always turned toward the sea, even when no boat was there."
-  },
-  "nursery": {
-    "title": "The Name That Was Never Born",
-    "body": "A cradle stands beneath a painted moon. Its nameplate has three names: Sol, Inez, and a third name scratched away so deeply that the wood has split. Behind it is a drawing of the city with three shadows. The note reads: When the two moments meet, the one who remembers both will choose.",
-    "choices": [
-      "Preserve the third name",
-      "Burn the drawing"
-    ],
-    "signal": "a cradle with a name scratched from its plate",
-    "speaker": "Ari ? Nursery keeper",
-    "love": "They never told me who the third name belonged to. Inez said it was not a child, not yet. Sol said it was someone who would have to remember them both.",
-    "past": "The cradle was built after the disaster, although the carpenter swore he received the plans before the flood. No one remembers ordering it."
-  },
-  "shipyard": {
-    "title": "The Boat That Cannot Return",
-    "body": "Beneath a ruined ship is a second hull, built without a stern and fitted with two steering wheels. Sol designed one side. Inez designed the other. Between their plans is a space labelled Passenger Three. The theatre coordinates fit the hull perfectly. A final instruction reads: Never launch until both lights answer.",
-    "choices": [
-      "Complete the vessel",
-      "Hide the blueprints"
-    ],
-    "signal": "a hidden vessel with two steering wheels",
-    "speaker": "Toma ? Shipwright",
-    "love": "Sol wanted a boat that could reach her. Inez wanted one that could bring him back. They argued for weeks until they designed a boat that could do both.",
-    "past": "I built the evacuation fleet. This vessel was different. Its plans showed the same boat arriving at the shipyard before it had been built."
-  },
   "lighthouse": {
     "title": "The Light on the Other Side",
-    "body": "The lighthouse log records Sol?s return every winter. Beside each arrival is a second signal from beneath the glass. The signals form the same melody found in the theatre. On the final page, written in Inez?s hand, are the words: Sol, if you can see this light, do not come alone. The third passenger is already aboard.",
+    "body": "The lighthouse log records Sol’s return every winter. Beside each arrival is a second signal from beneath the glass. The signals form the same melody found in the theatre. On the final page, written in Inez’s hand, are the words: Sol, if you can see this light, do not come alone. The third passenger is already aboard.",
     "choices": [
       "Answer the hidden signal",
       "Extinguish the beacon"
     ],
     "signal": "a lighthouse beam answered from beneath the sea",
-    "speaker": "Orin ? Lighthouse keeper",
+    "speaker": "Orin • Lighthouse keeper",
     "love": "I watched Sol return every winter. He believed he was waiting for Inez. But the light beneath the water was waiting for him too.",
-    "past": "The lighthouse has never stopped transmitting. Sometimes it sends a signal before Sol?s boat leaves the harbour. Sometimes it answers a message that has not yet been sent."
+    "past": "The lighthouse has never stopped transmitting. Sometimes it sends a signal before Sol’s boat leaves the harbour. Sometimes it answers a message that has not yet been sent."
   }
 }

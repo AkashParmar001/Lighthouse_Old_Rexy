@@ -70,34 +70,6 @@
     "model": null
   },
   {
-    "id": "bridge",
-    "name": "Glass Bridge",
-    "x": -5,
-    "z": 72,
-    "model": null
-  },
-  {
-    "id": "lanterns",
-    "name": "Lantern Quarter",
-    "x": 5,
-    "z": -72,
-    "model": null
-  },
-  {
-    "id": "nursery",
-    "name": "Moonlit Nursery",
-    "x": -72,
-    "z": 5,
-    "model": null
-  },
-  {
-    "id": "shipyard",
-    "name": "Shipwright's Yard",
-    "x": 72,
-    "z": -5,
-    "model": null
-  },
-  {
     "id": "lighthouse",
     "name": "Silent Lighthouse",
     "x": -45,

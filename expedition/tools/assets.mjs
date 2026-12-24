@@ -13,8 +13,8 @@ function text(value,max){
   value.length<=max && !/[<>\x00-\x1f]/.test(value),'Invalid text, limit '+max+': '+String(value).slice(0,60));
 }
 export function checkData(map=world,avatars=crew,chapters=story,finals=endings){
- const ids='bell garden wreck court gate archives chapel market theatre station bridge lanterns nursery shipyard lighthouse observatory';
- const memoryCount=15;
+ const ids='bell garden wreck court gate archives chapel market theatre station lighthouse observatory';
+ const memoryCount=11;
  const observatoryId='observatory';
  assert.deepEqual(map.map(p=>p.id),ids.split(' '));
  fields(chapters,ids);

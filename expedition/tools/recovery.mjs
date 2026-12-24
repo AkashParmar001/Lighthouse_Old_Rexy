@@ -54,10 +54,14 @@ try{
  assert((await send(b,{skill:true})).relay.solved);
  await Promise.all([swim(a,4),swim(b,0)]);
  await send(a,{id:4,choice:0});await send(b,{id:0,choice:0});
- await swim(a,6);
+ await swim(a,11);
  for(const note of [1,4,0])await send(a,{note});
  assert((await send(a)).song);
- assert.equal((await send(a,{id:6,choice:2})).ending,2);
+ for(const id of [2,3,5,6,7,8,9,10]){
+  await swim(a,id);await send(a,{id,choice:0});
+ }
+ await swim(a,11);
+ assert.equal((await send(a,{id:11,choice:2})).ending,2);
  await stop();await start();
  assert.equal((await send(b)).ending,2);
  console.log('PASS: two live divers, relay, melody, NPC recall, inventory, secret ending and two PostgreSQL restores');

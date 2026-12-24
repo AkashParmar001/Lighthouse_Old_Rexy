@@ -20,7 +20,7 @@ const iface=Object.values(networkInterfaces()).flat().find(v=>v.address===ip);
 if(!iface||!isIPv4(ip)||!/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip))throw Error('Choose a local private IPv4 address');
 const lan=new BlockList();lan.addSubnet(ip,+iface.cidr.split('/')[1]);
 const models=await assets();
-const files=new Map([...models,'engine/vault.mjs','engine/deep.mjs','engine/physics.mjs','engine/reef.mjs','engine/models.mjs','node_modules/three/examples/jsm/loaders/GLTFLoader.js',
+const files=new Map([...models,'engine/vault.mjs','engine/deep.mjs','engine/physics.mjs','engine/reef.mjs','engine/models.mjs','engine/effects.mjs','node_modules/three/examples/jsm/loaders/GLTFLoader.js',
  'node_modules/three/examples/jsm/utils/BufferGeometryUtils.js','world/sites.json','avatars/crew.json',
  'story/chapters.json','story/endings.json','index.html','game.mjs','lore.mjs','node_modules/three/build/three.module.js','node_modules/three/build/three.core.js'].map(f=>['/'+f,readFileSync(new URL(f,import.meta.url))]));
 const shapes=[];
@@ -170,7 +170,8 @@ http.createServer(async(req,res)=>{
  if(action&&r.ending===null){
  const {id,choice}=action,site=sites[id];
  if(Number.isInteger(id)&&Number.isInteger(choice)&&choice>=0&&site&&Math.hypot(p.x-site[1],p.z-site[2],p.lift||0)<=6){
- if(id===6&&r.book.length>=3){
+ const complete=r.book.length===11&&Array.from({length:11},(_,i)=>i).every(n=>r.book.some(v=>v.id===n&&(v.choice===0||v.choice===1)));
+ if(id===11&&complete){
   const snapshot=r.book.slice();
   let count;
   try{count=await options(snapshot)}
@@ -182,7 +183,7 @@ http.createServer(async(req,res)=>{
     r.ending=choice;event(r,'The crew chose ending '+(choice+1),now);
    }
  }
- if(id<6&&choice<2&&!r.book.some(v=>v.id===id)){
+ if(id>=0&&id<11&&(choice===0||choice===1)&&!r.book.some(v=>v.id===id)){
    r.book.push({id,choice,by:p.avatar,seat:p.seat});
    discover(r,p,id,choice,now);direct(r,now);
   }

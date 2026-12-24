@@ -2,6 +2,7 @@ import {chamber,sound} from './engine/deep.mjs';
 import {available,labels,separate,distance,vaultX} from './engine/vault.mjs';
 import {setFootprints,swim,motion,ground,arches,devices,cameraArm} from './engine/physics.mjs';
 import {reef} from './engine/reef.mjs';
+import {applyCaustics,createObjectiveEffects,createAtmosphere,createTitleScene} from './engine/effects.mjs';
 import {landmark,outfit} from './engine/models.mjs';
 import {callSign,places,divers as roster} from './lore.mjs';
 import * as T from './node_modules/three/build/three.module.js';
@@ -79,7 +80,10 @@ const deep=chamber(level,group,obj);
 const terrain=new T.PlaneGeometry(230,230,140,140);terrain.rotateX(-PI/2);
 const pos=terrain.attributes.position,shades=[];
 for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);pos.setY(i,ground(x,z));const col=new T.Color('#1c727c').lerp(new T.Color('#92c2aa'),.46+.23*sin(x*.31+z*.2)+.18*cos(z*.6)+.1*rand());shades.push(col.r,col.g,col.b)}
-terrain.setAttribute('color',new T.Float32BufferAttribute(shades,3));terrain.computeVertexNormals();level.add(new T.Mesh(terrain,new T.MeshStandardMaterial({vertexColors:true})));
+terrain.setAttribute('color',new T.Float32BufferAttribute(shades,3));terrain.computeVertexNormals();
+const terrainMat=new T.MeshStandardMaterial({vertexColors:true});
+const causticsTime=applyCaustics(terrainMat);
+level.add(new T.Mesh(terrain,terrainMat));
 const scenery=group(level),stone='#50858a',stone2='#75aaa1';
 function coral(parent,x,y,z,h,c){
  for(let j=-1;j<=1;j++){
@@ -96,20 +100,54 @@ for(let i=0;i<160;i++){let a=i*tau/160;obj(scenery,'rock',stone,98*cos(a),0,98*s
 function pillar(p,x,z,h){obj(p,'tube',stone2,x,h/2,z,.62,h,.62);for(let y of [.3,h-.26])obj(p,'cube',stone,x,y,z,1.78,.6,1.78);obj(p,'tube',brass,x,h-.72,z,.71,.15,.71)}
 const beacons=[];
 sites.forEach(([title,x,z],i)=>{
- const p=group(scenery,x,ground(x,z),z),accent=['#ffd67f','#4ff6c9','#ffac78','#ff819f','#bba1ff','#81eeff','#ffdb82'][i];
+ const siteId=places[i].id,p=group(scenery,x,ground(x,z),z),accent=['#ffd67f','#4ff6c9','#ffac78','#ff819f','#bba1ff','#81eeff','#f2a7ff','#7dffb3','#ff9ec4','#66e3ff','#ffe98f','#ffdb82'][i];
  if(places[i].model){
   const anchor=group(level,x,ground(x,z),z);
   landmark(anchor,places[i].model).catch(console.error);
  }else{
  for(let k=0;k<3;k++)obj(p,'tube',k===2?stone2:stone,0,k*.25,0,4.8-k*.48,.35,4.8-k*.48);
  obj(p,'ring',brass,0,.74,0,3.5).rotation.x=PI/2;
- if(i===0){for(let k of [-1,1])for(let j of [-1,1])pillar(p,2.6*k,j*2.6,13);obj(p,'spike',brass,0,15,0,6,5,6);obj(p,'spike',brass,0,10,0,2,4,2);obj(p,'ball',bright,0,8,0,.55)}
- if(i===1){for(let a=0;a<PI;a+=PI/7)obj(p,'ring',brass,0,1,0,6).rotation.y=a;for(let k=0;k<16;k++)coral(p,5*cos(k),0,5*sin(k),3,'#16dba3')}
- if(i===2){obj(p,'rock','#723c30',0,1,-4,10,2,3);obj(p,'tube',brass,0,6,-4,.21,13,.21).rotation.z=.3;for(let k=0;k<3;k++)obj(p,'cube','#f0c795',-1,6+k*2,-4,7-k,1.7,.14).rotation.z=.3}
- if(i===3)for(let k=0;k<15;k++)coral(p,6*cos(k),0,6*sin(k),2+rand()*5,'#fa5677');
- if(i===4){for(let k=0;k<3;k++)obj(p,'ring',k===1?'!'+accent:brass,0,6,-k,6-k*.43);pillar(p,-7,0,9);pillar(p,7,0,9)}
- if(i===5){for(let k=-2;k<=2;k++){pillar(p,k*3,-4,7);obj(p,'cube',stone,k*3,7.4,-4,3,.85,2)}for(let j=0;j<4;j++)obj(p,'cube',brass,0,1+j,-3,12,.22,.8)}
- if(i===6){for(let k=0;k<8;k++)pillar(p,6*cos(k*PI/4),6*sin(k*PI/4),8);for(let j=0;j<4;j++)obj(p,'ring',brass,0,8,0,5+j*.7).rotation.set(.35*j,j,.5);obj(p,'ball','!#ffe8a0',0,9,0,1.7)}
+ if(siteId==='bell'){for(let k of [-1,1])for(let j of [-1,1])pillar(p,2.6*k,j*2.6,13);obj(p,'spike',brass,0,15,0,6,5,6);obj(p,'spike',brass,0,10,0,2,4,2);obj(p,'ball',bright,0,8,0,.55)}
+ if(siteId==='garden'){for(let a=0;a<PI;a+=PI/7)obj(p,'ring',brass,0,1,0,6).rotation.y=a;for(let k=0;k<16;k++)coral(p,5*cos(k),0,5*sin(k),3,'#16dba3')}
+ if(siteId==='wreck'){obj(p,'rock','#723c30',0,1,-4,10,2,3);obj(p,'tube',brass,0,6,-4,.21,13,.21).rotation.z=.3;for(let k=0;k<3;k++)obj(p,'cube','#f0c795',-1,6+k*2,-4,7-k,1.7,.14).rotation.z=.3}
+ if(siteId==='court')for(let k=0;k<15;k++)coral(p,6*cos(k),0,6*sin(k),2+rand()*5,'#fa5677');
+ if(siteId==='gate'){for(let k=0;k<3;k++)obj(p,'ring',k===1?'!'+accent:'!#c388ff',0,6,-k,6-k*.43);pillar(p,-7,0,9);pillar(p,7,0,9)}
+ if(siteId==='archives'){for(let k=-2;k<=2;k++){pillar(p,k*3,-4,7);obj(p,'cube',stone,k*3,7.4,-4,3,.85,2)}for(let j=0;j<4;j++)obj(p,'cube',brass,0,1+j,-3,12,.22,.8)}
+ if(siteId==='chapel'){
+  for(const u of [-4.5,4.5])for(const v of [-2.5,2.5]){pillar(p,u,v,8);obj(p,'ring','!#c388ff',u,6.9,v,.85).rotation.x=PI/2}
+  obj(p,'cube',stone2,0,1.1,-4.2,4.2,1.6,1.8);
+  obj(p,'ring',brass,0,6.2,-4.2,2.6);
+  obj(p,'ring',ink,-.45,2.4,-4.2,.72);obj(p,'ring','!#c388ff',.45,2.4,-4.2,.72);
+ }
+ if(siteId==='market'){
+  for(const [u,v,c] of [[-5,-3,'#c87e4c'],[5,-3,'#2687a2'],[0,-5.5,brass]]){
+   pillar(p,u,v,6.5);
+   obj(p,'cube',c,u,6.8,v,3.8,.28,2.8).rotation.x=.22;
+   obj(p,'ball','!'+accent,u,1.6,v,.46);
+  }
+ }
+ if(siteId==='theatre'){
+  pillar(p,-5.5,-4,9);pillar(p,5.5,-4,9);
+  obj(p,'ring','!#c388ff',0,9,-4,5.5);
+  obj(p,'tube',brass,0,1.4,-2.5,.22,2.4,.22);
+  obj(p,'cube','#ffdf9d',0,2.7,-2.5,1.4,.14,.9).rotation.x=.4;
+  for(let k=0;k<3;k++)obj(p,'cube',stone,0,.45+k*.5,4.2+k*1.6,9+k*1.6,.45,1.1);
+ }
+ if(siteId==='station'){
+  for(const u of [-4,4]){pillar(p,u,-4,9);obj(p,'tube',metal,u,4.5,2,.35,9,.35)}
+  obj(p,'ring',brass,0,5.2,-1,3.4);
+  obj(p,'ring','!'+accent,0,5.2,-1,2.5).rotation.y=PI/2;
+  obj(p,'spike','!'+accent,-1.8,5.2,-1,.35,2.8,.35).rotation.x=PI/2;
+  obj(p,'spike','#ffac78',1.8,5.2,-1,.35,2.8,.35).rotation.x=-PI/2;
+ }
+ if(siteId==='lighthouse'){
+  obj(p,'tube',stone,0,3,-4,3.4,6,3.4);
+  obj(p,'tube',stone2,0,9,-4,2.6,6,2.6);
+  obj(p,'ring',brass,0,12.2,-4,3).rotation.x=PI/2;
+  obj(p,'tube','!'+accent,0,14,-4,1.8,2.8,1.8);
+  obj(p,'spike',brass,0,16.8,-4,2.5,3,2.5);
+ }
+ if(siteId==='observatory'){for(let k=0;k<8;k++)pillar(p,6*cos(k*PI/4),6*sin(k*PI/4),8);for(let j=0;j<4;j++)obj(p,'ring',j%2?'!#c388ff':brass,0,8,0,5+j*.7).rotation.set(.35*j,j,.5);obj(p,'ball','!#ffe8a0',0,9,0,1.7)}
  }
  const gem=obj(level,'rock','!'+accent,x,p.position.y+2,z,.59,1,.59);
  beacons.push(gem);obj(p,'tube','!'+accent,0,15,0,.035,29,.035)
@@ -141,6 +179,9 @@ for(let i=0;i<6;i++){
  }
 }
 const animateReef=reef(level,scenery,group,obj);
+const updateObjectives=createObjectiveEffects(level,sites,places);
+const updateAtmosphere=createAtmosphere(scene,level);
+const updateTitle=createTitleScene(scene,obj,coral,pillar);
 const bodyMotion=motion();
 let arm=1,nearDevice=-1,vertical=0;
 // Batch static scenery into one draw call per material and geometry.
@@ -333,18 +374,18 @@ function inspect(){
   return dialog(devices[device].name,device?'Fit the tide key to direct a current through the reef.':'A brass key stamped with two spirals sits beneath the clasp. It fits both turbines east and west of the arrival point.',[[device?'Start turbine':'Recover tide key',()=>sync({device})]]);
  }
  if(near<0||!playing||!$('panel').hidden)return;
- const id=near,site=sites[id],past=book.find(b=>b.id===id);
- if(id===6&&ending!==null)return finale();
- if(id===6&&book.length<3)return dialog('The lock sleeps','Recover three memories anywhere in Luma. Look for the vertical beams. The garden, gate and a familiar sound can open a third path.',[['Speak with Sol',()=>ask({id,topic:'past'})],['Plot a course',journal]]);
- let choices=id===6?endings(book).map(o=>o[0]):site.slice(5,7);
- dialog(site[3],site[4]+(past?'  •  '+callSign(past.by,past.seat)+' chose “'+site[5+past.choice]+'”.':id===6?' Your choice ends the story for everyone in this room.':' Your decision binds the whole crew.'),[['Speak with the witness',()=>ask({id,topic:'past'})],...(past?[]:choices.map((label,choice)=>[label,()=>{target=-1;sync({id,choice})}]))])
+ const id=near,site=sites[id],past=book.find(b=>b.id===id),obs=places.findIndex(p=>p.id==='observatory');
+ if(id===obs&&ending!==null)return finale();
+ if(id===obs&&book.length<11)return dialog('The lock sleeps','Recover all 11 memories across Luma. Look for the vertical beams. The garden, gate and a familiar sound can open a third path.',[['Speak with Sol',()=>ask({id,topic:'past'})],['Plot a course',journal]]);
+ let choices=id===obs?endings(book).map(o=>o[0]):site.slice(5,7);
+ dialog(site[3],site[4]+(past?'  •  '+callSign(past.by,past.seat)+' chose “'+site[5+past.choice]+'”.':id===obs?' Your choice ends the story for everyone in this room.':' Your decision binds the whole crew.'),[['Speak with the witness',()=>ask({id,topic:'past'})],...(past?[]:choices.map((label,choice)=>[label,()=>{target=-1;sync({id,choice})}]))])
 }
 function journal(){
  if(!$('panel').hidden)return close();
  const options=sites.map(([name,u,v],i)=>[(book.some(b=>b.id===i)?'✓ ':'')+name+'   ·   '+Math.round(Math.hypot(x-u,z-v))+' m',()=>target=i]);
  if(ending!==null)options.unshift(['Read ending',finale]);
  if(!watching)options.push(['Inventory and relay',mission]);
- dialog('Dive log','Choose a beacon to track. Three memories wake the Observatory. For another future, listen to the bell, tend the garden and mend the gate. '+book.map(b=>callSign(b.by,b.seat)+' chose '+sites[b.id][5+b.choice]+'.').join(' '),options)
+ dialog('Dive log','Choose a beacon to track. Recover all 11 memories to wake the Observatory. For another future, listen to the bell, tend the garden and mend the gate. '+book.map(b=>callSign(b.by,b.seat)+' chose '+sites[b.id][5+b.choice]+'.').join(' '),options)
 }
 $('action').onclick=inspect;$('journal').onclick=$('map').onclick=journal;
 function receive(data){
@@ -397,7 +438,7 @@ function scoreboard(ms){
  $('tuneIn').classList.toggle('go',cam==='feed'&&!!state.view);
  $('onAir').classList.toggle('go',transmitting);
  $('identity').textContent=code+' • '+(online?'LIVE':'Waiting')+' • '+players.length+' divers';
- $('mission').textContent=ending!==null?endings(book)[ending][1]:book.length+'/6 memories • '+(state.relay?.solved?'Relay restored':'Guidance '+(state.level||0))+' • '+(state.live?'Serverpod':'LAN');
+ $('mission').textContent=ending!==null?endings(book)[ending][1]:book.length+'/11 memories • '+(state.relay?.solved?'Relay restored':'Guidance '+(state.level||0))+' • '+(state.live?'Serverpod':'LAN');
  const container=$('roster');
  const active=new Set();
  for(const p of players){
@@ -490,6 +531,7 @@ function radar(){
 let last=0,lastHud=-1;
 function tick(ms){
  requestAnimationFrame(tick);let t=ms/1000,dt=Math.min(.08,t-last);last=t;level.visible=playing;
+ causticsTime.value=t;updateAtmosphere(t);updateTitle(t,!playing);
  motes.position.y=sin(t*.5)*2;
  if(!playing){
  const w=Math.min(1,camera.aspect/.9),dist=Math.max(7.65,6.5/camera.aspect);
@@ -564,6 +606,7 @@ function tick(ms){
  });
  spirits.forEach((s,i)=>{s.position.y=ground(s.position.x,s.position.z)+1+.2*sin(t+i);s.lookAt(x,s.position.y,z)});
  beacons.forEach((m,i)=>{m.rotation.y=t;m.position.y=ground(m.position.x,m.position.z)+2.5+sin(t*2+i)*.34;m.visible=!book.some(o=>o.id===i)});
+ updateObjectives(t,book,{x,z});
  if(t-lastHud>.08){
  lastHud=t;radar();
  if(watching){scoreboard(ms);renderer.render(scene,wide?overhead:camera);return}
@@ -574,10 +617,10 @@ function tick(ms){
  else if(near>=0)$('action').textContent='Explore '+sites[near][0];
  $('height').textContent=(bodyMotion.current>.3?'Current • ':'')+(bodyMotion.lift+1.25).toFixed(1)+' m above bed';
  $('identity').textContent=callSign(selected,mySeat).toUpperCase()+'  /  '+code+'  •  '+players.length+' online';
- let note=book.length>=3?'Observatory open • Explore or decide':'Follow a beacon • Find 3 memories';
+ let note=book.length>=11?'Observatory open • Explore or decide':'Follow a beacon • Find 11 memories';
  if(state.mission)note=state.mission.text;
  if(target>=0){const d=devices[target-sites.length], [name,u,v]=d?[d.name,d.x,d.z]:sites[target],angle=Math.atan2(u-x,z-v)+heading;note=['↑','↗','→','↘','↓','↙','←','↖'][(8+Math.round(angle*4/PI))%8]+' '+name+' • '+Math.round(Math.hypot(x-u,z-v))+' m'}
- $('mission').textContent=online?book.length+'/6   '+note:'Connection lost • Reconnecting';
+ $('mission').textContent=online?book.length+'/11   '+note:'Connection lost • Reconnecting';
  if(online)equipment(ms);
  }}
  renderer.render(scene,playing&&watching&&(cam==='wide'||(cam==='feed'&&state.view?.wide))?overhead:camera)

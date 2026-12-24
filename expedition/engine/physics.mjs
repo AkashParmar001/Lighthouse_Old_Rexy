@@ -27,16 +27,27 @@ for(const d of devices)solid(d.x,d.z,.92,d.dx?3.4:1.7);
 for(const [x,z,a] of arches){
  for(let j=-2;j<=2;j++)solid(x+5*j*Math.cos(a),z-5*j*Math.sin(a),.79,j===2?3:7.6);
 }
-places.forEach(({x,z,model},id)=>{
+places.forEach(({id,x,z,model})=>{
  if(model)return;
- if(id===0)for(const i of [-1,1])for(const j of [-1,1])solid(x+2.6*i,z+2.6*j);
- if(id===2){
+ if(id==='bell')for(const i of [-1,1])for(const j of [-1,1])solid(x+2.6*i,z+2.6*j);
+ if(id==='wreck'){
   for(let i=-7;i<=7;i+=2)solid(x+i,z-4,2.25,2.8);
   solid(x,z-4,.55);
  }
- if(id===4)for(const i of [-7,7])solid(x+i,z);
- if(id===5)for(let i=-2;i<=2;i++)solid(x+i*3,z-4);
- if(id===6)for(let i=0;i<8;i++)solid(x+6*Math.cos(i*Math.PI/4),z+6*Math.sin(i*Math.PI/4));
+ if(id==='gate')for(const i of [-7,7])solid(x+i,z);
+ if(id==='archives')for(let i=-2;i<=2;i++)solid(x+i*3,z-4);
+ if(id==='chapel'){
+  for(const u of [-4.5,4.5])for(const v of [-2.5,2.5])solid(x+u,z+v);
+  solid(x,z-4.2,1.8,2.5);
+ }
+ if(id==='market')for(const [u,v] of [[-5,-3],[5,-3],[0,-5.5]])solid(x+u,z+v);
+ if(id==='theatre'){
+  solid(x-5.5,z-4);solid(x+5.5,z-4);
+  solid(x,z-2.5,.5,3);
+ }
+ if(id==='station')for(const u of [-4,4])for(const v of [-4,2])solid(x+u,z+v);
+ if(id==='lighthouse')solid(x,z-4,3.5,18);
+ if(id==='observatory')for(let i=0;i<8;i++)solid(x+6*Math.cos(i*Math.PI/4),z+6*Math.sin(i*Math.PI/4));
 });
 export const maxLift=5;
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));

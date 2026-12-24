@@ -14,14 +14,15 @@ test('reject content that changes game contracts',()=>{
  script.bell.choices.pop();
  assert.throws(()=>checkData(undefined,undefined,script));
 });
-test('all 729 expedition states use the agreed wire format',async()=>{
- for(let i=0;i<729;i++){
-  const state=i.toString(3).padStart(6,'0').replaceAll('2','-');
+test('all 177147 expedition states use the agreed wire format',async()=>{
+ for(let i=0;i<177147;i++){
+  const state=i.toString(3).padStart(11,'0').replaceAll('2','-');
   const book=Array.from(state,(c,id)=>c==='-'?null:{id,choice:+c}).filter(Boolean);
   assert.equal(encode(book),state);
   const bridge=state[1]==='0'&&state[4]==='0'&&(state[0]==='0'||state[5]==='0');
-  assert.equal(await options(book,''),book.length<3?0:bridge?3:2);
+  assert.equal(await options(book,''),state.includes('-')?0:bridge?3:2);
  }
+ assert.equal(await options([0,1,2,3,4,5].map(id=>({id,choice:0})),''),0);
 });
 test('static GLB is valid only in a landmark slot',async()=>{
  const json={asset:{version:'2.0'},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0,translation:[1,2,0]}],
