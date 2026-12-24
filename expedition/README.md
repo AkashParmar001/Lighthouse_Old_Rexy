@@ -26,9 +26,18 @@ Connect all players to the same trusted Wi-Fi or hotspot. Open the exact printed
 
 ## Explore
 
-Use a shared room name of 3–10 letters or digits. The first diver selects group size (1–12, default 4). Everyone picks a role. The host locks capacity while players are connected. The open counts refresh every 1.5 seconds. Clicking Begin dive claims the seat. If two people claim the last seat, the first accepted join wins.
+Use a shared room name of 3–10 letters or digits. The first diver selects group size (1–12, default 12). Everyone picks a role. The host locks capacity while players are connected. The open counts refresh every 1.5 seconds. Clicking Begin dive claims the seat. If two people claim the last seat, the first accepted join wins.
 
-Each role has floor(group size / 4) guaranteed seats. Leftover seats are shared across roles, at most one extra per role. For six players any two different roles can take a second player, giving a final split of 2/2/1/1. The open counts show alternatives, so they can add up to more than the remaining total. Duplicate characters have numbered names. Players can dive immediately without waiting for all seats to fill. Each has a unique appearance and matching controls. Swim using WASD, arrow keys or the joystick. Drag on the water to rotate the camera. Use M or Map & log to select a waypoint. Press E or Explore near a beacon to read a memory and make a decision for the whole team.
+Choose a diver and then one available specialty. Each specialty can be claimed once per room. Small groups can start immediately. After recovering a memory, open Mission and activate your skill at the assigned beacon, or support from a recovered beacon.
+
+| Diver | First role | Second role | Third role |
+| --- | --- | --- | --- |
+| Mira | Navigator • distances | Scout • nearest site | Tracker • relay partner |
+| Kael | Salvager • repair | Engineer • rebreather | Quartermaster • crew air |
+| Lyra | Archivist • cipher | Historian • melody | Signal analyst • range |
+| Orin | Sentinel • extra time | Medic • refill | Lighthouse keeper • torches |
+
+Swim using WASD, arrow keys or the joystick. Drag on the water to rotate the camera. Use M or Map & log to select a waypoint. Press E or Explore near a beacon to read a memory and make a decision for the whole team.
 
 Visit any three sites to activate the Observatory. Continue exploring for more story choices or return to the center to finish. The first accepted choice at each site is shared and final. A specific combination of discoveries reveals a third ending. New expedition generates a different room code to share.
 
@@ -101,4 +110,42 @@ if ((Get-FileHash echo.gguf.download).Hash -ne '2E8040CEAE7815ABE0DCB3540B9995EA
 Move-Item echo.gguf.download echo.gguf
 ```
 
-Free text travels over local HTTP to the host. Avoid sensitive details. One inference process at a time uses one CPU inference thread, exits after each question and has an eight-second timeout. No model daemon starts. Busy, missing or failed inference falls back to keyword routing. Topic buttons bypass inference entirely. The server uses room state and authored dialogue to compute the answer. No cloud API, microphone or player voice chat is involved. Stop the foreground host with Ctrl+C.
+## Offline ECHO
+
+With Node 24, the dependencies and the verified weights already on the Windows x64 host, double-click **Start ECHO Offline.cmd** for a single-machine demo. No installer, internet, API token or external model server is used during play. For a LAN game use the private address instructions above. All players need local network access to the host. The model stays out of Git. A new checkout needs initial provisioning or a copy of the prepared dependencies and weights for the same platform.
+
+For restart recovery, use the [local Serverpod launcher](backend/README.md) with previously cached Dart and PostgreSQL dependencies. The standalone launcher keeps the current room in memory only.
+
+- **My role** explains the selected ability. **Crew** recommends a partner based on assignment, complementary skills, distance and inactivity. Ask about inventory, oxygen, the vault or progress. Repeated hints become more specific.
+- **Signals** gives up to three divers different beacons. Each diver requests Signals again within six metres of the assigned site. Completing the set refills the team once. The puzzle adapts to crew changes, difficulty and remaining discoveries.
+- Ask a witness about the past or the lovers, then ask “Tell me more”. **Recall** summarizes recent topics without storing the question text. Each diver retains eight topics and a last topic per witness. Shared event history keeps 32 entries. Narration requires an installed local English voice.
+- Local rules handle known intents first. The optional CPU worker classifies ambiguous English into four story topics. Dialogue uses authored text and current game state. It cannot invent new story facts or answer arbitrary general questions. No cloud fallback exists. Free text travels over the local network using HTTP, so avoid private information.
+- One process loads the checked model on demand. It handles requests serially, with up to 24 pending questions, eight seconds per inference, a 14-second total deadline and a 128-entry hashed topic cache. Repeated simultaneous questions share inference. Failed workers cool down for five seconds. Invalid, missing, overloaded or disabled models use the field guide. Set ECHO_DISABLE_MODEL=1 to skip the model.
+- Limit each player to 12 requests per ten seconds and each question to 120 characters. The host can inspect /echo-health for queue depth, worker starts, completions, cache hits and failures. Health counters contain no player text.
+
+### Verification
+
+From expedition run `npm test`, `npm run test:echo` and `node tools/worker-recovery.mjs`. The last two require verified local weights. The 12-player test uses a loopback-only Node TCP guard on the host, model worker and clients and runs both fallback and model modes. The worker recovery drill intentionally interrupts only its own test process. For a full rehearsal disconnect internet while retaining the LAN, join from physical devices, check local narration and verify all role assignments.
+
+## The Last Expedition
+
+**Windows**. Extract the complete portable ZIP and double-click `Start The Last Expedition.cmd`. Open [the lobby](http://127.0.0.1:18815/?case=1) in a WebGL 2 browser. For a source checkout use Node 24, install the pinned dependencies and follow the model instructions above. Start with Graphics · Light on a low-power device. Stop the host with Ctrl+C.
+
+**Android and LAN**. On a trusted private network, run `& '.\Host on WiFi.ps1'` in PowerShell instead of the local launcher. Enter the laptop Wi-Fi IPv4 address shown by `ipconfig`. All players can use the printed URL. The Android test APK is a WebView client. Enter the same IPv4 address without the port. It needs a current Android System WebView, WebGL 2 and a running laptop host. Local HTTP traffic is unencrypted. Avoid public networks and port forwarding. Use a new room code for each session and a separate browser or device for each diver.
+
+**Play**. Select size 1 for solo or 2–12 for co-op. Choose different roles. Swim with WASD or the touch joystick, drag to look, and use Space/C to surface/dive. Press F or tap Torch. Keep one torch in solo or two in multiplayer within five metres of a marker for three seconds. Read the evidence and choose the supported conclusion. A mistake requires another scan. Surface to replenish air. ECHO suggests the closest available record. Narration uses an installed local English voice where supported.
+
+**Campaign route**
+
+1. Find Reception in Lantern Harbour, then the personnel archive and power plant. Open Atlas with M or tap the map. Select a record to track it.
+2. Visit Glass Gardens and Tidal Library in either order. You can split into pairs. Travel from a buoy or verified record via Atlas. Complete each district and salvage its artifact to uncover the hidden conduit.
+3. Connect both branches at Storm Relay, then enter the Sixth Chamber. Collect all five artifacts for Deep Collector.
+4. After the fifteenth record, repair one role contact solo or two distinct roles together. The first confirmed decision is final for the room. A new case lets you try the other ending.
+
+**Recovery**. Both Windows launchers save standalone investigation rooms under `%LOCALAPPDATA%\Luma\Nereus`. Reopen the same host address and reload the same tab to resume your seat. The host reloads snapshots written within 24 hours. Older files stay on disk. Raw Node sessions without LUMA_SAVE_DIR are in memory. The separate Serverpod launcher uses PostgreSQL. Saves include role history and hashed seat tokens. Keep them private.
+
+**Testing**. Run `npm test`, `node tools/smoke.mjs`, `node tools/campaign.mjs` and `node tools/echo12.mjs`. The campaign pilot drives a real solo room with collision-aware movement. From the repository root, `./tool/expedition-local.ps1 -Verify` checks the optional Ubuntu integration.
+
+**Android build**. Set JAVA_HOME to JDK 17 and ANDROID_HOME to the Android SDK with platform android-37.0 and build tools 36.0.0. Run `./phone/build.ps1 -Output C:\Builds\Luma.apk` with an existing private output folder outside the repo. The script creates a development signing key beside the APK for local testing only. Use a separate protected release key for store distribution.
+
+**Demo walkthrough**. Start with the harbour chart, light a torch at Reception, show the shared evidence board and ask ECHO for the next clue. Demonstrate the two branch routes on Atlas. The illustrated introduction and chart are skippable. The first scan takes three seconds. The optional model and dependencies stay on the laptop.

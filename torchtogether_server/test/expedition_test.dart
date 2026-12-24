@@ -27,7 +27,8 @@ void main() {
     pod.webServer.addRoute(ExpeditionRoute(), '/expedition/v1/endings');
     await pod.start();
     addTearDown(() async {
-      await pod.shutdown();
+      // Stop this fixture without terminating other tests in the same VM.
+      await pod.shutdown(exitProcess: false);
     });
     final client = HttpClient();
     addTearDown(() => client.close(force: true));

@@ -1,7 +1,18 @@
+import {mkdirSync,readFileSync,readdirSync,writeFileSync,renameSync,statSync} from 'node:fs';
+import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 export const digest=key=>createHash('sha256').update(key).digest('hex');
 const secret=process.env.LUMA_LOCAL_KEY;
 export const live=Boolean(secret);
+const saves=!live&&process.env.LUMA_SAVE_DIR;
+function checkpoint(code,r){
+ if(!/^[A-Z0-9]{3,10}$/.test(code))throw Error('Invalid room');
+ const file=join(saves,code+'.json');
+ const {stream,saved,...data}=r;
+ writeFileSync(file+'.tmp',JSON.stringify({...data,players:[...r.players]}),{mode:0o600});
+ renameSync(file+'.tmp',file);
+ r.saved=Date.now();
+}
 let socket,connecting,sequence=0,fresh=true;
 const pending=new Map();
 async function connect(){
@@ -42,6 +53,16 @@ async function exchange(message){
 }
 export async function loadRooms(){
  const rooms=new Map();
+ if(saves){
+  mkdirSync(saves,{recursive:true});
+  for(const file of readdirSync(saves)){
+   if(!/^[A-Z0-9]{3,10}\.json$/.test(file))continue;
+   const path=join(saves,file);
+   if(Date.now()-statSync(path).mtimeMs>86400000)continue;
+   const r=JSON.parse(readFileSync(path,'utf8'));
+   r.players=new Map(r.players);rooms.set(file.slice(0,-5),r);
+  }
+ }
  if(!live)return rooms;
  const rows=await exchange({op:'restore',code:'ALL'});
  for(const [code,r] of rows){
@@ -53,7 +74,10 @@ export async function loadRooms(){
 }
 export async function frame(code,r,player,save=false){
  const all=[...r.players.values()];
- if(!live)return all;
+ if(!live){
+  if(saves&&r.nereus&&(save||Date.now()-(r.saved||0)>5000))checkpoint(code,r);
+  return all;
+ }
  // A new stream needs a full roster for each room before accepting deltas.
  await connect();
  const full=fresh||r.stream!==socket||save;

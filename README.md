@@ -4,7 +4,7 @@
 
 **Contributors** · [Team instructions](expedition/TEAM.md) · [Map](expedition/world/README.md) · [Story](expedition/story/README.md) · [Avatars](expedition/avatars/README.md) · [Serverpod bridge](expedition/backend/README.md)
 
-Explore a sunken city as Mira, Kael, Lyra or Orin. Up to 12 players choose among four roles and share six memories and a branching ending. ECHO suggests clues from your location and crew decisions. Seven witnesses answer questions, and each device can read dialogue aloud using a local English voice.
+Explore a sunken city as Mira, Kael, Lyra or Orin. Up to 12 players each choose a unique role across four diver models (three specialties per model) and share six memories and a branching ending. ECHO suggests clues from your location and crew decisions. Seven witnesses answer questions, and each device can read dialogue aloud using a local English voice.
 
 **Start on a Windows x64 laptop with Node.js 24** using PowerShell from the repository root.
 
