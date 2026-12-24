@@ -23,6 +23,10 @@ Future<void> main() async {
   try {
     if ((await send({'secret': key}))['ready'] != true)
       throw StateError('Auth failed');
+    final pong = await send({'id': 0, 'op': 'ping'});
+    if (pong['id'] != 0 || pong['data'] != true) {
+      throw StateError('Heartbeat failed');
+    }
     await send({
       'id': 1,
       'op': 'save',

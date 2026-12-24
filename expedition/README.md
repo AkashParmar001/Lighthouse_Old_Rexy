@@ -175,3 +175,11 @@ Open **Start Laptop Mode.cmd** in the extracted game folder. This starts an isol
 Start with **SOLO** and group size 1. Press **Begin dive**, close the briefing, then press **F** near Reception. Wait three seconds, read the card and choose the supporting records. Use **M** for routes. Close the game window to stop hosting. Laptop save files are stored separately under `%LOCALAPPDATA%\Luma\LaptopSaves`. A new launch uses a fresh port, so rejoin with the same room code. An abandoned seat may take 30 seconds to expire.
 
 The game runs without a soundtrack when the optional 50-second Sound export is absent. Existing effects have their own built-in playback. The sound toggle mutes both.
+
+### ECHO and Cloud recovery
+
+ECHO decodes the bundled recording once and plays the section for the current event. The first underwater approach explains the beacon once per room in a browser tab. Low-air reminders can return after a refill.
+
+The laptop host keeps the live room in memory during brief Cloud interruptions. It reconnects automatically and retries complete checkpoints, without issuing the player's action again. While **Cloud save pending** is visible, keep the host running. Changes still in memory can be lost if the process stops before the server acknowledges a save.
+
+Run the local connection tests with `node --test tools/transport.test.mjs`. To exercise a dropped connection against the existing Cloud project, run `node.exe tools/cloud-check.mjs --drop-stream < ~/.config/luma-expedition/cloud-host.key` in Ubuntu from the expedition directory. This creates a disposable room, interrupts only its test host, and checks the restored evidence and conversation count after restart.

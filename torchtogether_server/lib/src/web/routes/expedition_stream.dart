@@ -115,10 +115,14 @@ class ExpeditionStream extends Route {
             if (m['secret'] != secret) break;
             ready = true;
             timeout.cancel();
-            socket.trySendText('{"ready":true}');
+            socket.trySendText('{"ready":true,"ping":true}');
             continue;
           }
           final id = m['id'];
+          if (m['op'] == 'ping' && id is int) {
+            socket.trySendText(jsonEncode({'id': id, 'data': true}));
+            continue;
+          }
           final code = m['code'] as String;
           if (!RegExp(r'^[A-Z0-9]{3,10}$').hasMatch(code)) break;
           if (m['op'] == 'restore') {

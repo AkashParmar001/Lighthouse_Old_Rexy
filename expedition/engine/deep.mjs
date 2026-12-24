@@ -14,6 +14,7 @@ export function sound(toggle=false){
  if(audio.state==='suspended')audio.resume().catch(()=>{});
  return !muted;
 }
+export function gameAudio(){return audio}
 function tone(hz,duration,pan,gain=.15,end=hz*1.01){
  if(!audio||muted)return;
  const start=audio.currentTime;

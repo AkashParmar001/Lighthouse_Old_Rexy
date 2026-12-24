@@ -1,3 +1,4 @@
+import {transport} from './transport.mjs';
 import {endpoint} from './serverpod.mjs';
 import {mkdirSync,readFileSync,readdirSync,writeFileSync,renameSync,statSync} from 'node:fs';
 import {join} from 'node:path';
@@ -17,42 +18,42 @@ function checkpoint(code,r){
  renameSync(file+'.tmp',file);
  r.saved=Date.now();
 }
-let socket,connecting,sequence=0,fresh=true;
-const pending=new Map();
-async function connect(){
- if(connecting)return connecting;
+function createTransport(){
+ if(!live)return {};
  const url=new URL('/expedition/v1/live',endpoint(process.env.EXPEDITION_SERVERPOD,project));
  url.protocol=project?'wss:':'ws:';
- connecting=new Promise((resolve,reject)=>{
-  const ws=socket=new WebSocket(url);
-  const timer=setTimeout(()=>ws.close(),project?18000:6000);
-  ws.onopen=()=>ws.send(JSON.stringify({secret}));
-  ws.onmessage=({data})=>{
-   const m=JSON.parse(data);
-   if(m.ready){clearTimeout(timer);fresh=true;resolve();return}
-   pending.get(m.id)?.(m.data);
-  };
-  ws.onerror=()=>ws.close();
-  ws.onclose=()=>{
-   clearTimeout(timer);connecting=null;
-   reject(Error('Serverpod unavailable'));
-   for(const finish of pending.values())finish(undefined);
-  };
- });
- return connecting;
+ return transport(url,secret,{cloud:!!project});
 }
-async function exchange(message){
- await connect();
- const id=++sequence;
- return new Promise((resolve,reject)=>{
-  const timer=setTimeout(()=>socket.close(),project?10000:4000);
-  pending.set(id,data=>{
-   clearTimeout(timer);pending.delete(id);
-   if(data===undefined)reject(Error('Lost Serverpod stream'));
-   else resolve(data);
-  });
-  socket.send(JSON.stringify({...message,id}));
- });
+const {connect,exchange}=createTransport();
+const writes=new WeakMap();
+export function syncPending(room){return !!project&&(writes.has(room)||!!room.dirty)}
+// A dropped acknowledgement must never cause an older save to overtake a
+// newer one. Coalesce concurrent requests and capture the latest state on retry.
+async function checkpointCloud(code,r){
+ let job=writes.get(r);
+ if(job){job.changed=true}
+ else{
+  job={changed:true};
+  writes.set(r,job);
+  job.done=(async()=>{
+   try{
+    while(job.changed){
+     job.changed=false;
+     const {stream,saved,...data}=r;
+     const snapshot=structuredClone({...data,players:[...r.players]});
+     if(await exchange({op:'save',code,snapshot})!==true)throw Error('Checkpoint not acknowledged');
+     r.saved=Date.now();
+    }
+   }catch(error){
+    r.dirty=true;
+    console.warn('Cloud save pending:',error.message);
+   }finally{writes.delete(r)}
+  })();
+ }
+ // A brief disconnect should not block controls or discard an ECHO answer.
+ let timer;
+ try{await Promise.race([job.done,new Promise(resolve=>{timer=setTimeout(resolve,1600)})])}
+ finally{clearTimeout(timer)}
 }
 export async function loadRooms(){
  const rooms=new Map();
@@ -83,20 +84,14 @@ export async function frame(code,r,player,save=false){
  }
  // Keep movement local. Checkpoint actions and periodic snapshots across the WAN.
  if(project){
-  if(save||Date.now()-(r.saved||0)>10000){
-   const {stream,saved,...data}=r;
-   const previous=r.saved;
-   r.saved=Date.now();
-   try{await exchange({op:'save',code,snapshot:{...data,players:[...r.players]}})}
-   catch(e){r.saved=previous;r.dirty=true;throw e}
-  }
+  if(save||(!writes.has(r)&&Date.now()-(r.saved||0)>10000))await checkpointCloud(code,r);
   return all;
  }
  // A new stream needs a full roster for each room before accepting deltas.
- await connect();
- const full=fresh||r.stream!==socket||save;
+ const {ws:socket}=await connect();
+ const full=r.stream!==socket||save;
  const players=await exchange({op:'frame',code,active:all.map(p=>p.seat),players:full?all:[player]});
- fresh=false;
+
  r.stream=socket;
  if(save||Date.now()-(r.saved||0)>2000){
   const {stream,saved,...data}=r;
