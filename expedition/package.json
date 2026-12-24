@@ -11,6 +11,6 @@
   "scripts": {
     "test:echo": "node tools/echo12.mjs",
     "check": "node tools/check.mjs",
-    "test": "node tools/check.mjs && node --test tools/contracts.test.mjs tools/director.test.mjs tools/physics.test.mjs"
+    "test": "node tools/check.mjs && node --test tools/contracts.test.mjs tools/director.test.mjs tools/physics.test.mjs tools/nereus.test.mjs tools/restart.test.mjs"
   }
 }

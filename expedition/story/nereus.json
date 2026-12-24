@@ -1,0 +1,81 @@
+{
+  "intro": "Ten years ago, a team of five researchers led an expedition to explore the ruins of an ancient underwater civilisation known as Nereus. Their mission was to investigate strange signals emerging from beneath the city. Among their discoveries was an ancient technology believed to have the ability to store and reconstruct human memories. Shortly after uncovering it, the entire research team mysteriously disappeared. Only one person returned to the surface, claiming to be Dr. Arjun Mehra, the expedition leader. He reported a devastating underwater disaster, and the case was officially closed. Years later, a new expedition receives a mysterious invitation to investigate the abandoned underwater station. On arrival, the explorers discover that the station is still functioning, despite having been abandoned for a decade. Scattered throughout its forgotten rooms are damaged ID cards, secret research files, photographs, recordings and mysterious messages. Each discovery reveals another piece of the forgotten expedition, raising questions about Arjun's identity, the missing researchers and the experiment that was never supposed to be discovered. The explorers must uncover the truth behind the last expedition.",
+  "clues": [
+    {
+      "title": "The Missing ID Card",
+      "text": "An ID card belonging to Dr. Arjun Mehra was found inside the station, but his name appears nowhere in the official expedition records.",
+      "question": "If Arjun was never registered, who was the sixth person on the expedition?"
+    },
+    {
+      "title": "The Secret Experiment",
+      "text": "A classified research document reveals that the team was studying an ancient technology capable of storing and reconstructing human memories.",
+      "question": "Were they trying to preserve human memories, or replace someone's identity?"
+    },
+    {
+      "title": "The False Survivor",
+      "text": "The only person who returned from the original expedition claimed to be Dr. Arjun Mehra, but his biometric records did not match the real scientist.",
+      "question": "If that wasn't Arjun, then who actually returned to the surface?"
+    },
+    {
+      "title": "The Lights That Never Died",
+      "text": "Despite being abandoned for ten years, the underwater station's electricity system is still functioning, and certain rooms appear to have been recently used.",
+      "question": "Who has been inside a station everyone believes is empty?"
+    },
+    {
+      "title": "The Sixth Face",
+      "text": "An old expedition photograph shows five researchers, but a reflection in the background reveals a sixth person whose face has been deliberately scratched out.",
+      "question": "Why would someone erase a person from an entire expedition's history?"
+    },
+    {
+      "title": "The Deleted Transmission",
+      "text": "A recovered communication log reveals that several emergency messages were deleted just before the rescue team arrived. One surviving fragment reads, \"Don't let him come back.\"",
+      "question": "Who were they trying to keep away, and what did they know?"
+    },
+    {
+      "title": "The Identity Project",
+      "text": "Research files reveal that the ancient technology could reconstruct a person's memories so accurately that even their closest companions might struggle to recognise the difference.",
+      "question": "If someone has all your memories, does that make them you?"
+    },
+    {
+      "title": "The Last Appointment",
+      "text": "Arjun's personal calendar contains a secret meeting scheduled on the night of his disappearance. The appointment was titled only: \"The Truth About Us.\"",
+      "question": "Who was Arjun supposed to meet that night, and why was the appointment hidden?"
+    },
+    {
+      "title": "Movement in an Empty Station",
+      "text": "Security footage shows a human silhouette moving through the station several days after the official disaster date. The strange part is that the figure enters a locked room but never appears leaving it.",
+      "question": "Was someone hiding inside that room, or was something else moving through the station?"
+    },
+    {
+      "title": "The Silence Agreement",
+      "text": "A recovered agreement reveals that all five officially registered researchers promised never to discuss what they discovered beneath the lost city, even after returning to the surface.",
+      "question": "What could they have discovered that was worth keeping secret forever?"
+    },
+    {
+      "title": "The Researcher Without a Past",
+      "text": "One researcher's personnel file contains academic qualifications, medical records and expedition documents, but absolutely no records of their life before joining the team.",
+      "question": "Was this researcher a real person, or was their identity created for the experiment?"
+    },
+    {
+      "title": "The Changed Disaster Report",
+      "text": "The original disaster report describes an unexplained station-wide system failure. Its final version blames an underwater earthquake, although no earthquake was detected that day.",
+      "question": "Who changed the report, and what were they trying to hide?"
+    },
+    {
+      "title": "Arjun's Final Letter",
+      "text": "A hidden letter written by Arjun reads, \"If I disappear, don't search for my body. Search for the person who remembers being me.\"",
+      "question": "Did Arjun know his identity would be taken, or had the experiment already changed him?"
+    },
+    {
+      "title": "The Signal from Ten Years Ago",
+      "text": "The station's communication system has received a distress signal carrying the original expedition's identification code. Its transmission timestamp is only a few hours before the new explorers arrived.",
+      "question": "If the original researchers disappeared ten years ago, who is sending signals using their identification?"
+    },
+    {
+      "title": "The Invitation",
+      "text": "The new expedition's invitation was sent using Arjun Mehra's credentials. However, the authentication system confirms that the message originated from inside the abandoned underwater station.",
+      "question": "If Arjun is dead, who invited you here, and how did they know you would come?"
+    }
+  ],
+  "ending": "The evidence finally reveals a horrifying truth: the real Dr. Arjun Mehra was the sixth researcher, deliberately erased from the official expedition records. He had discovered that the ancient technology could reconstruct human identities, and he died trying to stop the experiment. The person who returned to the surface was an impostor who had taken Arjun's identity. But the biggest mystery remains unsolved: the station has been generating new messages, monitoring the explorers and somehow knew they would arrive. Just as the team believes their investigation is over, the communication system activates one final transmission: \"Congratulations, explorers. You have found Arjun's identity. Now tell us... which one of you is next?\""
+}

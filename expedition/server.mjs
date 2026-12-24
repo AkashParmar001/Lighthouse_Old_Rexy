@@ -1,3 +1,4 @@
+import {brief,investigate,newCase,panel} from './backend/nereus.mjs';
 import {activity,remember} from './ai/coach.mjs';
 import {health} from './ai/local.mjs';
 const budgets=new WeakMap();
@@ -29,7 +30,7 @@ const iface=Object.values(networkInterfaces()).flat().find(v=>v.address===ip);
 if(!iface||!isIPv4(ip)||!/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip))throw Error('Choose a local private IPv4 address');
 const lan=new BlockList();lan.addSubnet(ip,+iface.cidr.split('/')[1]);
 const models=await assets();
-const files=new Map([...models,'engine/vault.mjs','engine/deep.mjs','engine/physics.mjs','engine/reef.mjs','engine/models.mjs','node_modules/three/examples/jsm/loaders/GLTFLoader.js',
+const files=new Map([...models,'engine/vault.mjs','engine/deep.mjs','engine/physics.mjs','engine/reef.mjs','engine/ocean.mjs','engine/atlas.mjs','engine/districts.mjs','engine/models.mjs','node_modules/three/examples/jsm/loaders/GLTFLoader.js',
  'node_modules/three/examples/jsm/utils/BufferGeometryUtils.js','world/sites.json','avatars/crew.json',
  'story/chapters.json','story/endings.json','index.html','specialties.mjs','game.mjs','lore.mjs','node_modules/three/build/three.module.js','node_modules/three/build/three.core.js'].map(f=>['/'+f,readFileSync(new URL(f,import.meta.url))]));
 const shapes=[];
@@ -53,7 +54,7 @@ function publish(code,state){
   response.write('data: '+JSON.stringify(state)+'\n\n');
  }
 }
-setInterval(()=>{for(const [code,r] of rooms)if(Date.now()-r.last>(live?86400000:900000))rooms.delete(code)},30000).unref();
+setInterval(()=>{for(const [code,r] of rooms)if(Date.now()-r.last>((live||process.env.LUMA_SAVE_DIR)?86400000:900000))rooms.delete(code)},30000).unref();
 http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  const reply=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data))};
@@ -80,7 +81,7 @@ http.createServer(async(req,res)=>{
   const room=rooms.get(code);
   const active=room?[...room.players.values()].filter(p=>Date.now()-p.last<=30000):[];
   const capacity=active.length?room.size:size;
-  return reply(200,{capacity,used:active.length,taken:active.map(p=>p.seat),free:vacancies(capacity,active)});
+  return reply(200,{investigation:!!room?.nereus,capacity,used:active.length,taken:active.map(p=>p.seat),free:vacancies(capacity,active)});
  }
  if(req.method==='GET'){
   const file=files.get(path==='/'?'/index.html':path);
@@ -90,7 +91,7 @@ http.createServer(async(req,res)=>{
  if((path!=='/sync'&&path!=='/echo'&&path!=='/camera')||req.method!=='POST'||req.headers['content-type']!=='application/json')return reply(400,'Invalid request');
  try{
  let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>1024)return reply(413,'Too large')}
- const {code,key,avatar,specialty,size=12,x,z,yaw,action,ask,wide,tilt,resume,lift=0}=JSON.parse(raw);
+ const {code,key,avatar,specialty,investigation,size=12,x,z,yaw,action,ask,wide,tilt,resume,lift=0}=JSON.parse(raw);
  if(typeof code!=='string'||!/^[A-Z0-9]{3,10}$/.test(code)||lift<0||lift>maxLift||![x,z,yaw,lift].every(Number.isFinite)||Math.max(Math.abs(x),Math.abs(z))>86)return reply(400,'Check room or position');
  const now=Date.now();
  if(path==='/camera'){
@@ -159,6 +160,7 @@ http.createServer(async(req,res)=>{
  const seat=specialty??seatFor(active,avatar);
  if(active.some(a=>a.seat===seat)||seat>=12||(specialty===undefined&&!vacancies(r.size,active)[avatar]))return reply(409,'Role full. Pick an available role.');
 
+ if(!active.length&&!r.away?.length&&!r.book.length&&investigation===true)r.nereus??=newCase();
  token=randomUUID();p={avatar,seat,lift:0,bag:[],talks:{},x:(avatar-1.5)*3,z:21+Math.floor(seat/4)*3,yaw:Math.PI,last:now};r.players.set(digest(token),p)
  }
 
@@ -188,12 +190,16 @@ http.createServer(async(req,res)=>{
   message=interact(r,p,action.device);
   if((r.devices?.length||0)>before)event(r,callSign(p.avatar,p.seat)+' • '+devices[action.device].name,now);
  }
+ if(r.nereus){
+  const result=investigate(r,p,action,now);
+  if(result)notice=result;
+ }
  if(action?.skill)message=useSkill(r,p,now);
  if(Number.isInteger(action?.note))message=tune(r,p,action.note,now);
  if(action&&r.ending===null){
  const {id,choice}=action,site=sites[id];
  if(Number.isInteger(id)&&Number.isInteger(choice)&&choice>=0&&site&&Math.hypot(p.x-site[1],p.z-site[2],p.lift||0)<=6){
- if(id===6&&r.book.length>=3){
+ if(id===6&&r.book.length>=3&&!r.nereus){
   const snapshot=r.book.slice();
   let count;
   try{count=await options(snapshot)}
@@ -221,15 +227,14 @@ http.createServer(async(req,res)=>{
   return reply(503,'Local Serverpod interrupted. Reconnect the host.');
  }
  const publicPlayers=players.map(({recall,talks,lastTopic,hints,activeAt,...rest})=>rest);
- const state={players:publicPlayers,vault,devices:r.devices||[],book:r.book,ending:r.ending,relay:r.relay,log:r.log,notes:r.notes||0,song:!!r.song,live,level:r.level};
+ const state={investigation:brief(r),players:publicPlayers,vault,devices:r.devices||[],book:r.book,ending:r.ending,relay:r.relay,log:r.log,notes:r.notes||0,song:!!r.song,live,level:r.level};
  if(now-(r.cast||0)>100||save){r.cast=now;
   const view=feeds.get(code);
   publish(code,{...state,view:view&&now-view.at<2500?view:null})}
- reply(200,{...state,notice,key:token,seat:p.seat,mission:guide(r,p,now),message})
+ reply(200,{...state,repair:panel(r,p),notice,key:token,seat:p.seat,mission:guide(r,p,now),message})
  }catch{reply(400,'Invalid request')}
 }).listen(port,ip,function(){
  port=this.address().port;
  console.log('Luma http://'+ip+':'+port+'/');
  process.send?.(port);
 });
-setTimeout(()=>process.exit(),7200000).unref();

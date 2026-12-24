@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { sites, endings } from './lore.mjs';
 import { randomUUID } from 'node:crypto';
-const code=randomUUID().slice(0,8).toUpperCase();
+let code=randomUUID().slice(0,8).toUpperCase();
 async function send(p,action,expected=200){
  const response=await fetch(new URL('/sync', process.argv[2]),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...p,action,code,yaw:0})});
  assert.equal(response.status,expected);
@@ -123,3 +123,22 @@ for(const field of ['role','ability'])assert.equal(new Set(crew12.map(p=>p.missi
 assert.equal(new Set(crew12.map(p=>p.seat)).size,12);
 assert.equal((await claim(3)).status,409);
 console.log('PASS: 12 unique roles and skills, competing claims and room limit');
+
+code=randomUUID().slice(0,8).toUpperCase();
+const pair=[0,1].map(avatar=>({avatar,size:2,investigation:true,x:(avatar-1.5)*3,z:21}));
+for(const p of pair)await send(p);
+assert.equal((await ask(pair[0],{id:-1,topic:'route'})).evidenceTarget,0);
+assert.equal((await fetch(new URL('/story/nereus.json',process.argv[2]))).status,404);
+for(const p of pair)await send(p,{gear:'torch'});
+let mystery;
+for(let step=0;step<24;step++){
+ await new Promise(resolve=>setTimeout(resolve,150));
+ await send(pair[0]);
+ mystery=(await send(pair[1])).investigation;
+}
+assert.equal(mystery.ending,null);
+assert.equal(mystery.markers.length,15);
+const answer=mystery.markers[0].choices.indexOf('The ID card and crew manifest');
+await send(pair[0],{evidence:0,answer});
+assert.deepEqual((await send(pair[1])).investigation.found,[0]);
+console.log('PASS: two torches, ECHO directions, private story and shared evidence');

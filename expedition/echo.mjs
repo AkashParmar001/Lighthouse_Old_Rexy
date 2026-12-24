@@ -1,3 +1,5 @@
+import {charts,region} from './engine/atlas.mjs';
+import {brief} from './backend/nereus.mjs';
 import {coach,intent,validTopic} from './ai/coach.mjs';
 import {callSign,sites,endings} from './lore.mjs';
 import {classify} from './ai/local.mjs';
@@ -21,6 +23,12 @@ export async function answer(room,p,{id,question,topic}){
  const choice=i=>book.find(b=>b.id===i)?.choice;
  const reply=(text,target=-1)=>({name,text,target,topic,mode:ai===topic?'Local AI':question?'Field guide':'Dialogue'});
  if(ending!==null)return reply(endings(book)[ending][2]);
+ if(room.nereus&&id===-1&&['hint','route','progress','puzzle','bridge'].includes(topic)){
+  const c=brief(room);
+  if(c.ending)return reply(c.epilogue?'Case closed. Review the case file.':'Open Final transmission in Atlas. Repair '+c.needed+' distinct role contacts before choosing the fate of the archive.');
+  const next=c.markers.map((m,i)=>({...m,i,d:Math.hypot(m.x-p.x,m.z-p.z)})).filter(m=>!m.locked&&!c.found.includes(m.i)).sort((a,b)=>a.d-b.d)[0];
+  return {...reply(charts[region(next.i)].name+' • '+charts[region(next.i)].log+' '+c.found.length+'/15 verified. '+next.area+' is '+Math.round(next.d)+' m away. '+(next.prompt?'Read the record and choose a conclusion.':'Hold '+c.needed+' lit torch'+(c.needed===1?'':'es')+' within 5 m for three seconds.')),evidenceTarget:next.i};
+ }
  const guidance=coach(room,p,id,topic,reply);
  if(guidance)return guidance;
  const memory=book.find(b=>b.id===id);

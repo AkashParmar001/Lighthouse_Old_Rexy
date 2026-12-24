@@ -1,3 +1,6 @@
+import {charts,region,opened,cleared,terminals} from './engine/atlas.mjs';
+import {districts} from './engine/districts.mjs';
+import {ocean,recorder} from './engine/ocean.mjs';
 import {roles} from './specialties.mjs';
 import {chamber,sound} from './engine/deep.mjs';
 import {available,labels,separate,distance,vaultX} from './engine/vault.mjs';
@@ -10,7 +13,14 @@ import {crew,sites,endings} from './lore.mjs';
 const $=id=>document.getElementById(id),{PI,sin,cos}=Math,tau=2*PI;
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.1,210);
 const renderer=new T.WebGLRenderer({canvas:$('world'),antialias:true});
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.15:1.5));renderer.setSize(innerWidth,innerHeight)}
+let high=localStorage.getItem('lumaDetail')!=='light';
+function quality(){
+ $('quality').textContent=high?'Graphics · High':'Graphics · Light';
+ $('quality').setAttribute('aria-pressed',String(high));
+}
+quality();
+$('quality').onclick=()=>{high=!high;localStorage.setItem('lumaDetail',high?'high':'light');quality();resize()};
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,high?(innerWidth<700?1.25:1.65):.85));renderer.setSize(innerWidth,innerHeight)}
 resize();window.onresize=resize;
 scene.background=new T.Color(0x146783);scene.fog=new T.FogExp2(0x136581,.021);
 scene.add(new T.HemisphereLight(0xdfffff,0x6687ad,2));
@@ -80,7 +90,9 @@ const deep=chamber(level,group,obj);
 const terrain=new T.PlaneGeometry(230,230,140,140);terrain.rotateX(-PI/2);
 const pos=terrain.attributes.position,shades=[];
 for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);pos.setY(i,ground(x,z));const col=new T.Color('#1c727c').lerp(new T.Color('#92c2aa'),.46+.23*sin(x*.31+z*.2)+.18*cos(z*.6)+.1*rand());shades.push(col.r,col.g,col.b)}
-terrain.setAttribute('color',new T.Float32BufferAttribute(shades,3));terrain.computeVertexNormals();level.add(new T.Mesh(terrain,new T.MeshStandardMaterial({vertexColors:true})));
+terrain.setAttribute('color',new T.Float32BufferAttribute(shades,3));terrain.computeVertexNormals();const sand=new T.MeshStandardMaterial({vertexColors:true});
+level.add(new T.Mesh(terrain,sand));
+
 const scenery=group(level),stone='#50858a',stone2='#75aaa1';
 function coral(parent,x,y,z,h,c){
  for(let j=-1;j<=1;j++){
@@ -146,12 +158,22 @@ const bodyMotion=motion();
 let arm=1,nearDevice=-1,vertical=0;
 // Batch static scenery into one draw call per material and geometry.
 scenery.updateMatrixWorld(true);
+const water=ocean(scene,level,sand,group,obj,scenery,divers);
 const batches=new Map();
 scenery.traverse(m=>{if(!m.isMesh)return;const id=m.geometry.id+':'+m.material.id;if(!batches.has(id))batches.set(id,[]);batches.get(id).push(m)});
 for(const items of batches.values()){let m=new T.InstancedMesh(items[0].geometry,items[0].material,items.length);items.forEach((o,i)=>m.setMatrixAt(i,o.matrixWorld));level.add(m)}level.remove(scenery);
 const points=new T.BufferGeometry();points.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:7200},(_,i)=>i%3===1?rand()*24:rand()*170-85),3));
 const motes=new T.Points(points,new T.PointsMaterial({color:0xabfff9,size:.106,transparent:true,opacity:.76}));scene.add(motes);
 let mySeat=-1,selected=0,key='',code='',book=[],ending=null,players=[],x=0,z=21,yaw=PI,heading=0,tilt=.39,near=-1,target=-1,online=true,playing=false,endingSeen=false;
+function storyTitle(){
+ const mystery=$('story').value==='case';
+ $('heading').querySelector('h1').textContent=mystery?'The Last Expedition':'The Thirteenth Hour';
+ $('heading').querySelector('p').textContent=mystery?'Fifteen clues. One survivor. Who returned from Nereus? Select size 1 for a solo investigation.':'Inez vanished when the city sank. Twelve years later, her signal has returned. Choose your diver and follow it into the deep.';
+}
+$('story').onchange=storyTitle;
+if(new URLSearchParams(location.search).get('case')==='1'){
+ $('story').value='case';$('code').value='NEREUS';storyTitle();
+}
 const room=new URLSearchParams(location.search).get('room');
 if(room&&/^[A-Z0-9]{3,10}$/.test(room))$('code').value=room;
 let specialty=0,taken=[],full=false;
@@ -195,10 +217,12 @@ async function refreshRoles(){
  try{
   const response=await fetch('/roles?code='+roomCode+'&size='+$('size').value);
   if(!response.ok)throw Error();
-  const {capacity,used,taken:occupied}=await response.json();
+  const {capacity,used,investigation,taken:occupied}=await response.json();
   if(ticket!==poll||playing||busy)return;
   $('size').value=capacity;
   $('size').disabled=used>0;
+  $('story').disabled=used>0;
+  if(used){$('story').value=investigation?'case':'classic';storyTitle()}
   taken=occupied;full=used>=capacity;
   $('count').textContent=full?'Room full':used+' / '+capacity+' joined';
   if(document.activeElement!==$('specialty')||taken.includes(specialty)||full)select(selected,false);
@@ -239,6 +263,7 @@ function voiceButton(node,text){
 }
 function talk(id,result){
  const options=[];
+ if(Number.isInteger(result?.evidenceTarget))options.push(['Track evidence',()=>track(result.evidenceTarget)]);
  if(result?.target>=0)options.push(['Track '+sites[result.target][0],()=>target=result.target]);
  for(const [label,topic] of [['Where next?','route'],['My role','skill'],['Crew','team'],['Hint','hint'],['Signals','puzzle'],['Supplies','air'],['Recall','memory'],['Tell me about Sol and Inez','love'],['What happened here?','past'],['Can we grow a bridge?','bridge']]){
   options.push([label,()=>ask({id,topic})]);
@@ -346,7 +371,103 @@ $('quest').onclick=mission;
 function finale(){
  const [,title,body]=endings(book)[ending];dialog(title,body+(state.song?' As the last note fades, the music box opens. Inside, two rings turn together for the first time in twelve years.':''),[['New expedition',()=>location.href='/?room='+Math.random().toString(36).slice(2,8).toUpperCase()]])
 }
+let tracking=-1,caseNear=-1;
+const lights=[];
+let animateDistricts,localChart=0;
+const portHere=c=>terminals({x,z,lift:bodyMotion.lift},c.markers,c.found);
+const artifacts=['Brass ticket','Glass heartbeat','Rain cylinder','Split antenna','Seat six key'];
+function sideRoutes(c,k,options){
+ if(watching||k<0)return;
+ if(cleared(c.found,k)&&!c.relics.includes(k))options.push(['Salvage '+artifacts[k],()=>sync({salvage:true})]);
+ if([1,2].includes(k)&&[1,2].every(i=>c.relics.includes(i)))options.push(['Hidden conduit to '+charts[3-k].name,()=>sync({travel:3-k})]);
+}
+function chart(k){
+ const c=state.investigation,h=charts[k],done=cleared(c.found,k);
+ if(!opened(c.found,k))return atlas();
+ const options=h.sites.map((i,j)=>{
+  const m=c.markers[i];
+  return [(c.found.includes(i)?'✓ ':m.prompt?'? ':'')+(i+1)+' • '+m.area+(j?'':' • Transit')+' · '+Math.round(Math.hypot(x-m.x,z-m.z))+' m',()=>m.title?evidence(i):track(i)];
+ });
+ if(!watching&&portHere(c)===k)for(const j of h.links)if(opened(c.found,j))options.push(['Ride to '+charts[j].name,()=>sync({travel:j})]);
+ sideRoutes(c,k,options);
+ options.push(['All districts',atlas]);
+ dialog(h.name,done?h.report:h.log,options);
+ drawChart(k);
+}
+function drawChart(k){
+ const c=state.investigation,el=document.createElement('canvas');
+ el.width=900;el.height=440;el.style.cssText='width:100%;border-radius:14px;margin:8px auto';
+ $('paper').querySelector('p').after(el);
+ const g=el.getContext('2d');
+ g.fillStyle='#031a2a';g.fillRect(0,0,900,440);
+ g.strokeStyle='#133749';g.lineWidth=1;
+ for(let i=0;i<900;i+=40){g.beginPath();g.moveTo(i,0);g.lineTo(i,440);g.moveTo(0,i);g.lineTo(900,i);g.stroke()}
+ const point=(a,b,r,color,label)=>{
+  g.fillStyle=color;g.beginPath();g.arc(a,b,r,0,tau);g.fill();
+  g.font='bold 23px system-ui';g.textAlign='center';g.fillText(label,Math.max(126,Math.min(774,a)),b+38);
+ };
+ const line=(a,b,u,v,color)=>{g.strokeStyle=color;g.lineWidth=4;g.beginPath();g.moveTo(a,b);g.lineTo(u,v);g.stroke()};
+ if(k<0){
+  const xy=[[450,350],[155,231],[745,231],[450,148],[450,39]];
+  charts.forEach((h,i)=>h.links.forEach(j=>{if(j>i)line(...xy[i],...xy[j],opened(c.found,j)?'#579791':'#294254')}));
+  charts.forEach((h,i)=>point(...xy[i],14,opened(c.found,i)?h.color:'#8095aa',(cleared(c.found,i)?'✓ ':'')+h.name));
+ }else{
+  const h=charts[k],ms=h.sites.map(i=>c.markers[i]);
+  const bounds=key=>[Math.min(...ms.map(m=>m[key])),Math.max(...ms.map(m=>m[key]))];
+  const [a,b]=bounds('x'),[u,v]=bounds('z'),scale=Math.min(600/(b-a),280/(v-u));
+  const loc=m=>[450+(m.x-(a+b)/2)*scale,200+(m.z-(u+v)/2)*scale];
+  for(const m of ms.slice(1))line(...loc(ms[0]),...loc(m),'#326271');
+  ms.forEach((m,j)=>point(...loc(m),12,h.color,(h.sites[j]+1)+' '+m.area));
+  const [px,pz]=loc({x,z});
+  if(!watching&&px>0&&px<900&&pz>0&&pz<440)point(px,pz,9,'white','');
+ }
+}
+function atlas(){
+ const c=state.investigation,from=portHere(c);
+ const options=[];
+ if(c.ending)options.push(['Final transmission',transmission]);
+ sideRoutes(c,from,options);
+ options.push(['Artifacts • '+c.relics.length+'/5',()=>dialog('Lost property',artifacts.map((name,i)=>c.relics.includes(i)?'✓ '+name:'Search '+charts[i].name).join(' • ')+'. Salvage at verified sites after clearing a district. Collect both branch artifacts to open the hidden conduit. '+(c.relics.length===5?'Achievement • Deep collector':''),[['Atlas',atlas]])]);
+ if(!watching&&from>=0)for(const j of charts[from].links)if(opened(c.found,j))options.push(['Ride to '+charts[j].name,()=>sync({travel:j})]);
+ charts.forEach((h,k)=>{
+  const open=opened(c.found,k);
+  const needs=h.needs.filter(j=>!cleared(c.found,j)).map(j=>charts[j].name);
+  options.push([h.name+' • '+(open?h.sites.filter(i=>c.found.includes(i)).length+'/3':'Requires '+needs.join(' + ')),()=>open?chart(k):chart(needs.length?charts.findIndex(a=>a.name===needs[0]):0)]);
+ });
+ dialog('Nereus • '+c.found.length+'/15',from>=0?'Transit buoy online at '+charts[from].name+'. Complete all three records to power the next links.':'Swim to a transit buoy or any verified record to ride an open link. White dots show your position on local charts.',options);
+ drawChart(-1);
+}
+function dossier(){atlas()}
+function track(i){tracking=i;target=-1;routeVault=false;tip('Tracking '+state.investigation.markers[i].area)}
+function transmission(){
+ const c=state.investigation;
+ const options=[];
+ if(!c.epilogue&&c.repairs.length<c.needed){
+  if(state.repair&&!watching)options.push(['Repair as '+roles[mySeat][0],()=>{
+   const r=state.repair;
+   dialog('Transmission relay',r.prompt,r.options.map((label,repair)=>[label,()=>sync({repair})]));
+  }]);
+  options.push(['Inspect evidence',atlas]);
+  return dialog('Relay offline • '+c.repairs.length+'/'+c.needed,charts[4].report+' Restore '+c.needed+' different role contacts. '+(c.repairs.includes(mySeat)?'Your contact is live. Another diver must restore the second.':''),options);
+ }
+ if(!c.epilogue&&!watching)for(const [i,label] of ['Broadcast the evidence','Flood the archive'].entries()){
+  options.push([label,()=>dialog(label,'The first confirmed choice ends the case for everyone in this room.',[['Confirm for the crew',()=>sync({resolve:i})],['Reconsider',transmission]])]);
+ }
+ options.push(['Review evidence',atlas]);
+ if(c.epilogue)options.push(['New case',()=>location.href='/?case=1&room='+Math.random().toString(36).slice(2,8).toUpperCase()]);
+ dialog(c.epilogue?'Expedition complete':'Final transmission',c.epilogue?c.epilogue+' • 15 records recovered in '+Math.floor(c.seconds/60)+'m '+c.seconds%60+'s':charts[4].report+' '+c.ending,options);
+}
+function evidence(i){
+ const c=state.investigation,m=c.markers[i];
+ const nearby=Math.hypot(x-m.x,z-m.z,bodyMotion.lift)<=5;
+ const answers=m.prompt&&!watching&&nearby?m.choices.map((label,answer)=>[label,()=>sync({evidence:i,answer})]):[];
+ if(!nearby&&!watching)answers.push(['Track site',()=>track(i)]);
+ answers.push(['Local chart',()=>chart(region(i))],['All districts',atlas]);
+ dialog(m.title||m.area,m.title?m.text+' '+(m.prompt||m.question):'Switch on your torch. Keep '+c.needed+' light(s) within five metres for three seconds.',answers);
+}
+$('casebook').onclick=dossier;
 function inspect(){
+ if(caseNear>=0&&playing&&!watching&&$('panel').hidden)return evidence(caseNear);
  if(nearDevice>=0&&playing&&$('panel').hidden&&!watching){
   const device=nearDevice;
   if(state.devices?.includes(device))return dialog(devices[device].name,device?'The current is flowing. Follow the bubbles.':'Your crew already carries the tide key.');
@@ -354,21 +475,58 @@ function inspect(){
  }
  if(near<0||!playing||!$('panel').hidden)return;
  const id=near,site=sites[id],past=book.find(b=>b.id===id);
+ if(id===6&&state.investigation)return state.investigation.ending?transmission():dossier();
  if(id===6&&ending!==null)return finale();
  if(id===6&&book.length<3)return dialog('The lock sleeps','Recover three memories anywhere in Luma. Look for the vertical beams. The garden, gate and a familiar sound can open a third path.',[['Speak with Sol',()=>ask({id,topic:'past'})],['Plot a course',journal]]);
  let choices=id===6?endings(book).map(o=>o[0]):site.slice(5,7);
  dialog(site[3],site[4]+(past?'  •  '+callSign(past.by,past.seat)+' chose “'+site[5+past.choice]+'”.':id===6?' Your choice ends the story for everyone in this room.':' Your decision binds the whole crew.'),[['Speak with the witness',()=>ask({id,topic:'past'})],...(past?[]:choices.map((label,choice)=>[label,()=>{target=-1;sync({id,choice})}]))])
 }
 function journal(){
+ if(state.investigation)return atlas();
+ tracking=-1;
  if(!$('panel').hidden)return close();
  const options=sites.map(([name,u,v],i)=>[(book.some(b=>b.id===i)?'✓ ':'')+name+'   ·   '+Math.round(Math.hypot(x-u,z-v))+' m',()=>target=i]);
+ if(state.investigation)options.unshift(['Nereus case file',dossier]);
  if(ending!==null)options.unshift(['Read ending',finale]);
  if(!watching)options.push(['Inventory and relay',mission]);
  dialog('Dive log','Choose a beacon to track. Three memories wake the Observatory. For another future, listen to the bell, tend the garden and mend the gate. '+book.map(b=>callSign(b.by,b.seat)+' chose '+sites[b.id][5+b.choice]+'.').join(' '),options)
 }
 $('action').onclick=inspect;$('journal').onclick=$('map').onclick=journal;
 function receive(data){
+ const previous=state.investigation;
  state=data;book=data.book;players=data.players;ending=data.ending;online=true;
+ const c=data.investigation;
+ if(c){
+  $('casebook').hidden=false;
+  $('casebook').textContent='Case '+c.found.length+'/15';
+  if(!previous){
+   animateDistricts=districts(level,group,obj);
+   $('journal').textContent='Atlas · M';
+   c.markers.forEach((m,i)=>{
+    const root=group(level,m.x,ground(m.x,m.z),m.z);
+    obj(root,'ring','!#55ffe3',0,.45,0,3.8).rotation.x=PI/2;
+    obj(root,'tube','!#ffe19d',0,2,0,.045,1.12,.045);
+    recorder(root,i,obj);
+    lights.push(root);
+   });
+   if(!c.ending&&!watching){
+    $('world').animate([{opacity:.12,transform:'scale(1.09)'},{opacity:1,transform:'scale(1)'}],{duration:1700});
+    dialog('The Last Expedition',roles[data.seat]?.[0]+' • '+['You charted the rescue boat’s last course. It crossed its own wake twice.','Your father brought back a brass ticket from this wreck. It was still warm.','You keep the original crew log. Its last page was cut out.','You guarded the sealed pier. Someone walked off the boat after it was empty.'][data.seat%4]+' '+c.intro+' Light '+c.needed+' torch(es) within 5 m of the first marker for three seconds.',[['Start at Lantern Harbour',()=>chart(0)],['All districts',atlas]]);}
+  }
+  for(const [i,m] of c.markers.entries())lights[i].visible=!m.locked;
+  if(c.ending&&(!previous?.ending||c.epilogue!==previous?.epilogue||c.repairs.length!==previous?.repairs.length))transmission();
+  else if(previous&&c.found.length>previous.found.length){
+   const id=c.found.at(-1);
+   if(tracking===id)tracking=-1;
+   if(cleared(c.found,region(id))&&$('panel').hidden){
+    const k=region(id);
+    if(high&&(k===1||k===2))$('world').animate([{filter:'hue-rotate(80deg)'},{filter:'none'}],{duration:900});
+    chart(k);
+   }
+   else if(watching||caseNear===id)evidence(id);
+   else tip('Verified • '+c.markers[id].title);
+  }else if(previous&&caseNear>=0&&c.markers[caseNear].prompt&&!previous.markers[caseNear].prompt&&$('panel').hidden)evidence(caseNear);
+ }
  for(const p of players){
   if(divers[p.seat])continue;
   const extra=diver(p.avatar,p.seat);
@@ -418,6 +576,7 @@ function scoreboard(ms){
  $('onAir').classList.toggle('go',transmitting);
  $('identity').textContent=code+' • '+(online?'LIVE':'Waiting')+' • '+players.length+' divers';
  $('mission').textContent=ending!==null?endings(book)[ending][1]:book.length+'/6 memories • '+(state.relay?.solved?'Relay restored':'Guidance '+(state.level||0))+' • '+(state.live?'Serverpod':'LAN');
+ if(state.investigation)$('mission').textContent='Nereus • '+state.investigation.found.length+'/15 verified';
  const container=$('roster');
  const active=new Set();
  for(const p of players){
@@ -440,10 +599,18 @@ async function sync(action){
  busy=true;const send=pending;pending=null;
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500);
  try{
- const res=await fetch('/sync',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({code,key,resume:!playing,lift:bodyMotion.lift,avatar:selected,specialty,size:Number($('size').value),x,z,yaw,action:send})});
+ const res=await fetch('/sync',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({code,key,resume:!playing,lift:bodyMotion.lift,avatar:selected,specialty,investigation:$('story').value==='case',size:Number($('size').value),x,z,yaw,action:send})});
  const data=await res.json();if(res.status===410){sessionStorage.removeItem('dive:'+code);key='';location.reload();return}if(res.status===503){online=false;if(!playing)$('notice').textContent=data;else if(send)dialog('Decision paused',String(data));return}if(!res.ok)throw Error(data);
  key=data.key;receive(data);
  if(data.notice)tip(data.notice);
+ if(send?.repair!==undefined&&data.notice?.startsWith('Circuit'))transmission();
+ if(send?.salvage)atlas();
+ if(send?.evidence!==undefined&&data.notice?.startsWith('That conclusion'))tracking=send.evidence;
+ if(send?.travel!==undefined&&data.notice?.startsWith('Arrived')){
+  tracking=-1;bodyMotion.vy=bodyMotion.lift=0;keys.clear();
+  $('world').animate([{filter:'brightness(2) blur(6px)'},{filter:'none'}],{duration:720});
+  setTimeout(()=>chart(send.travel),0);
+ }
  if(!playing)sessionStorage.setItem('dive:'+code,key);
  if(playing){
   const me=players.find(p=>p.seat===mySeat);
@@ -500,7 +667,21 @@ function radar(){
  map.clearRect(0,0,300,300);map.save();map.translate(150,150);
  function circle(x,z,r,c){map.fillStyle=c;map.beginPath();map.arc(x,z,r,0,tau);map.fill()}
  circle(0,0,145,'#031824de');map.strokeStyle='#aadacf66';map.lineWidth=2;map.stroke();map.font='bold 14px system-ui';map.textAlign='center';
- sites.forEach(([name,u,v],i)=>{let a=u*1.42,b=v*1.4;circle(a,b,6,i===target?'#ff9b34':book.some(o=>o.id===i)?'#649f98':'#ffe4a7');map.fillStyle='#fff';map.fillText(name,a,b+20)});
+ if(!state.investigation)sites.forEach(([name,u,v],i)=>{let a=u*1.42,b=v*1.4;circle(a,b,6,i===target?'#ff9b34':book.some(o=>o.id===i)?'#649f98':'#ffe4a7');map.fillStyle='#fff';map.fillText(name,a,b+20)});
+ if(state.investigation){
+  for(const [k,h] of charts.entries()){
+   for(const j of h.links)if(j>k){
+    map.strokeStyle=opened(state.investigation.found,j)?h.color:'#365061';
+    map.beginPath();map.moveTo(h.x*1.42,h.z*1.4);map.lineTo(charts[j].x*1.42,charts[j].z*1.4);map.stroke();
+   }
+  }
+  map.font='bold 12px system-ui';
+  state.investigation.markers.forEach((m,i)=>{
+   const a=m.x*1.42,b=m.z*1.4;
+   circle(a,b,9,m.locked?'#506473':i===tracking?'#ffad48':state.investigation.found.includes(i)?'#528784':charts[region(i)].color);
+   map.fillStyle='#062733';map.fillText(i+1,a,b+4);
+  });
+ }
  circle(vaultX*1.42,37*1.4,5,'#68ffff');
  devices.forEach((d,i)=>circle(d.x*1.42,d.z*1.4,4,state.devices?.includes(i)?'#4be7b1':i?'#98f6ff':'#ffc242'));
  for(const p of players)circle(p.x*1.42,p.z*1.4,7,crew[p.avatar][2]);
@@ -512,8 +693,8 @@ function tick(ms){
  requestAnimationFrame(tick);let t=ms/1000,dt=Math.min(.08,t-last);last=t;level.visible=playing;
  motes.position.y=sin(t*.5)*2;
  if(!playing){
- const w=Math.min(1,camera.aspect/.9),dist=Math.max(7.65,6.5/camera.aspect);
- camera.position.set(0,2.1,dist);camera.lookAt(0, .96,0);
+ const w=Math.min(1,camera.aspect/.9),dist=Math.max(8.35,6.5/camera.aspect);
+ camera.position.set(0,2.1,dist);camera.lookAt(0, .76,0);
  divers.forEach(({body,move,halo},i)=>{body.visible=true;let active=i===selected;body.position.set((i-1.5)*1.77,.06+.06*sin(t*2+i),active?.55:0);body.rotation.y=sin(t*.8+i)*.35;body.scale.setScalar((active?1:.83)*Math.max(.82,w));halo.visible=active;move(t,0)});
  }else{
  let a=0,b=0;
@@ -584,6 +765,7 @@ function tick(ms){
  });
  spirits.forEach((s,i)=>{s.position.y=ground(s.position.x,s.position.z)+1+.2*sin(t+i);s.lookAt(x,s.position.y,z)});
  beacons.forEach((m,i)=>{m.rotation.y=t;m.position.y=ground(m.position.x,m.position.z)+2.5+sin(t*2+i)*.34;m.visible=!book.some(o=>o.id===i)});
+ if(animateDistricts)localChart=animateDistricts(t,state.investigation,x,z,scene,high);
  if(t-lastHud>.08){
  lastHud=t;radar();
  if(watching){scoreboard(ms);renderer.render(scene,wide?overhead:camera);return}
@@ -599,7 +781,27 @@ function tick(ms){
  if(target>=0){const d=devices[target-sites.length], [name,u,v]=d?[d.name,d.x,d.z]:sites[target],angle=Math.atan2(u-x,z-v)+heading;note=['↑','↗','→','↘','↓','↙','←','↖'][(8+Math.round(angle*4/PI))%8]+' '+name+' • '+Math.round(Math.hypot(x-u,z-v))+' m'}
  $('mission').textContent=online?book.length+'/6   '+note:'Connection lost • Reconnecting';
  if(online)equipment(ms);
+ const c=state.investigation;
+ if(c){
+  const dist=m=>Math.hypot(x-m.x,z-m.z,bodyMotion.lift);
+  caseNear=c.markers.findIndex((m,i)=>!m.locked&&!c.found.includes(i)&&dist(m)<=5);
+  const i=caseNear>=0?caseNear:tracking,m=c.markers[i];
+  if(caseNear>=0){
+   $('action').hidden=false;
+   $('action').textContent=m.prompt?'Inspect evidence':m.area;
+  }
+  $('identity').textContent=charts[localChart].name+' • '+code+' • '+players.length+' online';
+  if(c.ending)$('mission').textContent=c.epilogue?'Expedition complete':'Atlas • Final transmission';
+  if(online&&!c.ending){
+   const count=m?players.filter(p=>p.torch&&Math.hypot(p.x-m.x,p.z-m.z,p.lift||0)<=5).length:0;
+   const angle=m?Math.atan2(m.x-x,z-m.z)+heading:0;
+   const arrow=['↑','↗','→','↘','↓','↙','←','↖'][(8+Math.round(angle*4/PI))%8];
+   $('mission').textContent=c.found.length+'/15 • '+(caseNear>=0?(m.prompt?'Evidence ready':count+'/'+c.needed+' torches • Hold 3s'):m?arrow+' '+m.area+' • '+Math.round(dist(m))+' m':portHere(c)>=0?'Open Atlas for routes':'Choose a site in Atlas');
+  }
+ }
  }}
- renderer.render(scene,playing&&watching&&(cam==='wide'||(cam==='feed'&&state.view?.wide))?overhead:camera)
+ const view=playing&&watching&&(cam==='wide'||(cam==='feed'&&state.view?.wide))?overhead:camera;
+ water(t,playing,view,high,playing&&!watching?players.find(p=>p.seat===mySeat):null);
+ renderer.render(scene,view);
 }
 requestAnimationFrame(tick);

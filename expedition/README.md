@@ -126,3 +126,26 @@ For restart recovery, use the [local Serverpod launcher](backend/README.md) with
 ### Verification
 
 From expedition run `npm test`, `npm run test:echo` and `node tools/worker-recovery.mjs`. The last two require verified local weights. The 12-player test uses a loopback-only Node TCP guard on the host, model worker and clients and runs both fallback and model modes. The worker recovery drill intentionally interrupts only its own test process. For a full rehearsal disconnect internet while retaining the LAN, join from physical devices, check local narration and verify all role assignments.
+
+## The Last Expedition
+
+**Windows**. Extract the complete portable ZIP and double-click `Start The Last Expedition.cmd`. Open [the lobby](http://127.0.0.1:18815/?case=1) in a WebGL 2 browser. For a source checkout use Node 24, install the pinned dependencies and follow the model instructions above. Start with Graphics · Light on a low-power device. Stop the host with Ctrl+C.
+
+**Android and LAN**. On a trusted private network, run `& '.\Host on WiFi.ps1'` in PowerShell instead of the local launcher. Enter the laptop Wi-Fi IPv4 address shown by `ipconfig`. All players can use the printed URL. The Android test APK is a WebView client. Enter the same IPv4 address without the port. It needs a current Android System WebView, WebGL 2 and a running laptop host. Local HTTP traffic is unencrypted. Avoid public networks and port forwarding. Use a new room code for each session and a separate browser or device for each diver.
+
+**Play**. Select size 1 for solo or 2–12 for co-op. Choose different roles. Swim with WASD or the touch joystick, drag to look, and use Space/C to surface/dive. Press F or tap Torch. Keep one torch in solo or two in multiplayer within five metres of a marker for three seconds. Read the evidence and choose the supported conclusion. A mistake requires another scan. Surface to replenish air. ECHO suggests the closest available record. Narration uses an installed local English voice where supported.
+
+**Campaign route**
+
+1. Find Reception in Lantern Harbour, then the personnel archive and power plant. Open Atlas with M or tap the map. Select a record to track it.
+2. Visit Glass Gardens and Tidal Library in either order. You can split into pairs. Travel from a buoy or verified record via Atlas. Complete each district and salvage its artifact to uncover the hidden conduit.
+3. Connect both branches at Storm Relay, then enter the Sixth Chamber. Collect all five artifacts for Deep Collector.
+4. After the fifteenth record, repair one role contact solo or two distinct roles together. The first confirmed decision is final for the room. A new case lets you try the other ending.
+
+**Recovery**. Both Windows launchers save standalone investigation rooms under `%LOCALAPPDATA%\Luma\Nereus`. Reopen the same host address and reload the same tab to resume your seat. The host reloads snapshots written within 24 hours. Older files stay on disk. Raw Node sessions without LUMA_SAVE_DIR are in memory. The separate Serverpod launcher uses PostgreSQL. Saves include role history and hashed seat tokens. Keep them private.
+
+**Testing**. Run `npm test`, `node tools/smoke.mjs`, `node tools/campaign.mjs` and `node tools/echo12.mjs`. The campaign pilot drives a real solo room with collision-aware movement. From the repository root, `./tool/expedition-local.ps1 -Verify` checks the optional Ubuntu integration.
+
+**Android build**. Set JAVA_HOME to JDK 17 and ANDROID_HOME to the Android SDK with platform android-37.0 and build tools 36.0.0. Run `./phone/build.ps1 -Output C:\Builds\Luma.apk` with an existing private output folder outside the repo. The script creates a development signing key beside the APK for local testing only. Use a separate protected release key for store distribution.
+
+**Demo walkthrough**. Start with the harbour chart, light a torch at Reception, show the shared evidence board and ask ECHO for the next clue. Demonstrate the two branch routes on Atlas. The illustrated introduction and chart are skippable. The first scan takes three seconds. The optional model and dependencies stay on the laptop.

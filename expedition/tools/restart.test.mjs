@@ -1,0 +1,33 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {fork} from 'node:child_process';
+import {once} from 'node:events';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {setTimeout as delay} from 'node:timers/promises';
+
+test('standalone server restores a real torch scan and private seat after restart',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'luma-test-'));
+ let host,url;
+ async function start(){
+  host=fork(new URL('../server.mjs',import.meta.url),['127.0.0.1','0'],{env:{...process.env,LUMA_SAVE_DIR:dir,LUMA_LOCAL_KEY:''}});
+  const [port]=await once(host,'message',{signal:AbortSignal.timeout(15000)});
+  url='http://127.0.0.1:'+port+'/sync';
+ }
+ const data={code:'DIVE01',avatar:0,investigation:true,size:1,x:-4.5,z:21,lift:0,yaw:0};
+ async function send(action){
+  const res=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...data,action})});
+  assert.equal(res.status,200);
+  const frame=await res.json();data.key=frame.key;return frame.investigation;
+ }
+ try{
+  await start();await send();await send({gear:'torch'});
+  let c;
+  for(let i=0;i<23;i++){await delay(150);c=await send()}
+  const answer=c.markers[0].choices.indexOf('The ID card and crew manifest');
+  assert.deepEqual((await send({evidence:0,answer})).found,[0]);
+  host.kill();await once(host,'exit');await start();
+  assert.deepEqual((await send()).found,[0]);
+ }finally{host?.kill();rmSync(dir,{recursive:true,force:true})}
+});
