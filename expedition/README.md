@@ -1,4 +1,6 @@
-# Luma • The Thirteenth Hour
+# Luma 3D game guide
+
+For the hackathon campaign, start with [The Last Expedition](#the-last-expedition) or [Windows laptop mode](#windows-laptop-mode). The default lobby also offers *The Thirteenth Hour*. The exploration and memory instructions below describe that companion story.
 
 For local Serverpod, PostgreSQL, ECHO missions and the spectator feed, follow the [integrated runbook](backend/README.md). The Flutter and Serverpod timed game stays separate. This version uses Three.js, WebGL 2 and a small Node.js LAN room service. No CDN, credentials or sensor permissions required.
 

@@ -1,24 +1,80 @@
-# Torch Together
+# Luma 3D • The Last Expedition
 
-## Luma 3D expedition
+**LightHouse × Serverpod · Here, Together**
 
-**Contributors** · [Team instructions](expedition/TEAM.md) · [Map](expedition/world/README.md) · [Story](expedition/story/README.md) · [Avatars](expedition/avatars/README.md) · [Serverpod bridge](expedition/backend/README.md)
+**1–12 divers · 5 connected districts · 15 evidence records · 2 endings**
 
-Explore a sunken city as Mira, Kael, Lyra or Orin. Up to 12 players each choose a unique role across four diver models (three specialties per model) and share six memories and a branching ending. ECHO suggests clues from your location and crew decisions. Seven witnesses answer questions, and each device can read dialogue aloud using a local English voice.
+Ten years ago, one diver returned from Nereus. His ID card is still underwater, and his name is missing from the crew manifest. Explore the station together, compare the evidence and decide whether to broadcast the truth or flood the archive.
 
-**Start on a Windows x64 laptop with Node.js 24** using PowerShell from the repository root.
+## Hackathon links
+
+| Resource | What to expect |
+| --- | --- |
+| [Serverpod Cloud deployment](https://luma-expedition.serverpod.space/) | Project `luma-expedition`. The landing page runs a live story check. |
+| [GitHub repository](https://github.com/AkashParmar001/Lighthouse_Old_Rexy) | Game, backend, tests and setup instructions |
+| [Live story decision](https://luma-expedition.serverpod.space/expedition/v1/endings?state=00--0-) | A read-only example from the companion story, *The Thirteenth Hour*. The sample returns `"options":3`. |
+
+**To play the 3D game, start a host on a laptop.** The public Cloud link demonstrates the backend. A local game works without Cloud credentials.
+
+## Play The Last Expedition
+
+On Windows x64, install Node.js 24 and use a WebGL 2 browser. In PowerShell, start from the repository root.
 
 ```powershell
 cd expedition
 npm ci --include=dev --omit=optional --ignore-scripts
-node server.mjs
 ```
 
-Open [the local game](http://127.0.0.1:8810/). In another terminal at the repository root, run `node expedition/test.mjs http://127.0.0.1:8810` to simulate four divers. Stop the host with Ctrl+C.
+Choose one launcher from the same folder. Keep its terminal open during play.
 
-For phone play, [start the LAN host](expedition/README.md#start) and share its printed address. Only the host needs dependencies. [Download the optional local model](expedition/README.md#echo-and-the-seven-witnesses) for English question classification. The game works without the model through topic buttons and keyword matching. [Test ECHO, voice and multiplayer](expedition/README.md#test).
+| Mode | PowerShell command | How to join |
+| --- | --- | --- |
+| Solo laptop | `& '.\Start Laptop Mode.cmd'` | Opens Edge with CPU rendering, a 24 FPS cap and group size 1. [Laptop mode details](expedition/README.md#windows-laptop-mode) |
+| Local browser | `& '.\Start The Last Expedition.cmd'` | Open [the investigation lobby](http://127.0.0.1:18815/?case=1) and choose group size 1 for solo play. |
+| Shared Wi-Fi | `& '.\Host on WiFi.ps1'` | Enter the host's private Wi-Fi IPv4 address. Open the printed address on every device and use the same room code. |
 
-For the full local profile with live Serverpod synchronization, PostgreSQL recovery, role abilities and spectator cameras, see the [six-device rehearsal and launcher](expedition/backend/README.md). The sections below cover the separate Flutter and Serverpod game.
+Use a trusted private network for multiplayer. LAN traffic uses plain HTTP. The [Android client](expedition/phone/) also needs the laptop host. Enter the laptop's IP address in the app.
+
+### First dive
+
+1. Select **The Last Expedition**, choose a free role and press **Begin dive**. The first player sets the room size.
+2. At **Reception** in Lantern Harbour, press **F** or tap **Torch**. Stay within five metres for three seconds. Multiplayer needs two divers with lit torches at the same site.
+3. Read the record and choose the conclusion the evidence supports. A wrong answer requires another scan.
+4. Open **Atlas** with **M** or tap the map. Complete the harbour, explore Glass Gardens and Tidal Library in either order, then visit Storm Relay and the Sixth Chamber.
+5. After all 15 records, repair one role contact solo or two distinct contacts in co-op. The first confirmed ending applies to the whole crew.
+
+Swim with **WASD** or the touch joystick. Drag to look around. Use **Space** to rise and **C** to dive. Ask **ECHO** for the nearest available record.
+
+## How the game works
+
+| Component | Responsibility |
+| --- | --- |
+| [Three.js and WebGL 2](expedition/game.mjs) | Underwater world, diver controls, maps and shared evidence |
+| [Node.js host](expedition/server.mjs) | Validates movement, roles, torch overlap, evidence and the final decision |
+| [Offline ECHO](expedition/README.md#echo-and-the-seven-witnesses) | Offers hints through built-in rules and an optional local model. Only the host needs the model. |
+| [Serverpod and PostgreSQL](CLOUD-SETUP.md) | The Cloud-connected host saves and restores room checkpoints over authenticated WebSockets. Movement stays local. |
+
+The launchers above use local saves. For a Cloud-backed session, the trusted host operator runs `bash tool/host-cloud.sh` from the repository root in Ubuntu on Windows. This launcher listens on the laptop only. See [Cloud setup](CLOUD-SETUP.md) for the private credential requirements. Keep the host key out of Git and player devices.
+
+## Verify the build
+
+From the `expedition` directory after installing dependencies, run these local checks.
+
+```powershell
+npm test
+node tools/smoke.mjs
+node tools/campaign.mjs
+```
+
+The smoke test checks multiplayer and role assignment. The campaign test drives a solo room through all 15 records and the final decision. For additional checks, see [ECHO verification](expedition/README.md#verification) and the [Ubuntu production rehearsal](CLOUD-SETUP.md).
+
+## More in this repository
+
+- [The Thirteenth Hour](expedition/README.md#explore) shares the 3D engine and follows a separate memory-based story.
+- [Torch Together](#torch-together-timed-game) is the separate Flutter timed game described below.
+- [Team workflow](expedition/TEAM.md) · [World assets](expedition/world/README.md) · [Stories](expedition/story/README.md) · [Avatars](expedition/avatars/README.md) · [Local Serverpod guide](expedition/backend/README.md)
+
+---
 
 ## Torch Together timed game
 
