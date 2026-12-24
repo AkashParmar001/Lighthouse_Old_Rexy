@@ -38,3 +38,25 @@ test('standalone server restores a real torch scan and private seat after restar
   assert.deepEqual((await send()).found,[0]);
  }finally{host?.kill();rmSync(dir,{recursive:true,force:true})}
 });
+
+test('captain creates lobby, guest joins, only captain starts linked campaign',async()=>{
+ const host=fork(new URL('../server.mjs',import.meta.url),['127.0.0.1','0'],{env:{...process.env,LUMA_SAVE_DIR:'',LUMA_LOCAL_KEY:'',LUMA_CLOUD_PROJECT:''}});
+ try{
+  const [port]=await once(host,'message',{signal:AbortSignal.timeout(20000)});
+  const send=async(body,status=200)=>{
+   const res=await fetch('http://127.0.0.1:'+port+'/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'NEW',avatar:0,size:2,investigation:true,x:0,z:21,yaw:0,...body})});
+   assert.equal(res.status,status);return res.json();
+  };
+  await send({lobby:'join'},404);
+  const a=await send({lobby:'create'});
+  assert(a.host&&a.waiting);const code=a.code;
+  await send({code,key:a.key,action:{depart:true}},409);
+  const b=await send({lobby:'join',code,avatar:1});
+  assert(!b.host&&b.waiting);assert.equal(b.crew.length,2);
+  assert((await send({code,key:b.key,action:{depart:true}})).waiting);
+  const game=await send({code,key:a.key,action:{depart:true}});
+  assert(game.investigation.linked);
+  assert.equal(game.players.length,2);
+  assert.equal((await send({code,key:b.key})).seat,b.crew[1]);
+ }finally{host.kill()}
+});

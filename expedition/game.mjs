@@ -1,3 +1,5 @@
+import {harbour,wildlife} from './engine/harbour.mjs';
+import {underwater,film} from './engine/cinematic.mjs';
 import {FrameClock,mode,rendererType,renderRatio} from './engine/performance.mjs';
 import {charts,region,opened,cleared,terminals} from './engine/atlas.mjs';
 import {districts} from './engine/districts.mjs';
@@ -24,7 +26,8 @@ if(!gl){
 const device=rendererType(gl);
 const renderer=new T.WebGLRenderer({canvas,context:gl});
 const clock=new FrameClock(mode(localStorage.getItem('lumaFPS')));
-let high=(localStorage.getItem('lumaDetail')??(device==='CPU'?'light':'high'))==='high';
+let detail=localStorage.getItem('lumaDetail')??(device==='CPU'?'light':'high');
+let high=detail!=='light',cinema,composite;
 const selector=$('performanceMode');
 selector.value=String(clock.target);$('metrics').textContent=device;
 selector.onchange=()=>{
@@ -33,11 +36,17 @@ selector.onchange=()=>{
  clock.reset(target);resize();
 };
 function quality(){
- $('detail').textContent=high?'Graphics · High':'Graphics · Light';
- $('detail').setAttribute('aria-pressed',String(high));
+ high=detail!=='light';
+ $('detail').textContent='Graphics · '+detail[0].toUpperCase()+detail.slice(1);
+ $('detail').title='Cycle Light, High and Cinematic quality';
+ renderer.shadowMap.enabled=detail==='cinematic';
+ renderer.shadowMap.type=T.PCFSoftShadowMap;
 }
 quality();
-$('detail').onclick=()=>{high=!high;localStorage.setItem('lumaDetail',high?'high':'light');quality();clock.reset();resize()};
+$('detail').onclick=()=>{
+ detail=detail==='high'?'cinematic':detail==='cinematic'?'light':'high';
+ localStorage.setItem('lumaDetail',detail);quality();clock.reset();resize();
+};
 function resize(){
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  const ratio=renderRatio(innerWidth,innerHeight,devicePixelRatio,device,high,clock.target,clock.scale);
@@ -111,6 +120,7 @@ roster.forEach(({model},i)=>{
 });
 let seed=719;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
 const level=group(scene);
+const swimWhale=wildlife(level,group,obj);
 setFootprints(await (await fetch('/collision.json')).json());
 const deep=chamber(level,group,obj);
 const terrain=new T.PlaneGeometry(230,230,140,140);terrain.rotateX(-PI/2);
@@ -194,11 +204,11 @@ let mySeat=-1,selected=0,key='',code='',book=[],ending=null,players=[],x=0,z=21,
 function storyTitle(){
  const mystery=$('story').value==='case';
  $('heading').querySelector('h1').textContent=mystery?'The Last Expedition':'The Thirteenth Hour';
- $('heading').querySelector('p').textContent=mystery?'Fifteen clues. One survivor. Who returned from Nereus? Select size 1 for a solo investigation.':'Inez vanished when the city sank. Twelve years later, her signal has returned. Choose your diver and follow it into the deep.';
+ $('heading').querySelector('p').textContent=mystery?'Leela hired your dive crew to answer one question. Who came home wearing her father’s name?':'Inez vanished when the city sank. Twelve years later, her signal has returned. Choose your diver and follow it into the deep.';
 }
 $('story').onchange=storyTitle;
-if(new URLSearchParams(location.search).get('case')==='1'){
- $('story').value='case';$('code').value=laptop?'SOLO':'NEREUS';storyTitle();
+if(params.get('case')!=='0'){
+ $('story').value='case';$('code').value='';$('code').placeholder='Code';storyTitle();
 }
 const room=new URLSearchParams(location.search).get('room');
 if(room&&/^[A-Z0-9]{3,10}$/.test(room))$('code').value=room;
@@ -238,9 +248,9 @@ const initialCapacity=laptop?1:12;
 for(let n=1;n<=12;n++)$('size').add(new Option(String(n),String(n),n===initialCapacity,n===initialCapacity));
 let poll=0;
 async function refreshRoles(){
- if(playing||busy)return;
+ if(playing||waiting||busy)return;
  const ticket=++poll,roomCode=$('code').value.trim().toUpperCase();
- if(!/^[A-Z0-9]{3,10}$/.test(roomCode))return;
+ if(!/^[A-Z0-9]{3,10}$/.test(roomCode)){taken=[];full=false;showSkill();return}
  try{
   const response=await fetch('/roles?code='+roomCode+'&size='+$('size').value);
   if(!response.ok)throw Error();
@@ -272,30 +282,51 @@ const spirits=sites.map(([,u,v],i)=>{
  obj(root,'rock',glow,0,2.53,0,.12,.23,.12);
  return root;
 });
-let narration=false,revision=0;
-function voiceButton(node,text){
- const btn=node('button','');btn.className='voice';
- function update(){btn.textContent=narration?'■ Stop narration':'▷ Narrate aloud'}
- function speak(){
-  const synth=window.speechSynthesis;
-  const voice=synth?.getVoices().find(v=>v.localService&&/^en/i.test(v.lang));
-  if(!voice){narration=false;btn.textContent='No local English voice • Retry';return}
-  const line=new SpeechSynthesisUtterance(text);
-  line.voice=voice;line.lang=voice.lang;line.rate=.93;
-  line.onerror=()=>{if(btn.isConnected&&narration){narration=false;btn.textContent='Voice unavailable • Retry'}};
-  synth.speak(line);
+let revision=0,opening=0,voiceEnabled=true,lowAir=false;
+const lines=[{"start":0.3,"end":5.4,"text":"This is Echo. At four twelve this morning, the dead station called."},{"start":6.5,"end":13.8,"text":"Leela heard her father on the radio. He was sitting across the table from her, buttering toast."},{"start":15,"end":22,"text":"Find the ferry register. Then check the station records. One of those men knows her father's name."},{"start":23.5,"end":29,"text":"Hold Space to rise. At Moon Pier, press V and open your notebook."},{"start":30.5,"end":36,"text":"Dive towards the gold beacon. Get close, then press V to inspect it."},{"start":37.5,"end":42,"text":"Your air is running low. Hold Space to surface."},{"start":43.5,"end":50,"text":"Follow the blue lights. Switch on your torch and hold it steady for three seconds."},{"start":51.5,"end":57.6,"text":"The register and the station records agree. Open the atlas. Someone is waiting on the line."}];
+const guide=new Audio('/echo-guide.mp3');
+guide.preload='auto';
+let cueTimer,voiceEnd=0;
+function stopGuide(){
+ clearTimeout(cueTimer);guide.pause();$('caption').hidden=true;
+}
+function speakCue(i,last=i){
+ stopGuide();
+ const line=lines[i],start=Math.max(0,line.start-.2);
+ voiceEnd=lines[last].end+.25;
+ if(voiceEnabled){
+  guide.currentTime=start;
+  guide.play().catch(()=>{});
  }
- btn.onclick=()=>{narration=!narration;update();if(narration)speak();else window.speechSynthesis?.cancel()};
- window.speechSynthesis?.getVoices();update();if(narration)speak();
+ let j=i;
+ const next=()=>{
+  $('caption').textContent='ECHO  ·  '+lines[j].text;
+  $('caption').hidden=false;
+  const delay=j===last?voiceEnd-lines[j].start:lines[j+1].start-lines[j].start;
+  cueTimer=setTimeout(j++===last?stopGuide:next,delay*1000+200*(j===i+1));
+ };
+ next();
+}
+guide.ontimeupdate=()=>{if(guide.currentTime>=voiceEnd)guide.pause()};
+function releaseCrew(){
+ $('prologue').hidden=true;opening=0;$('skipIntro').hidden=true;$('hud').hidden=false;
+ keys.clear();resetTiming();speakCue(3);
+}
+$('skipIntro').onclick=releaseCrew;
+function startStory(){
+ cruising=true;surface??=harbour();opening=performance.now();
+ $('skipIntro').hidden=false;$('prologue').hidden=false;speakCue(0,2);
 }
 function talk(id,result){
  const options=[];
+ const expedition=id===-1&&state.investigation;
+ if(expedition)options.push(['Story so far',storyBrief],['Voyage chart',()=>expeditionRoute()],['Station atlas',()=>{cruising=false;atlas()}]);
  if(Number.isInteger(result?.evidenceTarget))options.push(['Track evidence',()=>track(result.evidenceTarget)]);
  if(result?.target>=0)options.push(['Track '+sites[result.target][0],()=>target=result.target]);
- for(const [label,topic] of [['Where next?','route'],['My role','skill'],['Crew','team'],['Hint','hint'],['Signals','puzzle'],['Supplies','air'],['Recall','memory'],['Tell me about Sol and Inez','love'],['What happened here?','past'],['Can we grow a bridge?','bridge']]){
+ for(const [label,topic] of expedition?[['Where next?','route'],['Voyage hint','puzzle'],['Find evidence','hint'],['Air','air'],['My role','skill']]:[['Where next?','route'],['My role','skill'],['Crew','team'],['Hint','hint'],['Signals','puzzle'],['Supplies','air'],['Recall','memory'],['Tell me about Sol and Inez','love'],['What happened here?','past'],['Can we grow a bridge?','bridge']]){
   options.push([label,()=>ask({id,topic})]);
  }
- dialog(result?.name||'ECHO',result?.text||'Ask about your role, crew, gear, vault, history or the hidden ending. Choose Signals for a team puzzle.',options);
+ dialog(result?.name||'ECHO',result?.text||(expedition?'The ferry register identifies the passenger. The station records explain what happened to him. Explore either trail.':'Ask about your role, crew, gear, vault, history or the hidden ending. Choose Signals for a team puzzle.'),options);
  const form=document.createElement('form'),input=document.createElement('input'),send=document.createElement('button');
  input.maxLength=120;input.placeholder='Ask a question…';input.setAttribute('aria-label','Question');
  send.textContent='Ask'+(result?' again':' ECHO');send.style.width='100%';
@@ -315,12 +346,12 @@ async function ask(request){
 }
 $('echo').onclick=()=>talk(-1);
 
-function close(){revision++;window.speechSynthesis?.cancel(); $('panel').hidden=true }
+function close(){revision++; $('panel').hidden=true }
 function dialog(title,text,options=[]){
- revision++;window.speechSynthesis?.cancel();keys.clear();joy=[0,0];$('nub').style.transform='';
+ revision++;keys.clear();joy=[0,0];$('nub').style.transform='';
  const el=$('paper');el.replaceChildren();el.scrollTop=0;
  function node(tag,v){const o=document.createElement(tag);o.textContent=v;el.append(o);return o}
- node('small','LUMA   /   '+code);node('h2',title);node('p',text);if(title!=='Listening…')voiceButton(node,text);
+ node('small','LUMA   /   '+code);node('h2',title);node('p',text);
  for(const [label,fn] of options){let b=node('button',label);b.onclick=()=>{close();fn()};b.className='go'}
  node('button','Back to the sea').onclick=close;$('panel').hidden=false;
 }
@@ -355,7 +386,7 @@ function playScore(){
  score.play().catch(()=>{});
 }
 $('audio').onclick=()=>{
- const enabled=sound(true);
+ const enabled=sound(true);voiceEnabled=enabled;if(!enabled)guide.pause();
  $('audio').textContent=enabled?'Sound':'Muted';
  if(enabled)playScore();else score?.pause();
 };
@@ -395,7 +426,32 @@ function equipment(ms){
   $('mission').textContent=me.tank?'Vault complete':v.open?'Follow the ray • Fit air tank':!carrying?'Recover the blue core':!v.broken?'Throw at the crate':!me.torch?'Light your torch':'Take the core to the door';
  }
 }
+function storyBrief(){
+ const c=state.investigation,v=c.voyage;
+ const facts=['You are a rescue diver hired by Leela Mehra. Ten years ago, her father Arjun led a research dive to Nereus. Only one man surfaced. He said he was Arjun. This morning Leela heard her father calling from the sealed station while that man sat beside her.'];
+ if(v.kit.includes('Compass'))facts.push('The tide clerk left a trail to the children rescued from a ferry fire. One passenger may have boarded the expedition under another name.');
+ if(c.found.includes(0))facts.push('Arjun’s card is here. His name is missing from the crew list.');
+ if(c.found.includes(2))facts.push('The survivor’s fingerprints do not match Arjun’s.');
+ if(c.found.includes(1))facts.push('The researchers could transfer a memory. A familiar voice alone cannot prove who came back.');
+ if(v.kit.includes('Register'))facts.push('The ferry register connects Kabir to Dev Rao. Leela remembers the boy who rescued her.');
+ const options=[];
+ if(c.ending)options.push(['Read the final transmission',transmission]);
+ else if(c.linked&&v.count<12){
+  facts.push('Find the ferry register to identify the passenger. '+(!v.count&&v.site===0?'Hold Space until you reach the boat. Press V and use the notebook at Moon Pier.':v.direction));
+  options.push([v.depth?'Inspect the dive site':'Open voyage controls',()=>expeditionRoute()]);
+ }
+ if(c.found.length<15){
+  facts.push('Use the 15 station records to explain how he remembered Leela. '+(c.needed===2?'Two divers must shine their torches together.':'Switch on your torch with F and stay near a blue marker for three seconds.'));
+  options.push(['Track nearest record',()=>{cruising=false;ask({id:-1,topic:'hint'})}]);
+ }
+ options.push(['Station atlas',()=>{cruising=false;atlas()}],['Crew abilities',abilities]);
+ dialog('Who came home? · '+v.count+'/12 stops · '+c.found.length+'/15 records',facts.join(' '),options);
+}
 function mission(){
+ if(state.investigation)return storyBrief();
+ return abilities();
+}
+function abilities(){
  const m=state.mission,relay=state.relay,me=players.find(p=>p.seat===mySeat);
  const buttons=[['Track '+sites[m.target]?.[0],()=>target=m.target]];
  if(ending!==null)return finale();
@@ -428,6 +484,17 @@ function sideRoutes(c,k,options){
  if(cleared(c.found,k)&&!c.relics.includes(k))options.push(['Salvage '+artifacts[k],()=>sync({salvage:true})]);
  if([1,2].includes(k)&&[1,2].every(i=>c.relics.includes(i)))options.push(['Hidden conduit to '+charts[3-k].name,()=>sync({travel:3-k})]);
 }
+function readLog(k,page=0){
+ const chapter=state.investigation?.chapters?.[k];
+ if(!chapter)return atlas();
+ const [title,source,...pages]=chapter;
+ const options=[];
+ if(page>0)options.push(['Previous page',()=>readLog(k,page-1)]);
+ if(page+1<pages.length)options.push(['Next page',()=>readLog(k,page+1)]);
+ else if(state.investigation.ending)options.push(['Final transmission',transmission]);
+ options.push([charts[k].name,()=>chart(k)],['Atlas',atlas]);
+ dialog(title+' · '+(page+1)+'/'+pages.length,source+' — '+pages[page],options);
+}
 function chart(k){
  const c=state.investigation,h=charts[k],done=cleared(c.found,k);
  if(!opened(c.found,k))return atlas();
@@ -435,6 +502,7 @@ function chart(k){
   const m=c.markers[i];
   return [(c.found.includes(i)?'✓ ':m.prompt?'? ':'')+(i+1)+' • '+m.area+(j?'':' • Transit')+' · '+Math.round(Math.hypot(x-m.x,z-m.z))+' m',()=>m.title?evidence(i):track(i)];
  });
+ if(c.chapters?.[k])options.unshift(['Read log · '+c.chapters[k][0],()=>readLog(k)]);
  if(!watching&&portHere(c)===k)for(const j of h.links)if(opened(c.found,j))options.push(['Ride to '+charts[j].name,()=>sync({travel:j})]);
  sideRoutes(c,k,options);
  options.push(['All districts',atlas]);
@@ -469,10 +537,60 @@ function drawChart(k){
   if(!watching&&px>0&&px<900&&pz>0&&pz<440)point(px,pz,9,'white','');
  }
 }
+let cruising=false;
+const helm={x:0,z:0,yaw:0};
+const beacon=group(level);
+obj(beacon,'ring','!#ffd251',0,.6,0,2.1).rotation.x=PI/2;
+obj(beacon,'tube','!#ffba43',0,1.6,0,.08,2,.08);
+obj(beacon,'ball','!#fff4ad',0,3.6,0,.35);
+beacon.visible=false;
+function expeditionRoute(note=''){
+ cruising=true;
+ const v=state.investigation.voyage,options=[];
+ if(!watching&&bodyMotion.lift<4.65&&!v.depth)return dialog('Board at '+v.name,'Hold Space to rise and breathe. On deck use W/S for throttle, A/D to turn, V for the route and C to dive.',[['Swim up · hold Space',()=>{}]]);
+ if(!watching&&v.depth&&bodyMotion.lift<4.65)options.push(['Swim to beacon · C to descend',()=>{}]);
+ if(bodyMotion.lift>=4.65)options.push(['Take the helm',showCoast]);
+ function add(label,command){
+  if(!watching)options.push([label,()=>sync({voyage:{version:v.version,...command}})]);
+ }
+ v.gear.forEach(tool=>add('Use '+tool,{tool}));
+ v.choices?.forEach((label,answer)=>add(label,{answer}));
+ for(const [move,name,cost,done] of v.links)add((done?'✓ ':'')+name+(cost?' · −'+cost+' air':' · refill'),{move});
+ if(v.count===12&&v.depth)add('Bring the register to Moon Pier',{move:'return'});
+ else if(v.depth)add('Recall bell · Moon Pier',{move:'return'});
+ options.push(['District atlas',()=>{cruising=false;atlas()}]);
+ dialog(v.name+' · '+(v.depth?v.depth+' m':'Shore')+' · '+v.count+'/12',
+  (note?note+' ':'')+v.scene+' '+v.detail+' '+(v.choices?'':v.direction)+' • Shared bell air '+v.air+'/100 · Keep 10 in reserve. Wrong underwater answers cost 5. Shore refills the bell. Diver tanks are separate. • Kit: '+v.kit.join(', '),options);
+}
+let surface;
+const deck=document.createElement('button');
+deck.style.cssText='position:fixed;left:12px;bottom:20px;z-index:12;max-width:65%';
+deck.hidden=true;document.body.append(deck);
+deck.onclick=()=>{returnButton.click();expeditionRoute()};
+const returnButton=document.createElement('button');
+returnButton.textContent='Return to dive';
+returnButton.style.cssText='position:fixed;bottom:20px;right:20px;z-index:12';
+returnButton.hidden=true;document.body.append(returnButton);
+function showCoast(){
+ if(bodyMotion.lift<4.65&&!watching){cruising=true;tip('Hold Space to surface');return}
+ deck.hidden=false;
+ surface??=harbour();returnButton.hidden=false;
+ $('hud').hidden=true;keys.clear();joy=[0,0];vertical=0;
+}
+returnButton.onclick=()=>{deck.hidden=true;returnButton.hidden=true;$('hud').hidden=false;keys.clear();resetTiming()};
 function atlas(){
  const c=state.investigation,from=portHere(c);
  const options=[];
+ if(!watching)options.push(['Story so far',storyBrief]);
+ if(c.linked&&!watching&&!c.ending)options.push(['ECHO · Where next?',()=>ask({id:-1,topic:'route'})]);
  if(c.ending)options.push(['Final transmission',transmission]);
+ if(!watching)options.push(['Surface • Harbour lookout',showCoast]);
+ if(c.voyage)options.push(['World voyage · '+c.voyage.count+'/12',()=>expeditionRoute()]);
+ const logs=[];
+ c.chapters?.forEach((chapter,k)=>{
+  if(chapter)logs.push([charts[k].name+' · '+chapter[0],()=>readLog(k)]);
+ });
+ options.push(['Crew logs · '+logs.length+'/5',()=>dialog('Recovered voices','Verify all three records in a district to recover its log.',[...logs,['Atlas',atlas]])]);
  sideRoutes(c,from,options);
  options.push(['Artifacts • '+c.relics.length+'/5',()=>dialog('Lost property',artifacts.map((name,i)=>c.relics.includes(i)?'✓ '+name:'Search '+charts[i].name).join(' • ')+'. Salvage at verified sites after clearing a district. Collect both branch artifacts to open the hidden conduit. '+(c.relics.length===5?'Achievement • Deep collector':''),[['Atlas',atlas]])]);
  if(!watching&&from>=0)for(const j of charts[from].links)if(opened(c.found,j))options.push(['Ride to '+charts[j].name,()=>sync({travel:j})]);
@@ -481,7 +599,7 @@ function atlas(){
   const needs=h.needs.filter(j=>!cleared(c.found,j)).map(j=>charts[j].name);
   options.push([h.name+' • '+(open?h.sites.filter(i=>c.found.includes(i)).length+'/3':'Requires '+needs.join(' + ')),()=>open?chart(k):chart(needs.length?charts.findIndex(a=>a.name===needs[0]):0)]);
  });
- dialog('Nereus • '+c.found.length+'/15',from>=0?'Transit buoy online at '+charts[from].name+'. Complete all three records to power the next links.':'Swim to a transit buoy or any verified record to ride an open link. White dots show your position on local charts.',options);
+ dialog('Nereus • '+c.found.length+'/15'+(c.linked?' · Voyage '+c.voyage.count+'/12':''),from>=0?'Transit buoy online at '+charts[from].name+'. Complete all three records to power the next links.':'Swim to a transit buoy or any verified record to ride an open link. White dots show your position on local charts.',options);
  drawChart(-1);
 }
 function dossier(){atlas()}
@@ -489,6 +607,7 @@ function track(i){tracking=i;target=-1;routeVault=false;tip('Tracking '+state.in
 function transmission(){
  const c=state.investigation;
  const options=[];
+ if(c.chapters?.[4])options.push(['Read Tara’s last entry',()=>readLog(4)]);
  if(!c.epilogue&&c.repairs.length<c.needed){
   if(state.repair&&!watching)options.push(['Repair as '+roles[mySeat][0],()=>{
    const r=state.repair;
@@ -529,7 +648,7 @@ function inspect(){
  dialog(site[3],site[4]+(past?'  •  '+callSign(past.by,past.seat)+' chose “'+site[5+past.choice]+'”.':id===6?' Your choice ends the story for everyone in this room.':' Your decision binds the whole crew.'),[['Speak with the witness',()=>ask({id,topic:'past'})],...(past?[]:choices.map((label,choice)=>[label,()=>{target=-1;sync({id,choice})}]))])
 }
 function journal(){
- if(state.investigation)return atlas();
+ if(state.investigation){cruising=false;return atlas()}
  tracking=-1;
  if(!$('panel').hidden)return close();
  const options=sites.map(([name,u,v],i)=>[(book.some(b=>b.id===i)?'✓ ':'')+name+'   ·   '+Math.round(Math.hypot(x-u,z-v))+' m',()=>target=i]);
@@ -544,7 +663,7 @@ function receive(data){
  state=data;book=data.book;players=data.players;ending=data.ending;online=true;
  const c=data.investigation;
  if(c){
-  $('casebook').hidden=false;
+  $('quest').textContent='Story so far';$('casebook').hidden=false;
   $('casebook').textContent='Case '+c.found.length+'/15';
   if(!previous){
    animateDistricts=districts(level,group,obj);
@@ -556,11 +675,20 @@ function receive(data){
     recorder(root,i,obj);
     lights.push(root);
    });
-   if(!c.ending&&!watching){
+   if(!c.ending&&!watching&&c.linked){
+    if(!c.found.length&&!c.voyage.count&&!sessionStorage.getItem('briefed:'+code)){
+     sessionStorage.setItem('briefed:'+code,'1');startStory();
+    }else{cruising=c.voyage.count<12;tip('ECHO · V for voyage, M for station records')}
+   }else if(!c.ending&&!watching){
     if(!laptop)$('world').animate([{opacity:.12,transform:'scale(1.09)'},{opacity:1,transform:'scale(1)'}],{duration:1700});
-    dialog('The Last Expedition',roles[data.seat]?.[0]+' • '+['You charted the rescue boat’s last course. It crossed its own wake twice.','Your father brought back a brass ticket from this wreck. It was still warm.','You keep the original crew log. Its last page was cut out.','You guarded the sealed pier. Someone walked off the boat after it was empty.'][data.seat%4]+' '+c.intro+' Light '+c.needed+' torch(es) within 5 m of the first marker for three seconds.',[['Start at Lantern Harbour',()=>chart(0)],['All districts',atlas]]);}
+    dialog('The Last Expedition',roles[data.seat]?.[0]+' • '+['You charted the rescue boat’s last course. It crossed its own wake twice.','Your father brought back a brass ticket from this wreck. It was still warm.','You keep the original crew log. Its last page was cut out.','You guarded the sealed pier. Someone walked off the boat after it was empty.'][data.seat%4]+' '+c.intro+' Light '+c.needed+' torch(es) within 5 m of the first marker for three seconds.',[['World voyage · Shore to abyss',()=>expeditionRoute()],['Start at Lantern Harbour',()=>chart(0)],['All districts',atlas]]);}
   }
   for(const [i,m] of c.markers.entries())lights[i].visible=!m.locked;
+  if(previous&&!watching&&c.linked){
+   if(c.ending&&!previous.ending)speakCue(7);
+   else if(c.voyage.count===12&&previous.voyage.count<12){speakCue(6);tip('Register recovered · Return to Moon Pier')}
+   else if(c.found.length===15&&previous.found.length<15){cruising=true;tip('Station verified · V to finish the register')}
+  }
   if(c.ending&&(!previous?.ending||c.epilogue!==previous?.epilogue||c.repairs.length!==previous?.repairs.length))transmission();
   else if(previous&&c.found.length>previous.found.length){
    const id=c.found.at(-1);
@@ -639,18 +767,55 @@ function scoreboard(ms){
  for(const b of [...container.children])if(!active.has(b.id))b.remove();
  $('feed').textContent=(state.log||[]).slice(-6).reverse().map(e=>e.text).join('\n');
 }
-let busy=false,pending=null;
+let busy=false,pending=null,waiting=false,lobby;
+function showLobby(d){
+ waiting=true;code=d.code;
+ $('dock').hidden=false;$('pick').hidden=true;
+ sessionStorage.setItem('dive:'+code,key);
+ history.replaceState(null,'','?room='+code+(laptop?'&cpu=1':''));
+ $('dockCode').textContent=code;
+ $('dockStory').textContent=d.investigation?'Leela’s father disappeared on a research dive. A man came back with his memories. Your crew must identify him and decide whether to make the evidence public.':'The Thirteenth Hour';
+ $('dockCrew').textContent=d.crew.length+' / '+d.size+' aboard · '+d.crew.map(i=>roles[i][0]).join(' · ');
+ $('dockInfo').textContent=d.host?'Share this code with players on the same game host.':'Waiting for your host to start.';
+ $('depart').hidden=!d.host;
+ $('depart').disabled=d.investigation&&d.size>1&&d.crew.length<2;
+ if(d.host&&$('depart').disabled)$('dockInfo').textContent='Share your code. Two divers are needed for paired scans.';
+}
+$('depart').onclick=()=>sync({depart:true});
+$('copyCode').onclick=async()=>{try{await navigator.clipboard.writeText(code);$('copyCode').textContent='Copied'}catch{$('dockInfo').textContent='Room code '+code}};
+$('exitDock').onclick=()=>sync({leaveLobby:true});
+setInterval(()=>{if(waiting&&!busy)sync()},1000);
 async function sync(action){
  if(action)pending=action;
  if(busy)return;
  busy=true;const send=pending;pending=null;
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500);
  try{
- const res=await fetch('/sync',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({code,key,resume:!playing,lift:bodyMotion.lift,avatar:selected,specialty,investigation:$('story').value==='case',size:Number($('size').value),x,z,yaw,action:send})});
+ const res=await fetch('/sync',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({code,key,lobby,resume:!playing,lift:bodyMotion.lift,avatar:selected,specialty,investigation:$('story').value==='case',size:Number($('size').value),x,z,yaw,action:send})});
  const data=await res.json();if(res.status===410){sessionStorage.removeItem('dive:'+code);key='';location.reload();return}if(res.status===503){online=false;if(!playing)$('notice').textContent=data;else if(send)dialog('Decision paused',String(data));return}if(!res.ok)throw Error(data);
- key=data.key;receive(data);
+ if(data.left){sessionStorage.removeItem('dive:'+code);location.replace('/?case=1'+(laptop?'&cpu=1':''));return}
+ key=data.key;
+ if(data.waiting){showLobby(data);return}
+ waiting=false;$('dock').hidden=true;
+ receive(data);
+ const air=data.players.find(p=>p.seat===data.seat)?.air??100;
+ if(air<25&&!lowAir&&data.investigation){lowAir=true;speakCue(5)}
+ if(air>50)lowAir=false;
  if(data.notice)tip(data.notice);
  if(send?.repair!==undefined&&data.notice?.startsWith('Circuit'))transmission();
+ if(send?.voyage&&(!state.investigation?.ending||state.investigation?.epilogue)){
+  if(data.notice?.startsWith('Moored')){
+   const me=players.find(p=>p.seat===data.seat);
+   x=me.x;z=me.z;heading=0;tilt=.39;
+   Object.assign(bodyMotion,{vx:0,vy:0,vz:0,lift:me.lift});
+   Object.assign(helm,{x:0,z:0,yaw:0});
+   if(state.investigation.voyage.count===12&&send.voyage.move==='return'){
+    cruising=false;
+    dialog('The name on the ticket','Leela holds the register against the light. “That’s the boy who pulled me out. Why would he come home using my father’s name?” Across the pier, the station lights come on. Follow the blue markers and press F to switch on your torch. Keep it steady for three seconds.',[['Track station evidence',()=>ask({id:-1,topic:'hint'})],['Open atlas',atlas]]);
+   }else if(!state.investigation.voyage.depth)showCoast();
+   else {speakCue(4);tip(data.notice+' · C descend, W swim, V inspect')}
+  }else expeditionRoute(data.notice);
+ }
  if(send?.salvage)atlas();
  if(send?.evidence!==undefined&&data.notice?.startsWith('That conclusion'))tracking=send.evidence;
  if(send?.travel!==undefined&&data.notice?.startsWith('Arrived')){
@@ -671,16 +836,21 @@ async function sync(action){
  if(state.level>=3&&target<0&&state.ending===null)target=state.mission.target;
  mySeat=data.seat;selected=mySeat%4;if(!playing){const me=players.find(p=>p.seat===mySeat);({x,z}=me);bodyMotion.lift=me.lift||0;playing=true;$('pick').hidden=true;$('hud').hidden=false;history.replaceState(null,'','/?room='+code)}
  if(ending!==null&&!endingSeen){endingSeen=true;finale()}
- }catch(e){online=false;$('notice').textContent=e.message;if(playing&&!key)location.reload()}
+ }catch(e){online=false;$(waiting?'dockInfo':'notice').textContent=e.message;if(playing&&!key)location.reload()}
  finally{busy=false;clearTimeout(timer)}
 }
-$('enter').onclick=async()=>{
+$('create').onclick=()=>joinLobby('create');
+$('enter').onclick=()=>joinLobby('join');
+async function joinLobby(mode){
+ if(busy)return;
+ lobby=mode;
+ guide.load();
  sound();playScore();
- if(busy)return;code=$('code').value.trim().toUpperCase();
+ code=mode==='create'?'NEW':$('code').value.trim().toUpperCase();
  if(!/^[A-Z0-9]{3,10}$/.test(code)){$('notice').textContent='Use 3–10 letters or numbers for the room.';return}
  ++poll;$('bottom').inert=true;
  await sync();$('bottom').inert=false;
- if(!playing)refreshRoles();
+ if(!playing&&!waiting)refreshRoles();
 };
 refreshRoles();
 if(new URLSearchParams(location.search).get('watch')==='1')broadcast();
@@ -688,7 +858,13 @@ else if(room&&sessionStorage.getItem('dive:'+room)){
  code=room;key=sessionStorage.getItem('dive:'+room);sync();
 }
 setInterval(()=>{if(playing&&!watching)sync()},110);
-onkeydown=e=>{if(!playing||e.target.tagName==='INPUT')return;if(e.code==='Space'&&$('panel').hidden)e.preventDefault();if(watching){keys.add(e.code);return}if(!e.repeat&&$('panel').hidden){
+onkeydown=e=>{if(opening){if(e.code==='Escape')releaseCrew();return}if(!returnButton.hidden){
+ if(e.code==='KeyV')deck.click();
+ else if(e.code==='Escape'||e.code==='KeyC'){returnButton.click();keys.add(e.code)}
+ else keys.add(e.code);
+ return
+}if(!playing||e.target.tagName==='INPUT')return;if(e.code==='Space'&&$('panel').hidden)e.preventDefault();if(watching){keys.add(e.code);return}if(!e.repeat&&$('panel').hidden){
+  if(e.code==='KeyV'&&state.investigation)return expeditionRoute();
   if(e.code==='KeyF')gear('torch');
   if(e.code==='KeyV')$('vault').click();
   if(e.code==='KeyG')$('gear').firstElementChild?.click();
@@ -744,6 +920,28 @@ function tick(ms){
  if(clock.resized)resize();
  if(clock.sampled)$('metrics').textContent=device+' · '+clock.fps+' FPS · '+Math.round(clock.scale*100)+'%';
  const t=ms/1000;level.visible=playing;
+ if(playing&&opening){
+  $('hud').hidden=true;
+  const seconds=(performance.now()-opening)/1000;
+  $('prologue').textContent=seconds<6?'Ten years ago, Dr Arjun Mehra led a dive to Nereus. Only one man returned.':seconds<14?'He claimed to be Arjun. Now Leela, his daughter, has hired your dive crew to find out who really came home.':'The ferry register tells you who boarded. The station records tell you what happened below. Find both.';
+  surface(renderer,t,camera.aspect,0,{x:0,z:3-seconds*.24,yaw:.24*sin(seconds*.21)});
+  if(seconds>22.6)releaseCrew();
+  return;
+ }
+ if(playing&&!returnButton.hidden){
+  if(!$('panel').hidden){returnButton.click()}else{
+   const v=state.investigation?.voyage;
+   helm.yaw+=dt*1.5*(Number(keys.has('KeyA'))-Number(keys.has('KeyD')));
+   const speed=dt*6*(Number(keys.has('KeyW'))-Number(keys.has('KeyS')));
+   helm.x=Math.max(-12,Math.min(12,helm.x-speed*sin(helm.yaw)));
+   helm.z=Math.max(-14,Math.min(6,helm.z-speed*cos(helm.yaw)));
+   deck.textContent=(v?.site===0&&!v.count?'Moon Pier · V → Use Notebook':v?.name||'Harbour')+' · Air '+Math.ceil(players.find(p=>p.seat===mySeat)?.air??100)+'% · WASD boat · V routes · C dive';
+   surface(renderer,t,camera.aspect,v?.site??0,helm);return;
+  }
+ }
+ if(playing)swimWhale(t,x,z,state.investigation?.voyage?.site);
+ if(playing&&detail==='cinematic'&&!cinema)cinema=underwater(scene,sun,level,divers);
+ if(cinema)cinema(playing&&detail==='cinematic',t,x,z);
  motes.position.y=sin(t*.5)*2;
  if(!playing){
  const w=Math.min(1,camera.aspect/.9),dist=Math.max(8.35,6.5/camera.aspect);
@@ -816,13 +1014,13 @@ function tick(ms){
  body.rotation.y+=Math.atan2(sin(bearing),cos(bearing))*(1-Math.exp(-dt*12));move(t,speed);
  if(local)body.rotation.x=.12*speed-bodyMotion.vy*.11;
  });
- spirits.forEach((s,i)=>{s.position.y=ground(s.position.x,s.position.z)+1+.2*sin(t+i);s.lookAt(x,s.position.y,z)});
- beacons.forEach((m,i)=>{m.rotation.y=t;m.position.y=ground(m.position.x,m.position.z)+2.5+sin(t*2+i)*.34;m.visible=!book.some(o=>o.id===i)});
+ spirits.forEach((s,i)=>{s.visible=!state.investigation;s.position.y=ground(s.position.x,s.position.z)+1+.2*sin(t+i);s.lookAt(x,s.position.y,z)});
+ beacons.forEach((m,i)=>{m.rotation.y=t;m.position.y=ground(m.position.x,m.position.z)+2.5+sin(t*2+i)*.34;m.visible=!state.investigation&&!book.some(o=>o.id===i)});
  if(animateDistricts){localChart=animateDistricts(t,state.investigation,x,z,scene,high);updateScore(localChart)}
  if(t-lastHud>.08){
  lastHud=t;radar();
  if(watching){scoreboard(ms);renderer.render(scene,wide?overhead:camera);return}
- near=sites.findIndex(([,u,v])=>Math.hypot(x-u,z-v,bodyMotion.lift)<5.8);
+ near=state.investigation?-1:sites.findIndex(([,u,v])=>Math.hypot(x-u,z-v,bodyMotion.lift)<5.8);
  nearDevice=devices.findIndex(d=>Math.hypot(x-d.x,z-d.z,bodyMotion.lift)<3.85);
  $('action').hidden=near<0&&nearDevice<0;
  if(nearDevice>=0)$('action').textContent=devices[nearDevice].name;
@@ -853,8 +1051,20 @@ function tick(ms){
   }
  }
  }}
+ const route=state.investigation?.voyage;
+ beacon.visible=!!(playing&&cruising&&route?.depth);
+ if(playing&&cruising&&route&&!watching&&!state.investigation.ending){
+  $('identity').textContent=route.name+' · '+route.count+'/12 · '+code;
+  const [u,v]=route.anchor;
+  beacon.position.set(u,ground(u,v),v);
+  const d=Math.ceil(Math.hypot(x-u,z-v,bodyMotion.lift));
+  $('mission').textContent=route.count===12?'Register recovered · M for station records':route.site===0&&!route.count?'Find the ferry register · Hold Space, then V → Notebook':(route.depth?'Gold beacon '+d+' m · C descend · V inspect · Space rise':'Space to board · V routes');
+  if(bodyMotion.lift>=4.65&&(keys.has('Space')||vertical>0)&&$('panel').hidden)showCoast();
+ }
  const view=playing&&watching&&(cam==='wide'||(cam==='feed'&&state.view?.wide))?overhead:camera;
  water(t,playing,view,high,playing&&!watching?players.find(p=>p.seat===mySeat):null);
- renderer.render(scene,view);
+ if(playing&&detail==='cinematic'&&!view.isOrthographicCamera){
+  composite??=film(renderer);composite(scene,view,t);
+ }else renderer.render(scene,view);
 }
 requestAnimationFrame(tick);

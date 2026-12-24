@@ -2,7 +2,7 @@
 
 **LightHouse × Serverpod · Here, Together**
 
-**1–12 divers · 5 connected districts · 15 evidence records · 2 endings**
+**1–12 divers · 12 voyage stops · 5 connected districts · 15 evidence records · 2 endings**
 
 Ten years ago, one diver returned from Nereus. His ID card is still underwater, and his name is missing from the crew manifest. Explore the station together, compare the evidence and decide whether to broadcast the truth or flood the archive.
 
@@ -37,7 +37,8 @@ Use a trusted private network for multiplayer. LAN traffic uses plain HTTP. The 
 
 ### First dive
 
-1. Select **The Last Expedition**, choose a free role and press **Begin dive**. The first player sets the room size.
+1. Choose **The Last Expedition**, a role and crew size. Select **Create lobby**, share the code with your crew, then **Start expedition**. Guests use **Join lobby**. For solo play select 1.
+   Leela needs two answers. Find the passenger’s identity in the ferry register and explain his memories using the station records. Hold **Space** to reach Moon Pier, press **V** and choose **Use Notebook**. Follow the equipment trail through 12 stops. You can switch to the station at any time. **Story so far** explains your discoveries.
 2. At **Reception** in Lantern Harbour, press **F** or tap **Torch**. Stay within five metres for three seconds. Multiplayer needs two divers with lit torches at the same site.
 3. Read the record and choose the conclusion the evidence supports. A wrong answer requires another scan.
 4. Open **Atlas** with **M** or tap the map. Complete the harbour, explore Glass Gardens and Tidal Library in either order, then visit Storm Relay and the Sixth Chamber.

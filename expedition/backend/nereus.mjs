@@ -1,4 +1,5 @@
-import {charts,region,opened,terminals} from '../engine/atlas.mjs';
+import {voyage,voyageView} from './voyage.mjs';
+import {charts,cleared,region,opened,terminals} from '../engine/atlas.mjs';
 import story from '../story/nereus.json' with {type:'json'};
 import {randomInt} from 'node:crypto';
 
@@ -21,10 +22,7 @@ const files=[
  ['Deep communications',-16,-28,'What does the authentication record prove?','The invitation came from inside the station','Arjun is alive','The survivor sent it from the surface']
 ];
 const coords=files.map(([area,x,z])=>({area,x,z}));
-const outcomes=[
- 'You transmit the evidence. At dawn, families gather at the pier to hear the lost voices. The ship’s radio reads your crew list aloud. It adds one more name. Arjun Mehra, aboard.',
- 'You flood the archive. The voices fall silent one by one. Back on deck, you find a dry boarding slip in your pocket. Tomorrow’s date. Your name. Seat six.'
-];
+const outcomes=story.outcomes;
 // Each diver sees only their own final relay test.
 const panels=[
  ['Which district links both branches to the chamber?','Storm Relay','Glass Gardens','Lantern Harbour'],
@@ -55,6 +53,11 @@ const near=(p,i)=>Math.hypot(p.x-files[i][1],p.z-files[i][2],p.lift||0)<=5;
 export function investigate(room,p,action,now){
  const c=room.nereus;
  if(!c)return;
+ if(action?.voyage){
+  const notice=voyage(c,action.voyage,p);
+  if(c.linked&&!c.finished&&c.found.length===files.length&&c.voyage.done.length===12)c.finished=now;
+  room.dirty=true;return notice;
+ }
  if(c.finished&&action?.salvage!==true&&action?.travel===undefined){
   c.repairs??=[];
   if(panel(room,p)&&Number.isInteger(action?.repair)){
@@ -108,13 +111,14 @@ export function investigate(room,p,action,now){
   return 'That conclusion goes beyond the evidence. Scan again and compare the records.';
  }
  c.found.push(i);
- if(c.found.length===files.length)c.finished=now;
+ if(c.found.length===files.length&&(!c.linked||c.voyage?.done.length===12))c.finished=now;
  return 'Evidence verified • '+story.clues[i].title;
 }
 export function brief(room){
  const c=room.nereus;
  if(!c)return;
- return {repairs:c.repairs||[],relics:c.relics||[],epilogue:c.finished?(outcomes[c.choice]??null):null,intro:story.intro,needed:room.size===1?1:2,found:c.found,ending:c.finished?story.ending:null,
+ return {linked:!!c.linked,voyage:voyageView(c),repairs:c.repairs||[],relics:c.relics||[],epilogue:c.finished?(outcomes[c.choice]??null):null,intro:story.intro,needed:room.size===1?1:2,found:c.found,ending:c.finished?((c.linked?'Leela lays the two ferry tickets beside the medical chart. “I remember his hand now. The scar ran all the way across it.” ':'')+story.ending):null,
+  chapters:charts.map((_,k)=>cleared(c.found,k)?story.chapters[k]:null),
   seconds:c.finished?Math.floor((c.finished-c.started)/1000):null,
   markers:files.map(([area,x,z,prompt,...answers],i)=>{
    const point={area,x,z,locked:!opened(c.found,region(i))};

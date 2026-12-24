@@ -129,6 +129,22 @@ For restart recovery, use the [local Serverpod launcher](backend/README.md) with
 
 From expedition run `npm test`, `npm run test:echo` and `node tools/worker-recovery.mjs`. The last two require verified local weights. The 12-player test uses a loopback-only Node TCP guard on the host, model worker and clients and runs both fallback and model modes. The worker recovery drill intentionally interrupts only its own test process. For a full rehearsal disconnect internet while retaining the LAN, join from physical devices, check local narration and verify all role assignments.
 
+## Crew lobby
+
+Choose a crew capacity from 1 to 12, select a role, then **Create lobby**. Share the seven-character code with players connected to the same host. They enter the code, choose an available role and select **Join lobby**. The host starts the expedition. Select one seat to play solo. Larger investigations need two divers for paired torch scans. Waiting rooms are temporary until departure.
+
+ECHO opens the story with recorded dialogue and captions. Skip the briefing with Escape. Sound toggles the guide along with the game audio. Ask ECHO for a voyage hint or nearby station evidence. The guide audio is bundled locally.
+
+## World voyage
+
+Choose **The Last Expedition → World voyage**. In new Last Expedition lobbies, both trails lead to the same final transmission. Recover the ferry register across 12 stops and verify 15 records in any order the open routes allow. Existing saves retain their original ending rules. The crew shares the route, bell reserve and recovered equipment. Each diver has a separate air meter and position.
+
+1. Hold **Space** to rise. At the surface the diver refills and the helm opens. Use **W/S** for throttle and **A/D** to turn locally. Press **V** to inspect the current stop or choose a connected destination. Travel between stops uses the chart.
+2. At Moon Pier, use the notebook. Solve the tide clerk’s riddle to unlock the compass. Visit both Gull Light and Salt Flats before heading out. The equipment hints point to the next useful stop.
+3. At a submerged site, hold **C** to descend and **W** to approach the gold beacon. Open **V** within five metres. Choose a tool and read its measurement before answering.
+4. Hold **Space** to return to the bell. A wrong submerged answer costs five bell units. The route keeps ten in reserve. Recall the bell to Moon Pier if needed. These are game mechanics.
+5. Open **M** to review the original districts. Use **World voyage** in the Atlas to pick up the shared route again.
+
 ## The Last Expedition
 
 **Windows**. Extract the complete portable ZIP and double-click `Start The Last Expedition.cmd`. Open [the lobby](http://127.0.0.1:18815/?case=1) in a WebGL 2 browser. For a source checkout use Node 24, install the pinned dependencies and follow the model instructions above. Start with Graphics · Light on a low-power device. Stop the host with Ctrl+C.
