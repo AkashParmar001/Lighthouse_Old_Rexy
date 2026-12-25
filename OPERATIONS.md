@@ -8,8 +8,8 @@ placeholder intentionally fails startup. Provide SERVERPOD_ALLOWED_ORIGINS as
 a comma-separated list of exact HTTPS web origins without paths, wildcards or
 trailing slashes. Include the actual browser app origin, not the API hostname
 unless it also serves the app. Replace the example public and database hosts.
-Use platform-managed secrets for database, serviceSecret, emailSecretHashPepper,
-jwtHmacSha512PrivateKey and jwtRefreshTokenHashPepper. Keep Insights private.
+Use platform-managed secrets for database, `serviceSecret`, `emailSecretHashPepper`,
+`jwtHmacSha512PrivateKey` and `jwtRefreshTokenHashPepper`. Keep Insights private.
 
 The server checks the HTTPS public API scheme, database TLS and a 64 KiB
 HTTP request maximum. Terminate TLS at the platform ingress and require WSS.

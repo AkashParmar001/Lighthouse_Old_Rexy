@@ -1,4 +1,6 @@
-import {devices,boulders,ground} from './physics.mjs';
+import * as T from 'three';
+import {kit,surface} from './surfaces.mjs';
+import {devices,boulders,ground,cavern,wreck} from './physics.mjs';
 
 export function reef(level,scenery,group,obj){
  const gold='#df9746',iron='#194157',aqua='!#7ffff1';
@@ -10,6 +12,29 @@ export function reef(level,scenery,group,obj){
    stalk.rotation.z=-i*.32;
   }
  }
+ // Basalt grotto and the split hull of the rescue launch.
+ for(const side of [-1,1]){
+  for(let j=-3;j<=3;j++){
+   const z=cavern[1]+j*2,u=cavern[0]+7*side;
+   obj(scenery,'rock','#25465a',u,3,z,2.35,6,2.4).rotation.y=j;
+   obj(scenery,'rock','#235469',u-3.6*side,9.6,z,5.6,1.55,2.6);
+   for(let n=0;n<4;n++){
+    const tip=obj(scenery,'spike',n===1?'!#50fbd6':'#147c8d',u-side*2,1+n*.25,z+.34*n,.21,1.25,.19);
+    tip.rotation.z=side*(.45+n*.31);
+   }
+  }
+ }
+ for(const [name,kind,color] of [['timber','wood',0xbd804e],['iron','iron',0x9b8575]]){
+  const hull=new T.Mesh(kit[name],new T.MeshStandardMaterial({color,...surface(kind)}));
+  hull.position.set(wreck[0],0,wreck[1]);scenery.add(hull);
+ }
+ const jelly=Array.from({length:4},(_,i)=>{
+  const base=group(level),tails=[];
+  const bell=obj(base,'ball',i%2?'#ca69b0':'#499ac5',0,0,0,.78,.53,.78);
+  obj(base,'ring',i%2?'!#ffb0dc':aqua,0,-.19,0,.74).rotation.x=Math.PI/2;
+  for(let j=0;j<6;j++)tails.push(obj(base,'tube',aqua,.47*Math.sin(j*1.047),-.92,.47*Math.cos(j*1.047),.018,1.5,.018));
+  return {base,bell,tails};
+ });
  const models=devices.map(({x,z,dx,dz},id)=>{
   const base=group(level,x,ground(x,z),z);
   const icon=obj(base,'rock',id?aqua:'!#ffe295',0,4,0,.2,.38,.2);
@@ -39,6 +64,12 @@ export function reef(level,scenery,group,obj){
  const trail=Array.from({length:18},()=>obj(level,'ball','!#a0e6ef',0,0,0,.048));
  let next=0,last=0;
  return function animate(t,dt,active=[],player){
+  jelly.forEach(({base,bell,tails},i)=>{
+   const phase=t*.83+i*2;
+   base.position.set(-64+10*Math.cos(phase*.22+i),4.8+Math.sin(phase),16+11*Math.sin(phase*.22+i));
+   bell.scale.y=.52+.1*Math.sin(phase*2);
+   tails.forEach((tail,j)=>tail.rotation.z=.26*Math.sin(phase*2+j*.4));
+  });
   models.forEach(({rotor,lid,icon,bubbles,glow},i)=>{
    const on=active.includes(i);
    icon.visible=!on;icon.position.y=4+.18*Math.sin(t*2+i);

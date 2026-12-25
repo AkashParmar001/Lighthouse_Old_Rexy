@@ -2,3 +2,9 @@ node_modules/
 
 echo.gguf
 echo.gguf.download
+*.apk
+*.idsig
+*.p12
+*.jks
+*.keystore
+music-50s-9333185f61b3.wav

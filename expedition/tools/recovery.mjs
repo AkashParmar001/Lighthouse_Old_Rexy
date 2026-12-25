@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {fork} from 'node:child_process';
 import {once} from 'node:events';
 import {randomUUID} from 'node:crypto';
-import {sites} from '../lore.mjs';
+import {loadMap,swimTo} from './swim-route.mjs';
 
 if(!process.env.LUMA_LOCAL_KEY)throw Error('Start local Serverpod and set LUMA_LOCAL_KEY');
 const code=randomUUID().slice(0,8).toUpperCase();
@@ -25,19 +25,9 @@ async function send(p,action,ask){
  }
  return data;
 }
-async function swim(p,id){
- const [,x,z]=sites[id];
- for(let i=0;i<120;i++){
-  const len=Math.hypot(x-p.x,z-p.z);
-  if(len<=3)return;
-  await new Promise(resolve=>setTimeout(resolve,90));
-  p.x+=(x-p.x)/len*2.5;p.z+=(z-p.z)/len*2.5;
-  await send(p);
- }
- throw Error('Unreachable beacon');
-}
+const swim=(p,id)=>swimTo(p,id,send);
 try{
- await start();
+ await start();await loadMap(url);
  const [a,b]=group;
  await send(a);await send(b);
  await swim(a,1);
@@ -45,9 +35,11 @@ try{
  const other=discovery.relay.tasks[1].id;
  await send(a,null,{id:1,topic:'love'});
  await send(a,{skill:true});
+ await send(a,null,{id:-1,topic:"bag"});
  await stop();await start();
  const reload=await send(a);
  assert.equal(reload.book.length,1);
+ assert.match((await send(a,null,{id:-1,topic:'memory'})).text,/inventory/);
  assert(reload.players[0].bag.includes('Living seed'));
  assert.match((await send(a,null,{id:1,topic:'past'})).text,/Welcome back/);
  await swim(b,other);

@@ -16,7 +16,12 @@ import 'src/web/routes/expedition_stream.dart';
 void run(List<String> args) async {
   // Initialize Serverpod. The generated Serverpod class is already connected
   // with your project's generated code.
-  final pod = Serverpod(args);
+  final pod = Serverpod(
+    args,
+    httpResponseHeaders: cloudApiHeaders(
+      Platform.environment['SERVERPOD_ALLOWED_ORIGINS'],
+    ),
+  );
   enforceSecurity(pod);
 
   // Initialize authentication services for the server.
@@ -57,12 +62,10 @@ void run(List<String> args) async {
 
   pod.webServer.addRoute(ExpeditionRoute(), '/expedition/v1/endings');
 
-  final localKey = Platform.environment['LUMA_LOCAL_KEY'];
+  final key = expeditionKey(pod.config.runMode, Platform.environment);
   ExpeditionStream? expedition;
-  if (pod.config.runMode == 'development' &&
-      localKey != null &&
-      localKey.length >= 32) {
-    expedition = ExpeditionStream(pod, localKey);
+  if (key != null) {
+    expedition = ExpeditionStream(pod, key);
     pod.webServer.addRoute(expedition, '/expedition/v1/live');
   }
 
@@ -83,7 +86,11 @@ void run(List<String> args) async {
     // If the flutter web app has not been built, serve the build app page.
     final defaultRoute = StaticRoute.file(
       File(
-        Uri(path: 'web/pages/build_flutter_app.html').toFilePath(),
+        Uri(
+          path: pod.config.runMode == ServerpodRunMode.production
+              ? 'web/pages/expedition.html'
+              : 'web/pages/build_flutter_app.html',
+        ).toFilePath(),
       ),
     );
 
