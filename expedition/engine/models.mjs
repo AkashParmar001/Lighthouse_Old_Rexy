@@ -14,10 +14,12 @@ export async function outfit(diver,file){
  for(const part of diver.body.children){
   if(part!==diver.halo && part!==diver.tag)part.visible=false;
  }
+ scene.traverse(m=>{if(m.isMesh)m.castShadow=true});
  diver.body.add(scene);
  let last;
  diver.move=(t,speed)=>{
   const mix=Math.min(1,speed);
+  scene.rotation.x=.58*mix;
   idle.setEffectiveWeight(1-mix);swim.setEffectiveWeight(mix);
   mixer.update(Math.min(.1,t-(last??t)));last=t;
  };

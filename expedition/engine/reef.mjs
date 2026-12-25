@@ -1,3 +1,5 @@
+import * as T from 'three';
+import {kit,surface} from './surfaces.mjs';
 import {devices,boulders,ground,cavern,wreck} from './physics.mjs';
 
 export function reef(level,scenery,group,obj){
@@ -20,12 +22,11 @@ export function reef(level,scenery,group,obj){
     const tip=obj(scenery,'spike',n===1?'!#50fbd6':'#147c8d',u-side*2,1+n*.25,z+.34*n,.21,1.25,.19);
     tip.rotation.z=side*(.45+n*.31);
    }
-   if(!j)continue;
-   const x=wreck[0]+2*j,v=wreck[1]+side*5;
-   obj(scenery,'cube','#57372c',x,1.45,v,.33,4,.51).rotation.x=-side*.12;
-   for(let n=0;n<5;n++)obj(scenery,'cube',n%2?'#85503a':'#9f6d4d',x,2.8-.62*n,v,1.95,.52,.27).rotation.z=.045*j;
-   obj(scenery,'ring',gold,x,2,v-side*.26,.41);
   }
+ }
+ for(const [name,kind,color] of [['timber','wood',0xbd804e],['iron','iron',0x9b8575]]){
+  const hull=new T.Mesh(kit[name],new T.MeshStandardMaterial({color,...surface(kind)}));
+  hull.position.set(wreck[0],0,wreck[1]);scenery.add(hull);
  }
  const jelly=Array.from({length:4},(_,i)=>{
   const base=group(level),tails=[];

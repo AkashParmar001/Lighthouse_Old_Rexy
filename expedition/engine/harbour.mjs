@@ -1,10 +1,13 @@
 import {ground} from './physics.mjs';
+import {kit,surface} from './surfaces.mjs';
+import {environment} from './cinematic.mjs';
 import * as T from 'three';
 const {sin,cos,PI}=Math;
 
 // Real geometry for the harbour flyover. It shares the existing WebGL context.
 export function harbour(){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.15,320);
+ environment(scene,true);
  scene.fog=new T.FogExp2(0xf7b887,.014);
  scene.add(new T.HemisphereLight(0xffeac8,0x428698,1.6));
  const key=new T.DirectionalLight(0xffd48b,3);key.position.set(20,14,-35);scene.add(key);
@@ -23,6 +26,7 @@ export function harbour(){
     col=mix(col,vec3(1.,.63,.46),smoothstep(.42,2.4,clouds)*.58);
     col+=vec3(1.,.57,.18)*pow(sun,28.)+vec3(1.)*smoothstep(.9986,.999,sun);
     gl_FragColor=vec4(col,1.);
+    #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`
  }));
@@ -47,14 +51,24 @@ export function harbour(){
     float hot=max(dot(reflected,normalize(vec3(.32,.16,-1.))),0.);
     vec3 col=mix(vec3(.004,.113,.16),vec3(.34,.56,.64),f);
     col+=vec3(1.,.47,.12)*(pow(hot,52.)*.65+pow(hot,490.)*2.);
+    vec3 sky=mix(vec3(1.1,.56,.32),vec3(.16,.44,.75),smoothstep(0.,.6,reflected.y));
+    col=mix(col,sky,.12+.55*f);
+    vec2 q=(wp.xz+vec2(11.,14.))/vec2(9.,7.);
+    float shore=abs(length(q)-1.)*7.;
+    vec2 pier=abs(wp.xz-vec2(-4.,5.38));
+    float posts=length(vec2(pier.x-1.9,mod(pier.y+1.66,3.32)-1.66));
+    float edge=min(shore,pier.y<13.?posts:50.);
+    float spray=sin(11.*wp.x+time*2.)*sin(wp.z*9.-time)+sin(edge*13.-time*3.);
+    col=mix(col,vec3(.83,1.,.95),.84*(1.-smoothstep(.15,1.35,edge))*smoothstep(-.85,.78,spray));
     col=mix(col,vec3(1.,.52,.26),smoothstep(36.,130.,distance(cameraPosition,wp)));
     gl_FragColor=vec4(col,1.);
+    #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`
  })));
- const cube=new T.BoxGeometry(),rock=new T.DodecahedronGeometry(),mats=new Map();
+ const cube=new T.BoxGeometry(),rock=kit.basalt,mats=new Map();
  function put(root,geo,color,x,y,z,w=1,h=1,d=1){
-  if(!mats.has(color))mats.set(color,new T.MeshStandardMaterial({color,roughness:.64}));
+  if(!mats.has(color))mats.set(color,new T.MeshStandardMaterial({color,roughness:.64,...(geo===rock?surface('rock'):[0x935730,0x593f33].includes(color)?surface('wood'):color===0x153848?surface('iron'):{})}));
   const o=new T.Mesh(geo,mats.get(color));o.position.set(x,y,z);o.scale.set(w,h,d);root.add(o);return o;
  }
  for(let i=0;i<32;i++){

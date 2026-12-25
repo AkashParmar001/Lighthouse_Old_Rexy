@@ -30,6 +30,7 @@ export function ocean(scene,level,sand,group,obj,scenery,divers){
      sea+=vec3(.28,.49,.43)*smoothstep(.09,.7,d.y)*pow(max(wave*.5,0.),4.);
     }
     gl_FragColor=vec4(sea,1.);
+    #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`
  }));
@@ -141,13 +142,31 @@ export function ocean(scene,level,sand,group,obj,scenery,divers){
  }
  const fixed=shadows(spots.length),moving=shadows(12);
  spots.forEach((spot,i)=>place(fixed,i,...spot));
+ // A single transparent batch for exhaled air from the crew.
+ const air=new T.InstancedMesh(new T.SphereGeometry(1,8,6),new T.MeshStandardMaterial({
+  transparent:true,opacity:.36,depthWrite:false,color:0xbbefff,roughness:.08,metalness:.5
+ }),144);
+ air.frustumCulled=false;scene.add(air);
+ const bubble=new T.Object3D();
  const lamp=new T.PointLight(0xffdfaa,16,8);scene.add(lamp);
  return (t,playing,camera,high,diver)=>{
   time.value=t;detail.value=+high;sky.position.copy(camera.position);
   lobby.visible=!playing;dial.rotation.z=t*.024;
   for(const bed of beds)bed.visible=high;
   fixed.visible=moving.visible=high;
+  air.visible=high&&playing;
   if(high&&playing){
+   air.count=0;
+   for(const d of divers)if(d?.body.visible){
+    const p=d.body.position;
+    for(let i=0;i<12;i++){
+     const age=(t*.32+i/12)%1;
+     bubble.position.set(p.x+.26*Math.sin(i+age*9),p.y+2+age*5,p.z+.22*Math.cos(i+age*6));
+     bubble.scale.setScalar((.025+.013*(i%4))*Math.sin(Math.PI*age)**.4);
+     bubble.updateMatrix();air.setMatrixAt(air.count++,bubble.matrix);
+    }
+   }
+   air.instanceMatrix.needsUpdate=true;
    moving.count=0;
    for(const diverModel of divers)if(diverModel?.body.visible){
     const {x,y,z}=diverModel.body.position;
