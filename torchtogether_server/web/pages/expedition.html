@@ -16,13 +16,13 @@ main{width:min(90%,760px);padding:52px 0}small{letter-spacing:.21em;color:#77f2d
 <section><small>SERVERPOD BACKEND</small>
 <p>The game runs on a separate host. This service supports room recovery and story validation. The check below tests a sample story decision without opening a room.</p>
 <output id="status" aria-live="polite">Checking the story service…</output>
-<a id="check" href="/expedition/v1/endings?state=00--0-">Inspect the decision</a>
+<a id="check" href="/expedition/v1/endings?state=00000000000">Inspect the decision</a>
 <a href="/assets/assets/config.json">View API address</a></section>
 </main>
 <script>
 const result=document.getElementById('status');
 fetch(document.getElementById('check').href,{cache:'no-store'}).then(r=>r.json()).then(data=>{
- if(data.version!==1||data.state!=='00--0-'||data.options!==3)throw Error();
+ if(data.version!==1||data.state!=='00000000000'||data.options!==3)throw Error();
  result.textContent='Story service online · Companion story sample passed';
 }).catch(()=>result.textContent='Story service unavailable. Try again shortly.');
 </script></html>

@@ -1,3 +1,5 @@
+import {loadMap,swimTo} from './tools/swim-route.mjs';
+await loadMap(process.argv[2]);
 import assert from 'node:assert/strict';
 import { sites, endings } from './lore.mjs';
 import { randomUUID } from 'node:crypto';
@@ -16,24 +18,31 @@ assert.equal((await send(team[0])).players.length,4);
 assert.equal((await send(team[0],{id:0,choice:0})).book.length,0);
 assert.equal(endings([]).length,2);
 async function visit(p,id,choice){
- const [,x,z]=sites[id];
- const dx=x-p.x,dz=z-p.z,steps=Math.ceil(Math.hypot(dx,dz)/2.5);
- for(let i=0;i<steps;i++){
-  await new Promise(resolve=>setTimeout(resolve,150));
-  p.x+=dx/steps;p.z+=dz/steps;await send(p)
- }
+ await swimTo(p,id,send);
  return send(p,{id,choice});
 }
 await ask(team[0],{id:1,topic:'past'},400);
 const distance=([,x,z])=>Math.hypot(team[0].x-x,team[0].z-z);
-const closest=sites.slice(0,6).sort((a,b)=>distance(a)-distance(b))[0];
+const closest=sites.slice(0,11).sort((a,b)=>distance(a)-distance(b))[0];
 assert.equal((await ask(team[0],{id:-1,topic:'route'})).target,sites.indexOf(closest));
 await Promise.all([visit(team[0],1,0),visit(team[1],4,0),visit(team[2],0,0)]);
 const snapshot=await send(team[3]);
 assert.equal(snapshot.book.length,3);assert.equal(endings(snapshot.book).length,3);
 assert.match((await ask(team[0],{id:1,topic:'love'})).text,/Mira/);
-assert.equal((await ask(team[3],{id:-1,topic:'bridge'})).target,6);
-await visit(team[3],6,2);
+assert.notEqual((await ask(team[3],{id:-1,topic:'bridge'})).target,11);
+await visit(team[3],11,2);
+assert.equal((await send(team[1])).ending,null);
+await send(team[0],{id:0,choice:1});
+assert.equal((await send(team[0])).book.length,3);
+await Promise.all([
+ (async()=>{await visit(team[0],9,0);await visit(team[0],7,0)})(),
+ (async()=>{await visit(team[1],10,0);await visit(team[1],6,0)})(),
+ (async()=>{await visit(team[2],8,0);await visit(team[2],2,0)})(),
+ (async()=>{await visit(team[3],3,0);await visit(team[3],5,0)})(),
+]);
+assert.equal((await send(team[0])).book.length,11);
+assert.equal((await ask(team[3],{id:-1,topic:'bridge'})).target,11);
+await visit(team[3],11,2);
 assert.equal((await send(team[1])).ending,2);
 console.log('PASS: four unique divers, distance gating, shared memories and secret ending');
 async function ask(p,ask,status=200){

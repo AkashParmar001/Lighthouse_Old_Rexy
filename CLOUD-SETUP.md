@@ -14,7 +14,7 @@ Confirm a Cloud project ID in the signed-in account, the exact trial expiry and 
 - Use the managed database with TLS, HTTPS public endpoints and the existing request limit. Confirm managed passwords for database, `serviceSecret`, `emailSecretHashPepper`, `jwtHmacSha512PrivateKey` and `jwtRefreshTokenHashPepper` before launch.
 - Supply LUMA_CLOUD_KEY as a secret only to the server and the trusted game host. Generate 32 random bytes encoded as 64 lowercase hexadecimal characters. Without this key the private checkpoint route is disabled. Never put it into the web client, Android app, source control or deployment archive.
 - For the trusted Node host set LUMA_CLOUD_PROJECT to the same verified ID and supply LUMA_CLOUD_KEY from secure storage. Leave LUMA_LOCAL_KEY and EXPEDITION_SERVERPOD unset. One trusted host handles each deployment. Serverpod stores action checkpoints and periodic saves. The laptop remains necessary to play.
-- Verify the public root, /assets/assets/config.json and /expedition/v1/endings?state=00--0- over HTTPS. Test a new disposable room and confirm restore after reconnecting the host before making any availability claim.
+- Verify the public root, /assets/assets/config.json and /expedition/v1/endings?state=00000000000 over HTTPS. Test a new disposable room and confirm restore after reconnecting the host before making any availability claim.
 
 See [Serverpod plans and billing](https://docs.serverpod.dev/cloud/concepts/plans-and-billing) and [deployment documentation](https://docs.serverpod.dev/cloud/concepts/deployments).
 

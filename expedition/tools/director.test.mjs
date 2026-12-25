@@ -22,6 +22,8 @@ for(let a=0;a<4;a++){
   tune(r,p,0,expiry+4);assert.equal(r.notes,0);
   for(const note of [1,4,0])tune(r,p,note,expiry+5);
   assert(r.song);assert(q.bag.includes('Luma music box'));
+  for(const id of [2,3,5,6,7,8,9,10])r.book.push({id,choice:0});
+  assert.equal(guide(r,p,expiry+6).target,11);
  });
 }
 

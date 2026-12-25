@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {fork} from 'node:child_process';
 import {once} from 'node:events';
 import {randomUUID} from 'node:crypto';
-import {sites} from '../lore.mjs';
+import {loadMap,swimTo} from './swim-route.mjs';
 
 if(!process.env.LUMA_LOCAL_KEY)throw Error('Start local Serverpod and set LUMA_LOCAL_KEY');
 const code=randomUUID().slice(0,8).toUpperCase();
@@ -25,19 +25,9 @@ async function send(p,action,ask){
  }
  return data;
 }
-async function swim(p,id){
- const [,x,z]=sites[id];
- for(let i=0;i<120;i++){
-  const len=Math.hypot(x-p.x,z-p.z);
-  if(len<=3)return;
-  await new Promise(resolve=>setTimeout(resolve,90));
-  p.x+=(x-p.x)/len*2.5;p.z+=(z-p.z)/len*2.5;
-  await send(p);
- }
- throw Error('Unreachable beacon');
-}
+const swim=(p,id)=>swimTo(p,id,send);
 try{
- await start();
+ await start();await loadMap(url);
  const [a,b]=group;
  await send(a);await send(b);
  await swim(a,1);
@@ -56,10 +46,14 @@ try{
  assert((await send(b,{skill:true})).relay.solved);
  await Promise.all([swim(a,4),swim(b,0)]);
  await send(a,{id:4,choice:0});await send(b,{id:0,choice:0});
- await swim(a,6);
+ await swim(a,11);
  for(const note of [1,4,0])await send(a,{note});
  assert((await send(a)).song);
- assert.equal((await send(a,{id:6,choice:2})).ending,2);
+ for(const id of [2,3,5,6,7,8,9,10]){
+  await swim(a,id);await send(a,{id,choice:0});
+ }
+ await swim(a,11);
+ assert.equal((await send(a,{id:11,choice:2})).ending,2);
  await stop();await start();
  assert.equal((await send(b)).ending,2);
  console.log('PASS: two live divers, relay, melody, NPC recall, inventory, secret ending and two PostgreSQL restores');

@@ -12,7 +12,7 @@ Ten years ago, one diver returned from Nereus. His ID card is still underwater, 
 | --- | --- |
 | [Serverpod Cloud deployment](https://luma-expedition.serverpod.space/) | Project `luma-expedition`. The landing page runs a live story check. |
 | [GitHub repository](https://github.com/AkashParmar001/Lighthouse_Old_Rexy) | Game, backend, tests and setup instructions |
-| [Live story decision](https://luma-expedition.serverpod.space/expedition/v1/endings?state=00--0-) | A read-only example from the companion story, *The Thirteenth Hour*. The sample returns `"options":3`. |
+| [Live story decision](https://luma-expedition.serverpod.space/expedition/v1/endings?state=00000000000) | A read-only example from the companion story, *The Thirteenth Hour*. The sample returns `"options":3`. |
 
 **To play the 3D game, start a host on a laptop.** The public Cloud link demonstrates the backend. A local game works without Cloud credentials.
 

@@ -41,7 +41,7 @@ Choose a diver and then one available specialty. Each specialty can be claimed o
 
 Swim using WASD, arrow keys or the joystick. Drag on the water to rotate the camera. Use M or Map & log to select a waypoint. Press E or Explore near a beacon to read a memory and make a decision for the whole team.
 
-Visit any three sites to activate the Observatory. Continue exploring for more story choices or return to the center to finish. The first accepted choice at each site is shared and final. A specific combination of discoveries reveals a third ending. New expedition generates a different room code to share.
+Recover all 11 memories, then return to the Observatory at the center to finish. The first accepted choice at each site is shared and final. A specific combination of discoveries reveals a third ending. New expedition generates a different room code to share.
 
 ## Swimming and tideworks
 
@@ -94,7 +94,7 @@ Expect a PASS message. The test creates an independent room and checks four uniq
 2. Tap **ECHO → Where next?** and track the suggested beacon. Check that the distance falls as you swim toward it.
 3. With the optional model installed, type “What was this place like before?” and look for **Local AI**. **Field guide** means the game used its fallback. To test the model separately, run `'What was this place like before?' | node infer.mjs` and expect a topic such as `past`.
 4. Select **Narrate aloud**. Listen for the dialogue and try **Stop narration**. If no voice is available, install an English voice on that device or use the text.
-5. Explore a beacon and speak with its witness. Make a choice and verify it in the other player's log. Ask ECHO about the bridge again. After three memories, return to the Observatory and confirm the crew sees the same ending.
+5. Explore a beacon and speak with its witness. Make a choice and verify it in the other player's log. Ask ECHO about the bridge again. After all 11 memories, return to the Observatory and confirm the crew sees the same ending.
 
 ## Limits
 

@@ -2,10 +2,10 @@ import 'package:serverpod/serverpod.dart';
 
 /// One character per landmark in protocol order. No player or room identifiers.
 int expeditionOptions(String state) {
-  if (state.length != 6 || !RegExp(r'^[01-]{6}$').hasMatch(state)) {
+  if (state.length != 11 || !RegExp(r'^[01-]{11}$').hasMatch(state)) {
     return -1;
   }
-  if (state.replaceAll('-', '').length < 3) return 0;
+  if (state.contains('-')) return 0;
   final bridge =
       state[1] == '0' &&
       state[4] == '0' &&
@@ -20,7 +20,7 @@ class ExpeditionRoute extends WidgetRoute {
     return JsonWidget(
       object: {
         'version': 1,
-        'state': state.length == 6 ? state : '',
+        'state': state.length == 11 ? state : '',
         'options': expeditionOptions(state),
       },
     );

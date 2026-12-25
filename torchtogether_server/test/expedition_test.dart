@@ -6,11 +6,15 @@ import 'package:torchtogether_server/src/web/routes/expedition_route.dart';
 
 void main() {
   test('reject malformed state and gate the alternate ending', () {
-    expect(expeditionOptions('------'), 0);
-    expect(expeditionOptions('00--0-'), 3);
-    expect(expeditionOptions('-0--00'), 3);
-    expect(expeditionOptions('100-0-'), 2);
-    expect(expeditionOptions('00000x'), -1);
+    expect(expeditionOptions('-----------'), 0);
+    expect(expeditionOptions('00--0------'), 0);
+    expect(expeditionOptions('000000-----'), 0);
+    expect(expeditionOptions('00000000000'), 3);
+    expect(expeditionOptions('10000100000'), 2);
+    expect(expeditionOptions('11000000000'), 2);
+    expect(expeditionOptions('00000100000'), 3);
+    expect(expeditionOptions('0000000000x'), -1);
+    expect(expeditionOptions('000000'), -1);
     expect(expeditionOptions('000'), -1);
   });
   test('Serverpod serves the expedition contract over HTTP', () async {
@@ -34,12 +38,14 @@ void main() {
     addTearDown(() => client.close(force: true));
     final port = pod.config.webServer!.port;
     final request = await client.getUrl(
-      Uri.parse('http://localhost:$port/expedition/v1/endings?state=00--0-'),
+      Uri.parse(
+        'http://localhost:$port/expedition/v1/endings?state=00000000000',
+      ),
     );
     final response = await request.close();
     expect(response.statusCode, 200);
     expect(jsonDecode(await response.transform(utf8.decoder).join()), {
-      'state': '00--0-',
+      'state': '00000000000',
       'version': 1,
       'options': 3,
     });
@@ -52,5 +58,5 @@ void main() {
       );
       expect(run.exitCode, 0, reason: '${run.stdout} ${run.stderr}');
     }
-  });
+  }, timeout: Timeout(Duration(seconds: 60)));
 }

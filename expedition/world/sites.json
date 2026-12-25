@@ -42,6 +42,41 @@
     "model": null
   },
   {
+    "id": "chapel",
+    "name": "Drowned Chapel",
+    "x": -65,
+    "z": -15,
+    "model": null
+  },
+  {
+    "id": "market",
+    "name": "Pearl Market",
+    "x": 65,
+    "z": 15,
+    "model": null
+  },
+  {
+    "id": "theatre",
+    "name": "Sunken Theatre",
+    "x": -65,
+    "z": 45,
+    "model": null
+  },
+  {
+    "id": "station",
+    "name": "Tidal Station",
+    "x": 65,
+    "z": -45,
+    "model": null
+  },
+  {
+    "id": "lighthouse",
+    "name": "Silent Lighthouse",
+    "x": -45,
+    "z": -65,
+    "model": null
+  },
+  {
     "id": "observatory",
     "name": "Observatory",
     "x": 0,

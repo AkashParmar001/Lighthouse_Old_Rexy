@@ -30,13 +30,13 @@ export function activity(r,p,now,moved){
  if(r.ending!==null||!crew.length||a.puzzle?.done)return;
  // A side puzzle scales to one, two or three active divers. Freeze completed
  // assignments, and replace absent divers before accepting another signal.
- const count=Math.min(crew.length,r.level>=2?2:3,Math.max(1,6-r.book.length));
+ const count=Math.min(crew.length,r.level>=2?2:3,Math.max(1,11-r.book.length));
  const old=a.puzzle;
  if(old&&old.tasks.length===count&&old.tasks.every(t=>crew.some(d=>d.seat===t.seat))&&old.stage===r.book.length)return;
- const pool=[0,1,2,3,4,5].filter(i=>!r.book.some(b=>b.id===i));
+ const pool=Array.from({length:11},(_,i)=>i).filter(i=>!r.book.some(b=>b.id===i));
  const tasks=[];
  for(const d of crew.slice().sort((u,v)=>((u.seat+r.book.length)%12)-((v.seat+r.book.length)%12)).slice(0,count)){
-  const id=nearest(d,pool)??6;
+  const id=nearest(d,pool)??11;
   if(pool.includes(id))pool.splice(pool.indexOf(id),1);
   tasks.push({seat:d.seat,id,ready:!!old?.tasks.some(t=>t.seat===d.seat&&t.id===id&&t.ready)});
  }
@@ -52,8 +52,8 @@ export function coach(r,p,id,topic,reply){
  const weak=all.slice().sort((a,b)=>a.air-b.air)[0];
  const pair=other?'Pair with '+name(other)+' ('+roles[other.seat][1]+').':'You can signal alone.';
  const log=p.recall||[];
- const next=nearest(p,[0,1,2,3,4,5].filter(i=>!r.book.some(b=>b.id===i)))??6;
- const target=task&&!r.relay.solved?task.id:r.book.length>=3?6:next;
+ const next=nearest(p,[0,1,2,3,4,5].filter(i=>!r.book.some(b=>b.id===i)))??11;
+ const target=task&&!r.relay.solved?task.id:next;
  switch(topic){
  case 'skill':return reply(role+' • '+ability+'. '+description+' '+(r.relay?.solved?'Relay complete.':task?'Use Mission at '+sites[task.id][0]+'.':r.book.length?'Support at a recovered beacon.':'Recover a memory to start a relay.'),target);
  case 'team':return reply((partner&&!r.relay.solved&&task?'Coordinate with '+roles[partner.seat][0]+' using '+roles[partner.seat][1]+'. ':pair+' ')+' '+(weak?.air<35?name(weak)+' needs air. Send the Medic or share air nearby. ':'')+(partner&&!r.relay.solved?roles[partner.seat][0]+' at '+sites[partner.id][0]+'. ':'')+(a.team?.idle||0)+' idle.',target);
@@ -61,7 +61,7 @@ export function coach(r,p,id,topic,reply){
  case 'bag':return reply('Inventory: '+(p.bag.join(', ')||'empty')+'. '+(p.bag.includes('Pearl of dawn')?'Play the recovered melody at the Observatory.':'Explore a beacon to recover an item.'),target);
  case 'vault':return reply(r.vault?.open?'The passage is open.':r.vault?.core.owner===p.seat?'Light your torch and take the core to the lock.':'Find the blue core and throw it at the crate. Then carry it to the lock.');
  case 'memory':return reply((log.length?'Recently discussed: '+log.slice(-3).map(t=>labels[t.topic]).join(', ')+'. ':'No previous questions yet. ')+(r.book.length?'Last choice: '+sites[r.book.at(-1).id][5+r.book.at(-1).choice]+'.':'No memories recovered yet.'));
- case 'progress':return reply(r.book.length+'/6 memories, '+(a.team?.active||0)+' active divers, '+(a.team?.misses||0)+' missed windows. '+(r.relay?.solved?'Relay restored.':pair),target);
+ case 'progress':return reply(r.book.length+'/11 memories, '+(a.team?.active||0)+' active divers, '+(a.team?.misses||0)+' missed windows. '+(r.relay?.solved?'Relay restored.':pair),target);
  case 'hint':{
   const tier=Math.min(3,(r.level||0)+(p.hints||0));
   return reply(['Follow the beacon on your map.','Track '+sites[target][0]+'.',sites[target][0]+' is '+Math.round(distance(p,target))+' m away.',(task&&!r.relay.solved?'Use '+ability:'Select Explore')+' within six metres of '+sites[target][0]+'. '+pair][tier],target);

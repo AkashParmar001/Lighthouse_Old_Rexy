@@ -2,7 +2,7 @@ import {idle} from './coach.mjs';
 import {roles} from '../specialties.mjs';
 import {callSign,sites} from '../lore.mjs';
 
-const relics=[['Chime','Felt'],['Living seed','Orange'],['Lantern','Silver ring'],['Stone hand','Sealed note'],['Gear pair','Gear tooth'],['Voiced wax','Cylinder']];
+const relics=[['Chime','Felt'],['Living seed','Orange'],['Lantern','Silver ring'],['Stone hand','Sealed note'],['Gear pair','Gear tooth'],['Voiced wax','Cylinder'],['Bound rings','Black glass'],['Third ticket','Salt ledger'],['Thirteenth note','Silent score'],['Tidal chart','Broken gauge'],['Beacon log','Dark lens']];
 export const abilities=roles.map(r=>r[1]);
 const rewards=['Tide chart','Copper coupling','Decoded vow','Storm shield','Survey map','Rebreather','Music sheet','Rescue kit','Tracking compass','Supply pack','Amplifier','Light prism'];
 const distance=(p,id)=>Math.hypot(p.x-sites[id][1],p.z-sites[id][2],p.lift||0);
@@ -40,7 +40,7 @@ export function direct(r,now){
  // The finder carries the first signal. Prefer a complementary skill for the second.
  const first=players.find(p=>p.seat===last.seat)||players[0];
  const other=players.find(p=>p.avatar!==first.avatar)||players.find(p=>p!==first);
- const remaining=sites.slice(0,6).map((_,i)=>i).filter(i=>i!==last.id);
+ const remaining=sites.slice(0,11).map((_,i)=>i).filter(i=>i!==last.id);
  const candidates=remaining.filter(i=>!r.book.some(m=>m.id===i));
  const second=(candidates.length?candidates:remaining).sort((a,b)=>distance(other||first,a)-distance(other||first,b))[0];
  const tasks=[{seat:first.seat,id:last.id,ready:false}];
@@ -103,12 +103,12 @@ export function guide(r,p,now){
  if(r.ending!==null)return {text:'Expedition complete',target:-1};
  const task=r.relay?.tasks.find(t=>t.seat===p.seat);
  const assigned=task&&!r.relay.solved;
- const nearby=sites.slice(0,6).map((_,i)=>i).filter(i=>!r.book.some(b=>b.id===i)).sort((a,b)=>distance(p,a)-distance(p,b));
- const target=assigned?task.id:r.book.length>=3?6:nearby[0];
+ const nearby=sites.slice(0,11).map((_,i)=>i).filter(i=>!r.book.some(b=>b.id===i)).sort((a,b)=>distance(p,a)-distance(p,b));
+ const target=assigned?task.id:nearby.length?nearby[0]:11;
  const label=sites[target][0];
  const timing=r.relay?.until?' • '+Math.max(0,Math.ceil((r.relay.until-now)/1000))+'s':'';
  let text=assigned?(task.ready?'Hold signal • Partner needed':abilities[p.seat]+' • '+label)+timing:
-   target===6?'Observatory open':r.level?'Search '+label:'Find three memories';
+   target===11?'Observatory open':r.level?'Search '+label:'Find 11 memories';
  if(r.level>=2||r.relay?.chart)text+=' • '+Math.round(distance(p,target))+' m';
  if(r.level===3)text+=' • '+(assigned?'Use your role at the beacon':'Explore the beacon');
  if(r.relay?.survey&&nearby.length)text+=' • Nearest: '+sites[nearby[0]][0];
@@ -120,7 +120,7 @@ export function guide(r,p,now){
  return {target,text,assigned:!!assigned,ability:abilities[p.seat],role:roles[p.seat][0]};
 }
 export function tune(r,p,note,now){
- if(!r.relay?.solved||r.song||r.ending!==null||r.book.length<3||distance(p,6)>6)return 'Find three memories and restore the relay, then visit the Observatory.';
+ if(!r.relay?.solved||r.song||r.ending!==null||r.book.length<3||distance(p,11)>6)return 'Find three memories and restore the relay, then visit the Observatory.';
  const score=r.book.slice(0,3).map(b=>b.id);
  if(note!==score[r.notes||0]){r.notes=0;return 'The melody broke. Try the memories in discovery order.'}
  r.notes=(r.notes||0)+1;

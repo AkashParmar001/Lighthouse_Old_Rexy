@@ -79,5 +79,65 @@
     "speaker": "Sol • Boatman",
     "love": "I promised her a second date. Tomorrow, I said. I should have said tonight.",
     "past": "She held back the flood so our boats could escape. I came back for her."
+  },
+  "chapel": {
+    "title": "The Vow Beneath the Altar",
+    "body": "Beneath the altar, two rings are locked together by a thread of black glass. Their inscription reads: Neither shall become the other’s sacrifice. Beneath it, in a different hand, someone has added: One of them already has. The same crescent-shaped mark appears beside both signatures.",
+    "choices": [
+      "Keep the vow intact",
+      "Break the glass"
+    ],
+    "signal": "two rings bound beneath a drowned altar",
+    "speaker": "Mara • Chapel keeper",
+    "love": "Sol asked me to witness their vow. Inez made him promise that neither would disappear for the other. He smiled, but he would not look at her.",
+    "past": "The chapel clock stopped at thirteen. We buried the rings because their shadows moved even after the bells fell silent."
+  },
+  "market": {
+    "title": "The Thirteenth Passenger",
+    "body": "A salt-stained ledger records two tickets purchased by Sol and Inez. Yet the final column lists three passengers. The third ticket has no name, only the crescent mark from the chapel. Its departure date is tomorrow. The merchant swears that the buyer came back twelve years ago.",
+    "choices": [
+      "Take the third ticket",
+      "Erase the entry"
+    ],
+    "signal": "three tickets beneath a salt-stained ledger",
+    "speaker": "Venn • Market keeper",
+    "love": "Inez asked whether a ticket could carry someone home from a place that did not exist. Sol bought three. I only saw two people leave.",
+    "past": "Every departure was recorded here. The third passenger was never seen, but the ticket was collected every winter."
+  },
+  "theatre": {
+    "title": "The Song with Thirteen Notes",
+    "body": "The orchestra stopped at twelve notes. A hidden thirteenth note is scratched beneath the conductor’s stand. Played backwards, the melody becomes a sequence of coordinates. The final note is followed by a whisper: If the light answers, do not open the door.",
+    "choices": [
+      "Play the hidden note",
+      "Leave the score silent"
+    ],
+    "signal": "a music score with a hidden thirteenth note",
+    "speaker": "Lio • Theatre musician",
+    "love": "Inez composed the melody, but Sol always played the final note. After the disaster, the note began playing by itself whenever his boat returned.",
+    "past": "The audience heard twelve notes that night. The musicians heard thirteen. Every musician who remembered the last one vanished from the city records."
+  },
+  "station": {
+    "title": "The Current That Was Erased",
+    "body": "The tidal instruments show thirteen currents, although every official chart lists twelve. The missing current flows in two directions at once. Its readings match the coordinates hidden in the theatre song. Someone has crossed out every measurement and written the same warning: Do not bring them together.",
+    "choices": [
+      "Restore the thirteenth reading",
+      "Destroy the instrument"
+    ],
+    "signal": "a tidal compass pointing in two directions",
+    "speaker": "Edda • Tide keeper",
+    "love": "Sol returned each winter to ask whether the thirteenth current had changed. I told him no. I never told him that it had begun answering his name.",
+    "past": "The current was not created by the sea. It appeared when Inez stopped the flood. The first reading carried two timestamps for the same moment."
+  },
+  "lighthouse": {
+    "title": "The Light on the Other Side",
+    "body": "The lighthouse log records Sol’s return every winter. Beside each arrival is a second signal from beneath the glass. The signals form the same melody found in the theatre. On the final page, written in Inez’s hand, are the words: Sol, if you can see this light, do not come alone. The third passenger is already aboard.",
+    "choices": [
+      "Answer the hidden signal",
+      "Extinguish the beacon"
+    ],
+    "signal": "a lighthouse beam answered from beneath the sea",
+    "speaker": "Orin • Lighthouse keeper",
+    "love": "I watched Sol return every winter. He believed he was waiting for Inez. But the light beneath the water was waiting for him too.",
+    "past": "The lighthouse has never stopped transmitting. Sometimes it sends a signal before Sol’s boat leaves the harbour. Sometimes it answers a message that has not yet been sent."
   }
 }

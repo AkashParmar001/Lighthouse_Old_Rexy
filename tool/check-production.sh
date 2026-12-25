@@ -2,6 +2,10 @@
 # Ubuntu rehearsal only. No Cloud project or external database is contacted.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+expedition=$PWD/expedition
+if [ "${TEST_EXPEDITION_RECOVERY:-0}" = 1 ]; then
+ command -v node >/dev/null || { echo "Add Linux Node 22+ to PATH for the recovery test" >&2; exit 1; }
+fi
 probe=$PWD/tool/production_probe.dart
 umask 077
 work=$(mktemp -d /tmp/luma-check.XXXXXXXX)
@@ -39,10 +43,18 @@ for k in emailSecretHashPepper jwtHmacSha512PrivateKey jwtRefreshTokenHashPepper
 "$work/build/bundle/bin/main" --mode production --apply-migrations >"$work/server.log" 2>&1 &
 app=$!
 for n in {1..40};do
- if curl -fsS --max-time 2 'http://127.0.0.1:18682/expedition/v1/endings?state=00--0-' 2>/dev/null|grep -q '"options":3';then
+ if curl -fsS --max-time 2 'http://127.0.0.1:18682/expedition/v1/endings?state=00000000000' 2>/dev/null|grep -q '"options":3';then
  echo "Production route passed"
  curl -fsS http://127.0.0.1:18682/ |grep -q 'The Last Expedition'
  dart "$probe"
+ if [ "${TEST_EXPEDITION_RECOVERY:-0}" = 1 ]; then
+  (
+   cd "$expedition"
+   export EXPEDITION_SERVERPOD=http://127.0.0.1:18682 LUMA_LOCAL_KEY="$LUMA_CLOUD_KEY"
+   unset LUMA_CLOUD_KEY LUMA_CLOUD_PROJECT
+   node tools/recovery.mjs
+  )
+ fi
  PGPASSWORD="$SERVERPOD_DATABASE_PASSWORD" PGSSLMODE=require psql -h 127.0.0.1 -U postgres -p 15491 -Atc "select count(*) from luma_local_checkpoint; select count(*) from pg_stat_ssl where ssl=true;"
  test "$(curl -sS -o /dev/null -w '%{http_code}' -H 'Origin: https://outside.invalid' http://127.0.0.1:18680/)" = 403
  echo 'PASS untrusted browser rejected'

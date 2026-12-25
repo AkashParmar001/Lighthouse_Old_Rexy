@@ -80,3 +80,7 @@ test('air consumption, buddy transfer, emergency ascent, equipment and disconnec
  breathe(diver,20,20);breathe(equipped,20,20);assert(Math.abs((100-diver.air)-2*(100-equipped.air))<1e-6);
  v.core.owner=1;simulate(v,[a],1000);assert.equal(v.core.owner,null);
 });
+test('new landmarks have valid collision solids and clear spawn',()=>{
+ assert(sweep({x:-65,z:-10}, -65,-25,0).z > -19.5); // chapel altar at (-65, -19.2)
+ assert(sweep({x:-45,z:-60}, -45,-75,0).z > -69);   // lighthouse tower at (-45, -69)
+});
