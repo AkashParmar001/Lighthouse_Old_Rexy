@@ -30,7 +30,7 @@ const iface=Object.values(networkInterfaces()).flat().find(v=>v.address===ip);
 if(!iface||!isIPv4(ip)||!/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip))throw Error('Choose a local private IPv4 address');
 const lan=new BlockList();lan.addSubnet(ip,+iface.cidr.split('/')[1]);
 const models=await assets();
-const files=new Map([...models,'echo-guide.mp3','engine/vault.mjs','engine/deep.mjs','engine/physics.mjs','engine/reef.mjs','engine/ocean.mjs','engine/atlas.mjs','engine/districts.mjs','engine/models.mjs','node_modules/three/examples/jsm/loaders/GLTFLoader.js',
+const files=new Map([...models,'echo-guide.mp3','engine/surfaces.mjs','engine/reef-kit.glb','engine/vault.mjs','engine/deep.mjs','engine/physics.mjs','engine/reef.mjs','engine/ocean.mjs','engine/atlas.mjs','engine/districts.mjs','engine/models.mjs','node_modules/three/examples/jsm/loaders/GLTFLoader.js',
  'node_modules/three/examples/jsm/utils/BufferGeometryUtils.js','world/sites.json','avatars/crew.json',
  'story/chapters.json','story/endings.json','index.html','specialties.mjs','game.mjs','engine/performance.mjs','engine/cinematic.mjs','engine/harbour.mjs','lore.mjs','node_modules/three/build/three.module.js','node_modules/three/build/three.core.js'].map(f=>['/'+f,readFileSync(new URL(f,import.meta.url))]));
 // Restrict optional music to the named local Sound export.

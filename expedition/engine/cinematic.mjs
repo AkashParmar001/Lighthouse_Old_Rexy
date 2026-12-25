@@ -37,6 +37,7 @@ export function underwater(scene,sun,level,divers){
     col+=vec3(.24,.31,.025)*hue*leaf.y*leaf.y;
     col*=.7+.38*sin(leaf.x*3.14159)+.28*rib;
     gl_FragColor=vec4(mix(vec3(.006,.14,.21),col,fade),1.);
+    #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`
  }),2400);
@@ -99,8 +100,9 @@ export function underwater(scene,sun,level,divers){
  }
  group.add(rays);
  sun.shadow.mapSize.set(1024,1024);
+ sun.shadow.normalBias=.035;
  Object.assign(sun.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:1,far:100});
- sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.045;sun.shadow.bias=-.0003;
+ sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0003;
  scene.add(sun.target);
  level.traverse(o=>{if(o.isMesh&&!o.material.transparent&&!o.material.isShaderMaterial){
   o.receiveShadow=true;o.castShadow=o.geometry.type!=='PlaneGeometry';
@@ -121,7 +123,7 @@ export function underwater(scene,sun,level,divers){
 // Sample depth along the viewing ray so that architecture interrupts the light.
 // A mip pyramid provides low-cost soft halation around emissive surfaces.
 export function film(renderer){
- const target=new T.WebGLRenderTarget(1,1,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
+ const target=new T.WebGLRenderTarget(1,1,{type:renderer.extensions.has("EXT_color_buffer_float")?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
  target.depthTexture=new T.DepthTexture(1,1);
  const pass=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,1);
  const uniforms={frame:{value:target.texture},depthMap:{value:target.depthTexture},
@@ -137,6 +139,23 @@ export function film(renderer){
    uniform mat4 inverse;
    uniform vec3 eye;
    uniform float clock;
+   vec3 positionAt(vec2 uv){
+    vec4 p=inverse*vec4(uv*2.-1.,texture2D(depthMap,uv).x*2.-1.,1.);
+    return p.xyz/p.w;
+   }
+   // Reconstruct the tangent plane to avoid shading flat, sloping floors.
+   float occlusion(vec3 p,float dist){
+    vec3 normal=normalize(cross(dFdx(p),dFdy(p)));
+    vec2 offset=vec2(.866,.5);
+    float total=0.;
+    for(int j=0;j<6;j++){
+     vec3 d=positionAt(v+offset*vec2(.57,1.)*(.05+.028*float(j))/max(dist,3.))-p;
+     float r=length(d);
+     total+=max(0.,dot(normal,d)/max(.001,r)-.14)*(1.-smoothstep(.12,1.1,r));
+     offset=mat2(-.737,.676,-.676,-.737)*offset;
+    }
+    return 1.-.115*total;
+   }
    float shafts(vec2 q){
     float a=sin(q.x*.6+sin(q.y*.4+clock*.24))+.47*cos(q.y*.91-clock*.19);
     float b=sin(q.y*1.54+q.x*.38+clock*.16);
@@ -148,7 +167,8 @@ export function film(renderer){
     vec3 delta=world.xyz/world.w-eye;
     float d=length(delta);
     vec3 dir=delta/max(.001,d);
-    vec3 col=texture2D(frame,v).rgb;
+    float blur=1.36*smoothstep(14.,52.,d)+.85*(1.-smoothstep(.4,2.4,d));
+    vec3 col=textureLod(frame,v,blur).rgb*occlusion(eye+delta,d);
     vec3 bloom=textureLod(frame,v,3.).rgb*.58+textureLod(frame,v,5.).rgb*.42;
     vec3 beam=vec3(0.);
     float stepSize=min(48.,d)/12.;
@@ -159,10 +179,11 @@ export function film(renderer){
     }
     float haze=1.-exp(-.023*d);
     col*=mix(vec3(.84,.93,.99),vec3(.15,.56,.76),haze);
-    col=mix(col,vec3(.004,.062,.115),haze*.48)+beam;
-    col+=bloom*smoothstep(.33,.88,max(bloom.r,max(bloom.g,bloom.b)))*.39;
+    col=mix(col,mix(vec3(.002,.038,.092),vec3(.009,.153,.162),smoothstep(-3.,10.,eye.y+delta.y)),haze*.54)+beam;
+    col+=bloom*smoothstep(.31,.84,max(bloom.r,max(bloom.g,bloom.b)))*.39;
     col*=1.-.4*smoothstep(.12,.55,dot(v-.5,v-.5));
     gl_FragColor=vec4(col,1.);
+    #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`
  });
@@ -176,4 +197,31 @@ export function film(renderer){
   uniforms.eye.value.copy(camera.position);uniforms.clock.value=t;
   renderer.render(pass,ortho);
  };
+}
+
+// Linear sky radiance for Three's automatic roughness-prefiltered reflections.
+export function environment(scene,shore){
+ const w=128,h=64,data=new Uint16Array(w*h*4);
+ const sky=shore?[.52,.72,1]:[.06,.55,.82];
+ const horizon=shore?[1.5,.78,.38]:[.04,.21,.31];
+ const sun=shore?new T.Vector3(20,14,-35):new T.Vector3(-20,35,18);
+ sun.normalize();
+ const dir=new T.Vector3();
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const lat=Math.PI*((y+.5)/h-.5),lon=Math.PI*(2*(x+.5)/w-1);
+  dir.set(Math.cos(lat)*Math.cos(lon),Math.sin(lat),Math.cos(lat)*Math.sin(lon));
+  const glow=8*Math.pow(Math.max(0,dir.dot(sun)),96);
+  const i=4*(y*w+x);
+  for(let c=0;c<3;c++){
+   const light=sky[c]*Math.max(0,dir.y)+horizon[c]*(Math.exp(-4*Math.abs(dir.y))+.08+glow);
+   data[i+c]=T.DataUtils.toHalfFloat(light);
+  }
+  data[i+3]=T.DataUtils.toHalfFloat(1);
+ }
+ const map=new T.DataTexture(data,w,h,T.RGBAFormat,T.HalfFloatType);
+ map.mapping=T.EquirectangularReflectionMapping;
+ map.colorSpace=T.LinearSRGBColorSpace;
+ map.needsUpdate=true;
+ scene.environment=map;
+ scene.environmentIntensity=shore ? .55 : .45;
 }

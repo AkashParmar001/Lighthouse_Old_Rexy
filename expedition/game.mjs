@@ -1,5 +1,6 @@
+import {kit,surface as finish,current,sway} from './engine/surfaces.mjs';
 import {harbour,wildlife} from './engine/harbour.mjs';
-import {underwater,film} from './engine/cinematic.mjs';
+import {underwater,film,environment} from './engine/cinematic.mjs';
 import {FrameClock,mode,rendererType,renderRatio} from './engine/performance.mjs';
 import {charts,region,opened,cleared,terminals} from './engine/atlas.mjs';
 import {districts} from './engine/districts.mjs';
@@ -25,6 +26,10 @@ if(!gl){
 }
 const device=rendererType(gl);
 const renderer=new T.WebGLRenderer({canvas,context:gl});
+renderer.outputColorSpace=T.SRGBColorSpace;
+renderer.toneMapping=T.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
+environment(scene,false);
 const clock=new FrameClock(mode(localStorage.getItem('lumaFPS')));
 let detail=localStorage.getItem('lumaDetail')??(device==='CPU'?'light':'high');
 let high=detail!=='light',cinema,composite;
@@ -61,11 +66,16 @@ scene.background=new T.Color(0x146783);scene.fog=new T.FogExp2(0x136581,.021);
 scene.add(new T.HemisphereLight(0xdfffff,0x6687ad,2));
 const sun=new T.DirectionalLight(0xffe3bd,2.4);sun.position.set(-20,35,18);scene.add(sun);
 function group(parent,x=0,y=0,z=0){let a=new T.Group();parent.add(a);a.position.set(x,y,z);return a}
-const geo={ball:new T.SphereGeometry(1,20,12),cube:new T.BoxGeometry(),tube:new T.CylinderGeometry(1,1,1,16),spike:new T.ConeGeometry(1,1,7),rock:new T.DodecahedronGeometry(),ring:new T.TorusGeometry(1,.075,7,36)};
+const geo={ball:new T.SphereGeometry(1,20,12),cube:new T.BoxGeometry(),tube:new T.CylinderGeometry(1,1,1,16),spike:new T.ConeGeometry(1,1,7),rock:kit.basalt,fan:kit.fan,leaf:kit.frond,ring:new T.TorusGeometry(1,.075,7,36)};
 const mats=new Map();
 function obj(parent,type,color,x,y,z,w,h=w,d=w){
- if(!mats.has(color))mats.set(color,color[0]==='!'?new T.MeshBasicMaterial({color:color.slice(1)}):new T.MeshStandardMaterial({color,flatShading:type==='rock'}));
- const m=new T.Mesh(geo[type],mats.get(color));parent.add(m);m.position.set(x,y,z);m.scale.set(w,h,d);return m;
+ const key=type+color;
+ if(!mats.has(key)){
+  const mat=color[0]==='!'?new T.MeshBasicMaterial({color:color.slice(1)}):new T.MeshStandardMaterial({color,...(type==='rock'?finish('rock'):color==='#31516a'?finish('iron'):{})});
+  if(type==='leaf'){mat.side=T.DoubleSide;mat.onBeforeCompile=sway}
+  mats.set(key,mat);
+ }
+ const m=new T.Mesh(geo[type],mats.get(key));parent.add(m);m.position.set(x,y,z);m.scale.set(w,h,d);return m;
 }
 const ink='#092238',metal='#31516a',brass='#d89946',bright='!#fff3bb';
 function diver(i,seat=i){
@@ -126,15 +136,15 @@ const deep=chamber(level,group,obj);
 const terrain=new T.PlaneGeometry(230,230,140,140);terrain.rotateX(-PI/2);
 const pos=terrain.attributes.position,shades=[];
 for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i);pos.setY(i,ground(x,z));const col=new T.Color('#1c727c').lerp(new T.Color('#92c2aa'),.46+.23*sin(x*.31+z*.2)+.18*cos(z*.6)+.1*rand());shades.push(col.r,col.g,col.b)}
-terrain.setAttribute('color',new T.Float32BufferAttribute(shades,3));terrain.computeVertexNormals();const sand=new T.MeshStandardMaterial({vertexColors:true});
+terrain.setAttribute('color',new T.Float32BufferAttribute(shades,3));terrain.computeVertexNormals();const sand=new T.MeshStandardMaterial({vertexColors:true,...finish('sand')});
 level.add(new T.Mesh(terrain,sand));
 
 const scenery=group(level),stone='#50858a',stone2='#75aaa1';
 function coral(parent,x,y,z,h,c){
- for(let j=-1;j<=1;j++){
- let stalk=obj(parent,'rock',c,x+j*h*.23,y+h*.42,z+j*.21,h*.135,h*(.4+.23*rand()),h*.13);stalk.rotation.z=-j*.46;
- obj(parent,'rock',c,x+j*h*.35,y+h*.73,z,h*.09,h*.32,h*.09)
- }}
+ const fan=obj(parent,'fan',c,x,y,z,h,h,h);
+ fan.rotation.y=x+z;
+ rand();rand();rand(); // Preserve seeded placement.
+}
 for(let i=0;i<970;i++){
  const x=rand()*188-94,z=rand()*188-94,r=Math.hypot(x,z),y=ground(x,z);
  if(sites.some(([,u,v])=>Math.hypot(x-u,z-v)<8)||Math.abs(x)<4||Math.abs(z)<4)continue;
@@ -176,7 +186,7 @@ for(let n=0;n<180;n++){
  const y=ground(x,z);
  for(let j=0;j<5;j++){
  const h=.45+rand()*1.8;
- obj(scenery,'spike',j%2?'#049991':'#156361',x+j*.18,y+h*.4,z+rand()*.6,.17,h,.12).rotation.z=(2-j)*.22;
+ obj(scenery,'leaf',j%2?'#049991':'#156361',x+j*.18,y+h*.4,z+rand()*.6,.17,h,.12).rotation.z=(2-j)*.22;
  }
  obj(scenery,'rock','!#7cf2ca',x,y+.4,z,.085)
 }
@@ -1077,7 +1087,9 @@ function tick(ms){
   if(bodyMotion.lift>=4.65&&(keys.has('Space')||vertical>0)&&$('panel').hidden)showCoast();
  }
  const view=playing&&watching&&(cam==='wide'||(cam==='feed'&&state.view?.wide))?overhead:camera;
+ current.value=t;
  water(t,playing,view,high,playing&&!watching?players.find(p=>p.seat===mySeat):null);
+ if(playing&&!view.isOrthographicCamera)scene.fog.density=.021+.009*(1-Math.min(1,(bodyMotion.lift||0)/5));
  if(playing&&detail==='cinematic'&&!view.isOrthographicCamera){
   composite??=film(renderer);composite(scene,view,t);
  }else renderer.render(scene,view);

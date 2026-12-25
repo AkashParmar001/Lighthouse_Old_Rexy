@@ -5,7 +5,7 @@
     "role": "Navigator",
     "color": "#5affd0",
     "quote": "The current carries voices. I know where to listen.",
-    "model": null
+    "model": "mira.glb"
   },
   {
     "id": "kael",
@@ -13,7 +13,7 @@
     "role": "Salvager",
     "color": "#ffad48",
     "quote": "Every broken machine remembers its maker.",
-    "model": null
+    "model": "kael.glb"
   },
   {
     "id": "lyra",
@@ -21,7 +21,7 @@
     "role": "Archivist",
     "color": "#fc82ae",
     "quote": "I can read the letters the sea erased.",
-    "model": null
+    "model": "lyra.glb"
   },
   {
     "id": "orin",
@@ -29,6 +29,6 @@
     "role": "Sentinel",
     "color": "#90a9ff",
     "quote": "No one gets left below the tide.",
-    "model": null
+    "model": "orin.glb"
   }
 ]
